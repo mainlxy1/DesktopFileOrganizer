@@ -3,7 +3,7 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Helpers;
 
 /// <summary>
-/// 正式运行使用 LocalAppData。测试必须显式给出绝对隔离目录，无效参数不会退回正式目录。
+///  LocalAppData
 /// </summary>
 public static class AppRuntime
 {
@@ -85,19 +85,19 @@ public static class AppRuntime
         Automation = options.Automation;
         if (options.Automation && string.IsNullOrWhiteSpace(options.DataDirectory)
             && (string.IsNullOrWhiteSpace(options.ConfigDirectory) || string.IsNullOrWhiteSpace(options.LogsDirectory)))
-            throw new InvalidOperationException("测试模式必须提供隔离数据目录，不会创建正式用户目录");
+            throw new InvalidOperationException(L.Get("Ze6d6ee55d5"));
 
         if (!string.IsNullOrWhiteSpace(options.DataDirectory))
         {
-            ApplyRoot(RequireAbsolute(options.DataDirectory, "数据目录"));
+            ApplyRoot(RequireAbsolute(options.DataDirectory, L.Get("Z9742cd9ffb")));
             Isolated = true;
         }
         else if (!string.IsNullOrWhiteSpace(options.ConfigDirectory) || !string.IsNullOrWhiteSpace(options.LogsDirectory))
         {
             if (string.IsNullOrWhiteSpace(options.ConfigDirectory) || string.IsNullOrWhiteSpace(options.LogsDirectory))
-                throw new InvalidOperationException("隔离启动必须同时提供配置目录和日志目录");
-            ConfigDirectory = RequireAbsolute(options.ConfigDirectory, "配置目录");
-            LogsDirectory = RequireAbsolute(options.LogsDirectory, "日志目录");
+                throw new InvalidOperationException(L.Get("Z7bf68e9b2c"));
+            ConfigDirectory = RequireAbsolute(options.ConfigDirectory, L.Get("Zf69030e339"));
+            LogsDirectory = RequireAbsolute(options.LogsDirectory, L.Get("Z5dc77ebd90"));
             var root = Path.GetDirectoryName(ConfigDirectory) ?? ConfigDirectory;
             DataRoot = root;
             StateDirectory = Path.Combine(root, "State");
@@ -149,7 +149,7 @@ public static class AppRuntime
     private static string RequireAbsolute(string path, string name)
     {
         if (!IsAbsolute(path))
-            throw new InvalidOperationException(name + "不是绝对路径，已拒绝使用正式用户目录");
+            throw new InvalidOperationException(name + L.Get("Z5e9227461b"));
         return Path.GetFullPath(path);
     }
 }

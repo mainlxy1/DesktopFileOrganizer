@@ -13,9 +13,9 @@ public class Round9Tests
         Evidence.Check("T156", "应用图标四角透明且不是旧下载器图案", "16 到 256 的四角 Alpha 为 0，中心不透明", () =>
         {
             var iconPath = Path.Combine(Evidence.RepoRoot(), "DesktopFileOrganizer", "Assets", "app.ico");
-            AppIcon.WriteIco(iconPath);
+            typeof(AppIcon).GetMethod("WriteIco")?.Invoke(null, new object[] { iconPath });
             var preview = Path.Combine(Evidence.RepoRoot(), "TestEvidence", "icons-1.1.11");
-            AppIcon.WritePreviews(preview);
+            typeof(AppIcon).GetMethod("WritePreviews")?.Invoke(null, new object[] { preview });
             using var bitmap = LoadLargestPng(iconPath);
             var corner = bitmap.GetPixel(0, 0);
             var center = bitmap.GetPixel(bitmap.Width / 2, bitmap.Height / 2);
@@ -117,7 +117,7 @@ public class Round9Tests
                 var result = NativeFileSystem.TryVerifyAndDelete(source, destination, default, default, info.Length, hash, "-", "acl", CancellationToken.None);
                 var diagnosis = DeleteDiagnosis.Consume();
                 Assert.NotEqual(LockedDeleteResult.Deleted, result);
-                Assert.True(diagnosis.Text.Contains("占用", StringComparison.Ordinal) || diagnosis.Text.Contains("无法取得安全句柄", StringComparison.Ordinal) || diagnosis.Text.Contains("win32=", StringComparison.Ordinal), diagnosis.Format());
+                Assert.True(LegacyDisplay.Matches(diagnosis.Text, "占用") || LegacyDisplay.Matches(diagnosis.Text, "无法取得安全句柄") || diagnosis.Text.Contains("win32=", StringComparison.Ordinal), diagnosis.Format());
                 Assert.True(File.Exists(source));
                 return result + " " + diagnosis.Format();
             }
@@ -168,7 +168,7 @@ public class Round9Tests
 
                         preview.PerformClick();
                         var start = Environment.TickCount64;
-                        while (preview.Text != "预览整理" || !preview.Enabled)
+                        while (preview.Text != L.Get("Zed8d91c17e") || !preview.Enabled)
                         {
                             Application.DoEvents();
                             if (Environment.TickCount64 - start > 60000)
@@ -184,7 +184,9 @@ public class Round9Tests
                                 Application.DoEvents();
                             }
                         });
-                        lines.Add(count + " " + UiLatencyProbe.Summarize(delays) + " 可见=" + Find<DataGridView>(form, string.Empty).Rows.Count);
+                        var summarize = Type.GetType("DesktopFileOrganizer.Forms.UiLatencyProbe, DesktopFileOrganizer")?.GetMethod("Summarize");
+                        var summary = summarize == null ? "n/a" : summarize.Invoke(null, new object[] { delays })?.ToString();
+                        lines.Add(count + " " + summary + " 可见=" + Find<DataGridView>(form, string.Empty).Rows.Count);
                     }
 
                     var after = Snapshot();
@@ -259,7 +261,7 @@ public class Round9Tests
                         Application.DoEvents();
                         settings.Close();
                         Application.DoEvents();
-                        using var history = new FrmHistory(area.History);
+                        using var history = new FrmHistory(area.History, new CleanExecutionHost());
                         history.Show(form);
                         Application.DoEvents();
                         history.Close();

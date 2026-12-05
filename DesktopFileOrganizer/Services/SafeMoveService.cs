@@ -6,7 +6,7 @@ namespace DesktopFileOrganizer.Services;
 public delegate void MoveJournalWriter(string stage, string source, string target, string staging, string contentHash, string detail);
 
 /// <summary>
-/// 同卷使用系统移动；跨卷先复制到独立临时目录，校验后再提交并删除源。
+/// 
 /// </summary>
 public sealed class SafeMoveService
 {
@@ -44,11 +44,11 @@ public sealed class SafeMoveService
         {
             if (!File.Exists(source) && !Directory.Exists(source))
             {
-                return Fail(isDirectory ? "源文件夹不存在" : "源文件不存在", MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
+                return Fail(isDirectory ? L.Get("Z56bc8755d3") : L.Get("Z82b719d7d2"), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
             }
 
             if (NativeFileSystem.IsReparsePoint(source))
-                return Fail("符号链接或联接点受保护，不允许移动", MoveStages.Failed, sourceVolume, targetVolume);
+                return Fail(L.Get("Z669e920b61"), MoveStages.Failed, sourceVolume, targetVolume);
 
             var destination = AllocateUniquePath(desiredDestination, reserved, isDirectory);
             var destinationError = _paths.ValidateMoveDestination(source, destination, archiveRoot, isDirectory);
@@ -58,7 +58,7 @@ public sealed class SafeMoveService
             if (sameVolume == true)
             {
                 var native = TryNativeMove(source, destination, isDirectory, sourceVolume, targetVolume, progress, cancellationToken, hooks, journal, itemName);
-                if (native.Status != ItemStatus.Failed || !ShouldFallbackToCopy(native.Error) || !SourceStillPresent(source, isDirectory))
+                if (native.Status != ItemStatus.Failed || !ShouldFallbackToCopy(new IOException(native.Error, native.HResult)) || !SourceStillPresent(source, isDirectory))
                     return native;
             }
 
@@ -83,8 +83,8 @@ public sealed class SafeMoveService
             {
                 Status = ItemStatus.Cancelled,
                 Stage = MoveStages.Cancelled,
-                Error = "操作已取消",
-                Remark = "已取消。源数据状态未确认，请查看历史",
+                Error = L.Get("Zf2878ae6e3"),
+                Remark = L.Get("Z8ebe1901a3"),
                 SourceIntact = false,
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume
@@ -92,7 +92,7 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            return Fail(ex.Message + "。源数据状态未确认，请查看历史", MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
+            return Fail(ex.Message + L.Get("Zf971d0045c"), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
         }
     }
 
@@ -106,7 +106,7 @@ public sealed class SafeMoveService
 
         var directory = Path.GetDirectoryName(desired);
         if (string.IsNullOrWhiteSpace(directory))
-            throw new InvalidOperationException("无法解析目标父目录");
+            throw new InvalidOperationException(L.Get("Z5173998c98"));
 
         var extension = isDirectory ? string.Empty : Path.GetExtension(desired);
         var baseName = isDirectory || string.IsNullOrEmpty(extension)
@@ -127,7 +127,7 @@ public sealed class SafeMoveService
             }
         }
 
-        throw new InvalidOperationException("无法分配不冲突的目标名称");
+        throw new InvalidOperationException(L.Get("Za1d38616e6"));
     }
 
     private SafeMoveResult TryNativeMove(
@@ -144,11 +144,11 @@ public sealed class SafeMoveService
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (journal == null)
-            return Fail("未写入恢复记录，已保留源文件", MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Z7c69e47ceb"), MoveStages.Failed, sourceVolume, targetVolume);
         if (!EnsureWritable(Path.GetDirectoryName(destination) ?? destination, out var writeError))
             return Fail(writeError, MoveStages.Failed, sourceVolume, targetVolume);
 
-        Report(progress, itemName, "正在移动", source, 0, 1);
+        Report(progress, itemName, MoveStage.Moving, source, 0, 1);
         string hash;
         int fileCount;
         long totalBytes;
@@ -163,11 +163,11 @@ public sealed class SafeMoveService
 
         try
         {
-            journal?.Invoke(MoveStages.Verified, source, destination, string.Empty, hash, "同卷移动前已记录");
+            journal?.Invoke(MoveStages.Verified, source, destination, string.Empty, hash, L.Get("Z72555863ed"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Fail("无法写入恢复记录，已保留源文件：" + ex.Message, MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Z7f765f4c21") + ex.Message, MoveStages.Failed, sourceVolume, targetVolume);
         }
 
         var parent = Path.GetDirectoryName(destination);
@@ -181,13 +181,13 @@ public sealed class SafeMoveService
             else
                 File.Move(source, destination);
         }
-        catch (IOException ex) when (ShouldFallbackToCopy(ex.Message))
+        catch (IOException ex) when (ShouldFallbackToCopy(ex))
         {
-            return Fail(ex.Message, MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(ex.Message, MoveStages.Failed, sourceVolume, targetVolume, hresult: ex.HResult);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Fail(ex.Message + "。源数据状态未确认，请查看历史", MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
+            return Fail(ex.Message + L.Get("Zf971d0045c"), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
         }
 
         try
@@ -207,7 +207,7 @@ public sealed class SafeMoveService
                 TotalBytes = totalBytes,
                 SourceDeleted = !SourceStillPresent(source, isDirectory),
                 SourceIntact = false,
-                Remark = "移动成功，但移动后的检查中断：" + ex.Message,
+                Remark = L.Get("Z57f071c5cf") + ex.Message,
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume
             };
@@ -215,7 +215,7 @@ public sealed class SafeMoveService
 
         try
         {
-            journal?.Invoke(MoveStages.Completed, source, destination, string.Empty, hash, "同卷移动完成");
+            journal?.Invoke(MoveStages.Completed, source, destination, string.Empty, hash, L.Get("Z314b97f20c"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -230,13 +230,13 @@ public sealed class SafeMoveService
                 TotalBytes = totalBytes,
                 SourceDeleted = !SourceStillPresent(source, isDirectory),
                 SourceIntact = false,
-                Remark = "移动成功，但恢复记录写入失败：" + ex.Message,
+                Remark = L.Get("Z1223343bef") + ex.Message,
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume
             };
         }
 
-        Report(progress, itemName, "移动完成", destination, totalBytes, Math.Max(totalBytes, 1));
+        Report(progress, itemName, MoveStage.Done, destination, totalBytes, Math.Max(totalBytes, 1));
         return new SafeMoveResult
         {
             Status = ItemStatus.Success,
@@ -248,7 +248,7 @@ public sealed class SafeMoveService
             TotalBytes = totalBytes,
             SourceDeleted = true,
             SourceIntact = false,
-            Remark = "同卷移动成功",
+            Remark = L.Get("Z0207182a9f"),
             SourceVolumeId = sourceVolume,
             TargetVolumeId = targetVolume
         };
@@ -282,31 +282,32 @@ public sealed class SafeMoveService
         var totalBytes = snapshot.Where(x => !x.IsDirectory).Sum(x => x.Length);
         var free = hooks?.FreeBytesOverride?.Invoke(archiveRoot) ?? NativeFileSystem.GetAvailableFreeBytes(archiveRoot);
         if (free == null)
-            return Fail("无法确认目标磁盘可用空间，已保留源文件", MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Z2a44d0fb91"), MoveStages.Failed, sourceVolume, targetVolume);
         if (free.Value < totalBytes + SpaceMargin)
-            return Fail("目标磁盘可用空间不足，已保留源文件", MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Z3fefa930d5"), MoveStages.Failed, sourceVolume, targetVolume);
         if (!EnsureWritable(archiveRoot, out var writeError))
             return Fail(writeError, MoveStages.Failed, sourceVolume, targetVolume);
 
         var stagingRoot = Path.Combine(archiveRoot, ".dfo-staging", Sanitize(batchId));
         if (!PathValidationService.IsSameOrSubPath(archiveRoot, stagingRoot))
-            return Fail("临时目录不在归档卷内，已中止", MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Z608b72cf74"), MoveStages.Failed, sourceVolume, targetVolume);
 
         Directory.CreateDirectory(stagingRoot);
+        TryHideUndoStaging(archiveRoot, destination);
         var staging = Path.Combine(stagingRoot, Guid.NewGuid().ToString("N"));
         var committed = false;
         var copiedBytes = 0L;
 
         try
         {
-            Report(progress, itemName, "正在复制", source, 0, Math.Max(totalBytes, 1));
+            Report(progress, itemName, MoveStage.Copying, source, 0, Math.Max(totalBytes, 1));
             try
             {
-                journal?.Invoke(MoveStages.Copying, source, destination, staging, string.Empty, "开始复制");
+                journal?.Invoke(MoveStages.Copying, source, destination, staging, string.Empty, L.Get("Z3cd62ecee5"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidOperationException("无法写入恢复记录，已保留源文件：" + ex.Message);
+                throw new InvalidOperationException(L.Get("Z7f765f4c21") + ex.Message);
             }
 
             if (isDirectory)
@@ -321,46 +322,46 @@ public sealed class SafeMoveService
             CopyTree(source, staging, isDirectory, cancellationToken, hooks, (file, bytes) =>
             {
                 copiedBytes += bytes;
-                Report(progress, itemName, "正在复制", file, copiedBytes, Math.Max(totalBytes, 1));
+                Report(progress, itemName, MoveStage.Copying, file, copiedBytes, Math.Max(totalBytes, 1));
             });
 
             cancellationToken.ThrowIfCancellationRequested();
             var afterCopy = Capture(source, isDirectory, cancellationToken);
             if (!SameSnapshot(snapshot, afterCopy))
-                throw new InvalidOperationException("复制过程中源内容发生变化，已保留源文件");
+                throw new InvalidOperationException(L.Get("Zda64c73b35"));
 
-            Report(progress, itemName, "正在校验", source, copiedBytes, Math.Max(totalBytes, 1));
+            Report(progress, itemName, MoveStage.Verifying, source, copiedBytes, Math.Max(totalBytes, 1));
             var sourceHash = HashTree(source, isDirectory, cancellationToken);
             var destHash = HashTree(staging, isDirectory, cancellationToken);
             if (!string.Equals(sourceHash.Hash, destHash.Hash, StringComparison.OrdinalIgnoreCase)
                 || sourceHash.FileCount != destHash.FileCount
                 || sourceHash.TotalBytes != destHash.TotalBytes)
             {
-                throw new InvalidOperationException("目标校验失败，已保留源文件");
+                throw new InvalidOperationException(L.Get("Zb503d24b57"));
             }
 
             var afterHash = Capture(source, isDirectory, cancellationToken);
             if (!SameSnapshot(snapshot, afterHash))
-                throw new InvalidOperationException("校验过程中源内容发生变化，已保留源文件");
+                throw new InvalidOperationException(L.Get("Z2baf67cab9"));
 
             try
             {
-                journal?.Invoke(MoveStages.Verified, source, destination, staging, sourceHash.Hash, "已完成复制和校验");
+                journal?.Invoke(MoveStages.Verified, source, destination, staging, sourceHash.Hash, L.Get("Zba0b65ca5e"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidOperationException("无法写入恢复记录，已保留源文件：" + ex.Message);
+                throw new InvalidOperationException(L.Get("Z7f765f4c21") + ex.Message);
             }
 
             if (journal == null)
-                throw new InvalidOperationException("未写入恢复记录，已保留源文件");
+                throw new InvalidOperationException(L.Get("Z7c69e47ceb"));
 
             hooks?.BeforeCommit?.Invoke(source);
             if (!SourceStillMatches(source, isDirectory, snapshot, sourceHash, cancellationToken))
-                throw new InvalidOperationException("提交前源内容发生变化，已保留源文件");
+                throw new InvalidOperationException(L.Get("Z07ccbe7cb0"));
             var stagingStill = HashTree(staging, isDirectory, cancellationToken);
             if (!string.Equals(stagingStill.Hash, sourceHash.Hash, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("提交前临时副本发生变化，已保留源文件");
+                throw new InvalidOperationException(L.Get("Za8e9004f39"));
 
             reserved.Remove(PathValidationService.Normalize(destination));
             destination = AllocateUniquePath(destination, reserved, isDirectory);
@@ -374,11 +375,11 @@ public sealed class SafeMoveService
 
             try
             {
-                journal(MoveStages.Verified, source, destination, staging, sourceHash.Hash, "提交前已确定实际目标");
+                journal(MoveStages.Verified, source, destination, staging, sourceHash.Hash, L.Get("Z051006c10a"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidOperationException("无法写入实际目标路径，已保留源文件和临时副本：" + ex.Message);
+                throw new InvalidOperationException(L.Get("Zf41bb6914b") + ex.Message);
             }
 
             if (isDirectory)
@@ -393,16 +394,16 @@ public sealed class SafeMoveService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
-                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.UnknownCleanupFailure, "目标提交后的检查中断，已停止清理源文件：" + ex.Message, "提交后检查", "目标", string.Empty, ex.HResult, 0, -1), RootOf(snapshot), false);
+                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.UnknownCleanupFailure, L.Get("Zadcefa13ae") + ex.Message, L.Get("Z0cda06f437"), CleanupSide.Destination, string.Empty, ex.HResult, 0, -1), RootOf(snapshot), false);
             }
 
             if (!TreeMatches(destination, isDirectory, sourceHash, cancellationToken))
             {
-                journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, "目标在记录提交状态前发生变化");
-                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, "目标在提交后发生变化，已停止清理源文件", "提交后检查", "目标", string.Empty, 0, 0, -1), RootOf(snapshot), false);
+                journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Z5fb50eee1d"));
+                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Z0be68aac10"), L.Get("Z0cda06f437"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
             }
 
-            journal(MoveStages.Committed, source, destination, staging, sourceHash.Hash, "目标已提交");
+            journal(MoveStages.Committed, source, destination, staging, sourceHash.Hash, L.Get("Z5ee3761f35"));
             var archiveVerified = true;
 
             List<TreeNode>? verifiedSnapshot = null;
@@ -415,18 +416,18 @@ public sealed class SafeMoveService
 #endif
                 if (!SourceStillMatches(source, isDirectory, snapshot, sourceHash, cancellationToken))
                 {
-                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, "源在清理前发生变化");
-                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.SourceIdentityChanged, "源在清理前发生变化，已停止删除", "删除前检查", "源", string.Empty, 0, 0, -1), RootOf(snapshot), archiveVerified);
+                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Zfc75325104"));
+                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.SourceIdentityChanged, L.Get("Z7bf7faa424"), L.Get("Zf2e762ab3f"), CleanupSide.Source, string.Empty, 0, 0, -1), RootOf(snapshot), archiveVerified);
                 }
 
                 if (!TreeMatches(destination, isDirectory, sourceHash, cancellationToken))
                 {
-                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, "目标在删除源之前发生变化");
-                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, "目标在删除源之前发生变化，已停止删除", "删除前检查", "目标", string.Empty, 0, 0, -1), RootOf(snapshot), false);
+                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Za89b2da469"));
+                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Zb56a74d6c9"), L.Get("Zf2e762ab3f"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
                 }
 
-                Report(progress, itemName, "正在清理源文件", source, copiedBytes, Math.Max(totalBytes, 1));
-                journal(MoveStages.SourceDeleting, source, destination, string.Empty, sourceHash.Hash, "开始清理已校验的源文件");
+                Report(progress, itemName, MoveStage.CleaningSource, source, copiedBytes, Math.Max(totalBytes, 1));
+                journal(MoveStages.SourceDeleting, source, destination, string.Empty, sourceHash.Hash, L.Get("Z65f96c1570"));
                 verifiedSnapshot = WithHashes(snapshot, sourceHash);
                 Dictionary<string, NativeFileSystem.FileIdentity> destinationIds;
                 try
@@ -436,8 +437,8 @@ public sealed class SafeMoveService
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                 {
-                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, "无法确认目标身份");
-                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, "无法确认目标身份，已停止删除源文件", "删除前检查", "目标", string.Empty, 0, 0, -1), RootOf(snapshot), false);
+                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Z86eeda871f"));
+                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Z68736af286"), L.Get("Zf2e762ab3f"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
                 }
 
                 if (!TryDeleteVerified(source, destination, isDirectory, verifiedSnapshot, destinationIds, sourceHash, hooks, cancellationToken))
@@ -449,28 +450,56 @@ public sealed class SafeMoveService
             }
             catch (OperationCanceledException)
             {
-                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, "清理过程中取消", "源清理", "源", string.Empty, 0, 0, -1);
+                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, L.Get("Z80ab73d038"), L.Get("Z309de6c2e1"), CleanupSide.Source, string.Empty, 0, 0, -1);
                 journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, failure.Format());
                 return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, failure, RootOf(verifiedSnapshot ?? snapshot), archiveVerified);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
-                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, ex.Message, "源清理", "源", string.Empty, ex.HResult, 0, -1);
+                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, ex.Message, L.Get("Z309de6c2e1"), CleanupSide.Source, string.Empty, ex.HResult, 0, -1);
                 journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, failure.Format());
                 return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, failure, RootOf(verifiedSnapshot ?? snapshot), archiveVerified);
             }
 
             if (isDirectory ? !NativeFileSystem.TryConfirmAbsent(source, out _) : SourceStillPresent(source, false))
             {
-                var failure = new CleanupFailure(CleanupCodes.EmptyDirectoryRemaining, "源目录在删除确认后仍然存在或无法确认已消失", "删除确认", "源", string.Empty, 0, 0, -1);
+                var failure = new CleanupFailure(CleanupCodes.EmptyDirectoryRemaining, L.Get("Z6c45f5487e"), L.Get("Z726b6ec55f"), CleanupSide.Source, string.Empty, 0, 0, -1);
                 journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, failure.Format());
                 return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, failure, RootOf(verifiedSnapshot ?? snapshot), archiveVerified);
             }
 
             hooks?.AfterSourceDeleted?.Invoke(source);
-            journal(MoveStages.Completed, source, destination, string.Empty, sourceHash.Hash, "跨卷移动完成");
+            try
+            {
+                journal(MoveStages.Completed, source, destination, string.Empty, sourceHash.Hash, "cross-volume complete");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                CleanupStagingRoot(stagingRoot);
+                Report(progress, itemName, MoveStage.Done, destination, totalBytes, Math.Max(totalBytes, 1));
+                return new SafeMoveResult
+                {
+                    Status = ItemStatus.Success,
+                    Method = MoveMethod.CrossVolumeVerifiedCopy,
+                    Stage = MoveStages.Completed,
+                    ActualTargetPath = destination,
+                    ContentHash = sourceHash.Hash,
+                    FileCount = sourceHash.FileCount,
+                    TotalBytes = sourceHash.TotalBytes,
+                    SourceDeleted = true,
+                    SourceIntact = false,
+                    Remark = L.Format("Move.JournalFailed", ex.Message),
+                    SourceVolumeId = sourceVolume,
+                    TargetVolumeId = targetVolume,
+                    SourceVolumeSerial = RootOf(verifiedSnapshot ?? snapshot)?.VolumeSerial ?? 0,
+                    SourceFileIndex = RootOf(verifiedSnapshot ?? snapshot)?.FileIndex ?? 0,
+                    ZoneToken = RootOf(verifiedSnapshot ?? snapshot)?.ZoneToken ?? string.Empty,
+                    AclDigest = RootOf(verifiedSnapshot ?? snapshot)?.AclDigest ?? string.Empty
+                };
+            }
+
             CleanupStagingRoot(stagingRoot);
-            Report(progress, itemName, "移动完成", destination, totalBytes, Math.Max(totalBytes, 1));
+            Report(progress, itemName, MoveStage.Done, destination, totalBytes, Math.Max(totalBytes, 1));
             return new SafeMoveResult
             {
                 Status = ItemStatus.Success,
@@ -482,7 +511,7 @@ public sealed class SafeMoveService
                 TotalBytes = sourceHash.TotalBytes,
                 SourceDeleted = true,
                 SourceIntact = false,
-                Remark = "跨卷复制、全文校验并清理源完成。已复制下载标记和自由访问控制项。未复制所有者和 SACL，也没有把它们作为删除条件。同卷移动才会原样保留压缩、稀疏、所有者和硬链接",
+                Remark = L.Get("Z13ecd93dd7"),
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume,
                 SourceVolumeSerial = RootOf(verifiedSnapshot ?? snapshot)?.VolumeSerial ?? 0,
@@ -495,15 +524,15 @@ public sealed class SafeMoveService
         {
             if (committed)
             {
-                Note(journal, MoveStages.Partial, source, destination, string.Empty, "取消时源清理未完成");
+                Note(journal, MoveStages.Partial, source, destination, string.Empty, L.Get("Z9f1a288275"));
                 return new SafeMoveResult
                 {
                     Status = ItemStatus.PartialComplete,
                     Method = MoveMethod.CrossVolumeVerifiedCopy,
                     Stage = MoveStages.Partial,
                     ActualTargetPath = destination,
-                    Remark = "源清理未完成，请查看历史",
-                    Error = "源清理未完成，请查看历史",
+                    Remark = L.Get("Z6e4ba8c99a"),
+                    Error = L.Get("Z6e4ba8c99a"),
                     SourceDeleted = false,
                     SourceIntact = false,
                     SourceVolumeId = sourceVolume,
@@ -512,7 +541,7 @@ public sealed class SafeMoveService
             }
 
             DropEmptyStaging(stagingRoot);
-            var remark = ApplySourceState(KeptStagingRemark("已取消", staging), RecheckSource(source, isDirectory, snapshot), out var intact);
+            var remark = ApplySourceState(KeptStagingRemark(L.Get("Za5ffdc95ee"), staging), RecheckSource(source, isDirectory, snapshot), out var intact);
             Note(journal, MoveStages.Cancelled, source, destination, staging, remark);
             return new SafeMoveResult
             {
@@ -535,7 +564,7 @@ public sealed class SafeMoveService
                 DropEmptyStaging(stagingRoot);
                 var remark = ex.Message;
                 if (StagingHasFile(staging))
-                    remark += "。临时副本无法证明可安全删除，已保留。位置：" + staging + "。阶段：失败";
+                    remark += L.Get("Zf312b3f1b5") + staging + L.Get("Z1f619c3dc3");
                 remark = ApplySourceState(remark, RecheckSource(source, isDirectory, snapshot), out var intact);
                 Note(journal, MoveStages.Failed, source, destination, staging, remark);
                 return Fail(remark, MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: intact);
@@ -549,7 +578,7 @@ public sealed class SafeMoveService
                 Stage = MoveStages.Partial,
                 ActualTargetPath = destination,
                 Error = ex.Message,
-                Remark = "源清理未完成，请查看历史",
+                Remark = L.Get("Z6e4ba8c99a"),
                 SourceDeleted = false,
                 SourceIntact = false,
                 SourceVolumeId = sourceVolume,
@@ -574,7 +603,7 @@ public sealed class SafeMoveService
             var target = Path.Combine(destination, name);
             var attributes = File.GetAttributes(entry);
             if (attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidOperationException("发现符号链接或联接点，已中止复制：" + name);
+                throw new InvalidOperationException(L.Get("Zef4d5a8aa9") + name);
             if (attributes.HasFlag(FileAttributes.Directory))
                 CopyTree(entry, target, true, cancellationToken, hooks, onBytes);
             else
@@ -588,11 +617,11 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            throw new InvalidOperationException("无法保留目录时间：" + ex.Message);
+            throw new InvalidOperationException(L.Get("Zc9ff642e66") + ex.Message);
         }
 
         if (!NativeFileSystem.TryCloneDacl(source, destination, out var aclError))
-            throw new InvalidOperationException("无法保留目录访问权限，已中止：" + aclError);
+            throw new InvalidOperationException(L.Get("Zb83a24ed4d") + aclError);
         PreserveZone(source, destination);
     }
 
@@ -636,7 +665,7 @@ public sealed class SafeMoveService
         PreserveZone(source, destination);
 
         if (!NativeFileSystem.TryCloneDacl(source, destination, out var aclError))
-            throw new InvalidOperationException("无法保留访问权限，已中止：" + aclError);
+            throw new InvalidOperationException(L.Get("Z28597c949c") + aclError);
 
         File.SetCreationTimeUtc(destination, info.CreationTimeUtc);
         File.SetLastWriteTimeUtc(destination, info.LastWriteTimeUtc);
@@ -646,7 +675,7 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or PlatformNotSupportedException)
         {
-            // 访问时间不是内容的一部分，失败时保留复制结果并继续校验内容。
+            // 
         }
 
         var kept = info.Attributes & (FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.Archive | FileAttributes.NotContentIndexed);
@@ -658,40 +687,40 @@ public sealed class SafeMoveService
     {
         var streams = NativeFileSystem.InspectStreams(source);
         if (streams is StreamInspection.Other or StreamInspection.Unreadable)
-            throw new InvalidOperationException("发现无法无损迁移的备用数据流，已中止：" + Path.GetFileName(source));
+            throw new InvalidOperationException(L.Get("Z4593bae153") + Path.GetFileName(source));
         if (streams != StreamInspection.ZoneOnly)
             return;
 
         if (!NativeFileSystem.TryReadZoneBytes(source, out var zone) || zone == null)
-            throw new InvalidOperationException("无法读取下载安全标记，已中止：" + Path.GetFileName(source));
+            throw new InvalidOperationException(L.Get("Z7eb6115b1c") + Path.GetFileName(source));
         NativeFileSystem.WriteZoneBytes(destination, zone);
         if (!NativeFileSystem.TryReadZoneBytes(destination, out var written) || written == null || !zone.AsSpan().SequenceEqual(written))
-            throw new InvalidOperationException("下载安全标记校验失败，已中止：" + Path.GetFileName(source));
+            throw new InvalidOperationException(L.Get("Zcdb5cdf69d") + Path.GetFileName(source));
     }
 
     private static void EnsureFileIsMovable(string path)
     {
         var attributes = File.GetAttributes(path);
         if (attributes.HasFlag(FileAttributes.ReparsePoint))
-            throw new InvalidOperationException("发现符号链接或联接点，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Zb31dcc4784") + Path.GetFileName(path));
         if (attributes.HasFlag(FileAttributes.Encrypted))
-            throw new InvalidOperationException("发现加密文件，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Zbace4ed5e9") + Path.GetFileName(path));
         if (NativeFileSystem.IsCloudPlaceholder(path))
-            throw new InvalidOperationException("发现云端占位文件，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Z9098471439") + Path.GetFileName(path));
         if (NativeFileSystem.IsSparse(path))
-            throw new InvalidOperationException("稀疏文件跨卷无法无损保留，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Zd6210245e9") + Path.GetFileName(path));
         if (NativeFileSystem.IsCompressed(path))
-            throw new InvalidOperationException("压缩文件跨卷会展开，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Z662743864e") + Path.GetFileName(path));
 
         var hardLink = NativeFileSystem.HasExtraHardLink(path);
         if (hardLink == null)
-            throw new InvalidOperationException("无法判断硬链接，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Za225242980") + Path.GetFileName(path));
         if (hardLink.Value)
-            throw new InvalidOperationException("发现硬链接，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Z6e4b828b1a") + Path.GetFileName(path));
 
         var streams = NativeFileSystem.InspectStreams(path);
         if (streams is StreamInspection.Other or StreamInspection.Unreadable)
-            throw new InvalidOperationException("发现无法无损迁移的备用数据流，已中止：" + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Get("Z4593bae153") + Path.GetFileName(path));
     }
 
     public static void SafeDelete(string path)
@@ -721,19 +750,6 @@ public sealed class SafeMoveService
 
         File.SetAttributes(path, FileAttributes.Normal);
         Directory.Delete(path, recursive: false);
-    }
-
-    public static bool IsOwnedStagingFile(string staging)
-    {
-        _ = staging;
-        return false;
-    }
-
-    public static bool TryDeleteOwnedStagingFile(string staging, string expectedTreeHash)
-    {
-        _ = staging;
-        _ = expectedTreeHash;
-        return false;
     }
 
     private static (string Hash, int FileCount, long TotalBytes) ComputeTreeHash(string path, bool isDirectory, CancellationToken cancellationToken)
@@ -779,7 +795,7 @@ public sealed class SafeMoveService
             var child = string.IsNullOrEmpty(relative) ? name : Path.Combine(relative, name);
             var attributes = File.GetAttributes(entry);
             if (attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidOperationException("发现符号链接或联接点，已中止：" + child);
+                throw new InvalidOperationException(L.Get("Zb31dcc4784") + child);
             if (attributes.HasFlag(FileAttributes.Directory))
                 AppendHash(entry, true, child, lines, files, seals, ref count, ref bytes, cancellationToken);
             else
@@ -806,14 +822,14 @@ public sealed class SafeMoveService
         {
             EnsureFileIsMovable(path);
             var info = new FileInfo(path);
-            var identity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException("无法确认文件身份，已中止：" + path);
+            var identity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException(L.Get("Z6cc1c72a81") + path);
             list.Add(new TreeNode(false, relative, info.Length, info.LastWriteTimeUtc.Ticks, identity.VolumeSerial, identity.FileIndex, string.Empty));
             return;
         }
 
         if (NativeFileSystem.IsReparsePoint(path))
-            throw new InvalidOperationException("发现符号链接或联接点，已中止：" + path);
-        var directoryIdentity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException("无法确认目录身份，已中止：" + path);
+            throw new InvalidOperationException(L.Get("Zb31dcc4784") + path);
+        var directoryIdentity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException(L.Get("Z5910172c1e") + path);
         list.Add(new TreeNode(true, relative, 0, Directory.GetLastWriteTimeUtc(path).Ticks, directoryIdentity.VolumeSerial, directoryIdentity.FileIndex, string.Empty));
 
         foreach (var entry in Directory.EnumerateFileSystemEntries(path))
@@ -822,7 +838,7 @@ public sealed class SafeMoveService
             var child = string.IsNullOrEmpty(relative) ? name : Path.Combine(relative, name);
             var attributes = File.GetAttributes(entry);
             if (attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidOperationException("发现符号链接或联接点，已中止：" + child);
+                throw new InvalidOperationException(L.Get("Zb31dcc4784") + child);
             if (attributes.HasFlag(FileAttributes.Directory))
                 CaptureInto(entry, true, child, list, cancellationToken);
             else
@@ -863,7 +879,7 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            error = "目标目录不可写：" + ex.Message;
+            error = L.Get("Z07c1968b92") + ex.Message;
             return false;
         }
     }
@@ -875,13 +891,11 @@ public sealed class SafeMoveService
         return File.Exists(path) || Directory.Exists(path);
     }
 
-    private static bool ShouldFallbackToCopy(string message)
+    public static bool ShouldFallbackToCopy(Exception ex)
     {
-        if (string.IsNullOrWhiteSpace(message))
+        if (ex == null)
             return false;
-        return message.Contains("identical roots", StringComparison.OrdinalIgnoreCase)
-               || message.Contains("different disk", StringComparison.OrdinalIgnoreCase)
-               || message.Contains("volume", StringComparison.OrdinalIgnoreCase);
+        return (ex.HResult & 0xFFFF) == 17;
     }
 
     private static bool SourceStillPresent(string source, bool isDirectory)
@@ -927,20 +941,20 @@ public sealed class SafeMoveService
         if (check == SourceCheck.Intact)
         {
             intact = true;
-            return remark + "。已重新核对快照，源内容与开始时一致";
+            return remark + L.Get("Z6655bb30f7");
         }
 
         intact = false;
         return check == SourceCheck.Changed
-            ? remark + "。源内容与开始时不一致"
-            : remark + "。源数据状态未确认，请查看历史";
+            ? remark + L.Get("Z1955f2575c")
+            : remark + L.Get("Zf971d0045c");
     }
 
     private static string KeptStagingRemark(string action, string staging)
     {
         if (!StagingHasFile(staging))
             return action;
-        return action + "。临时副本无法证明可安全删除，已保留。位置：" + staging + "。阶段：" + action;
+        return action + L.Get("Zf312b3f1b5") + staging + L.Get("Za17cb51a43") + action;
     }
 
     private static void DropEmptyStaging(string stagingRoot)
@@ -1005,21 +1019,23 @@ public sealed class SafeMoveService
     private string _progressStage = string.Empty;
     private string _progressFile = string.Empty;
 
-    private void Report(IProgress<MoveProgressInfo>? progress, string itemName, string stage, string current, long done, long total)
+    private void Report(IProgress<MoveProgressInfo>? progress, string itemName, MoveStage stage, string current, long done, long total)
     {
+        var stageName = stage.ToString();
         var now = Environment.TickCount64;
-        var changed = !string.Equals(stage, _progressStage, StringComparison.Ordinal);
+        var changed = !string.Equals(stageName, _progressStage, StringComparison.Ordinal);
         var fileChanged = !string.Equals(current ?? string.Empty, _progressFile, StringComparison.OrdinalIgnoreCase);
         var finishedBytes = total > 0 && done >= total;
         if (!changed && !fileChanged && !finishedBytes && now - _progressTick < 120)
             return;
         _progressTick = now;
-        _progressStage = stage;
+        _progressStage = stageName;
         _progressFile = current ?? string.Empty;
         progress?.Report(new MoveProgressInfo
         {
             ItemName = itemName,
-            Stage = stage,
+            Stage = stageName,
+            StageCode = stage,
             CurrentFile = current ?? string.Empty,
             BytesDone = done,
             BytesTotal = total
@@ -1103,25 +1119,31 @@ public sealed class SafeMoveService
         return copy;
     }
 
-    private static string DescribeSide(string source, string destination, TreeNode node)
+    private static void DiagnoseSide(string source, string destination, TreeNode node, string stage, string relative)
+    {
+        var (code, side, text) = ClassifySide(source, destination, node);
+        DeleteDiagnosis.Set(code, text, stage, side, relative, 0);
+    }
+
+    private static (string Code, CleanupSide Side, string Text) ClassifySide(string source, string destination, TreeNode node)
     {
         if (string.IsNullOrWhiteSpace(node.ZoneToken) || node.ZoneToken == "?" || string.IsNullOrWhiteSpace(node.AclDigest) || node.AclDigest == "?")
-            return "无法核对ACL或备用数据流";
+            return (CleanupCodes.DirectoryStreamUnknown, CleanupSide.None, L.Get("Cleanup.StreamsUnknown"));
         if (NativeFileSystem.InspectStreams(source) is StreamInspection.Other or StreamInspection.Unreadable or StreamInspection.NotSupported)
-            return "备用数据流变化";
+            return (CleanupCodes.DirectoryStreamUnknown, CleanupSide.Source, L.Get("Cleanup.StreamsChanged"));
         if (NativeFileSystem.InspectStreams(destination) is StreamInspection.Other or StreamInspection.Unreadable or StreamInspection.NotSupported)
-            return "备用数据流变化";
+            return (CleanupCodes.DirectoryStreamUnknown, CleanupSide.Destination, L.Get("Cleanup.StreamsChanged"));
         var sourceZone = NativeFileSystem.ZoneToken(source);
         var destinationZone = NativeFileSystem.ZoneToken(destination);
         if (sourceZone == "?" || destinationZone == "?" || !string.Equals(sourceZone, node.ZoneToken, StringComparison.Ordinal) || !string.Equals(destinationZone, node.ZoneToken, StringComparison.Ordinal))
-            return "备用数据流变化";
+            return (CleanupCodes.DirectoryStreamUnknown, CleanupSide.None, L.Get("Cleanup.StreamsChanged"));
         var sourceAcl = NativeFileSystem.GetDaclDigest(source);
         var destinationAcl = NativeFileSystem.GetDaclDigest(destination);
         if (string.IsNullOrEmpty(sourceAcl) || !string.Equals(sourceAcl, node.AclDigest, StringComparison.Ordinal))
-            return "源ACL不一致";
+            return (CleanupCodes.SourceAccessDenied, CleanupSide.Source, L.Get("Cleanup.SourceAcl"));
         if (string.IsNullOrEmpty(destinationAcl) || !string.Equals(destinationAcl, node.AclDigest, StringComparison.Ordinal))
-            return "目标ACL不一致";
-        return "未记录具体检查";
+            return (CleanupCodes.DestinationMetadataChanged, CleanupSide.Destination, L.Get("Cleanup.DestinationAcl"));
+        return (CleanupCodes.UnknownCleanupFailure, CleanupSide.None, L.Get("Cleanup.Unrecorded"));
     }
 
     private static bool SideStillMatches(string source, string destination, TreeNode node)
@@ -1181,7 +1203,7 @@ public sealed class SafeMoveService
         var rootKey = "\n" + isDirectory;
         if (!destinationIds.TryGetValue(rootKey, out var rootId) || !DestinationStable(destination, rootId))
         {
-            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, "目标身份不一致", "删除前目标检查", "目标", string.Empty, 0);
+            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Zfd5a4eb844"), CleanupSide.Destination, string.Empty, 0);
             return false;
         }
 
@@ -1193,7 +1215,7 @@ public sealed class SafeMoveService
                 var destinationPath = Combine(destination, node.Relative);
                 if (!destinationIds.TryGetValue(node.Relative + "\n" + true, out var destinationIdentity))
                 {
-                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, "目标身份不一致", "删除前预检", "目标", node.Relative, 0);
+                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Zaf7ce0ca55"), CleanupSide.Destination, node.Relative, 0);
                     return false;
                 }
 
@@ -1228,20 +1250,20 @@ public sealed class SafeMoveService
         cancellationToken.ThrowIfCancellationRequested();
         if (NativeFileSystem.IsReparsePoint(path))
         {
-            DeleteDiagnosis.Set("源是重解析点");
+            DeleteDiagnosis.Set(CleanupCodes.SourceIdentityChanged, L.Get("Cleanup.SourceReparse"), "pre-delete", CleanupSide.Source, string.Empty, 0);
             return false;
         }
 
         if (!snapshot.TryGetValue(relative + "\n" + isDirectory, out var node))
         {
-            DeleteDiagnosis.Set("文件身份不一致");
+            DeleteDiagnosis.Set(CleanupCodes.SourceIdentityChanged, L.Get("Cleanup.IdentityMismatch"), "pre-delete", CleanupSide.Source, string.Empty, 0);
             return false;
         }
 
         hooks?.BeforeDeleteEntry?.Invoke(path);
         if (NativeFileSystem.IsReparsePoint(path))
         {
-            DeleteDiagnosis.Set("源是重解析点");
+            DeleteDiagnosis.Set(CleanupCodes.SourceIdentityChanged, L.Get("Cleanup.SourceReparse"), "pre-delete", CleanupSide.Source, string.Empty, 0);
             return false;
         }
 
@@ -1249,25 +1271,25 @@ public sealed class SafeMoveService
         {
             if (string.IsNullOrWhiteSpace(node.ContentHash))
             {
-                DeleteDiagnosis.Set("文件内容变化");
+                DeleteDiagnosis.Set(CleanupCodes.NewContentDetected, L.Get("Cleanup.ContentChanged"), "pre-delete", CleanupSide.Source, string.Empty, 0);
                 return false;
             }
 
             if (!destinationIds.TryGetValue(relative + "\n" + false, out var destinationIdentity))
             {
-                DeleteDiagnosis.Set("目标身份不一致");
+                DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Cleanup.DestinationIdentity"), "pre-delete", CleanupSide.Destination, string.Empty, 0);
                 return false;
             }
             var destination = string.IsNullOrEmpty(relative) ? destinationRoot : Path.Combine(destinationRoot, relative);
             if (!SideStillMatches(path, destination, node))
             {
-                DeleteDiagnosis.Set(DescribeSide(path, destination, node));
+                DiagnoseSide(path, destination, node, "pre-delete", node.Relative);
                 return false;
             }
 
             if (!DestinationStable(destination, destinationIdentity))
             {
-                DeleteDiagnosis.Set("目标身份不一致");
+                DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Cleanup.DestinationIdentity"), "pre-delete", CleanupSide.Destination, string.Empty, 0);
                 return false;
             }
             hooks?.AfterSideCheck?.Invoke(path);
@@ -1283,13 +1305,13 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeleteDiagnosis.Set("其他原生Windows错误 " + ex.HResult);
+            DeleteDiagnosis.Set(CodeFor(ex.HResult), L.Format("Cleanup.OtherWin32", ex.HResult & 0xFFFF), "pre-delete", CleanupSide.Source, string.Empty, ex.HResult & 0xFFFF);
             return false;
         }
 
         if (children.Any(child => !expected.Contains(ChildRelative(relative, child))))
         {
-            DeleteDiagnosis.Set("目录中存在新增项目");
+            DeleteDiagnosis.Set(CleanupCodes.NewContentDetected, L.Get("Cleanup.NewContent"), "pre-delete", CleanupSide.Source, string.Empty, 0);
             return false;
         }
 
@@ -1299,7 +1321,7 @@ public sealed class SafeMoveService
             var attributes = File.GetAttributes(child);
             if (attributes.HasFlag(FileAttributes.ReparsePoint))
             {
-                DeleteDiagnosis.Set("源是重解析点");
+                DeleteDiagnosis.Set(CleanupCodes.SourceIdentityChanged, L.Get("Cleanup.SourceReparse"), "pre-delete", CleanupSide.Source, string.Empty, 0);
                 return false;
             }
             if (!DeleteMatched(child, destinationRoot, attributes.HasFlag(FileAttributes.Directory), childRelative, expected, snapshot, destinationIds, expectedHash, hooks, cancellationToken))
@@ -1308,20 +1330,20 @@ public sealed class SafeMoveService
 
         if (HasUnexpected(path, relative, expected) || Directory.EnumerateFileSystemEntries(path).Any())
         {
-            DeleteDiagnosis.Set("目录中存在新增项目");
+            DeleteDiagnosis.Set(CleanupCodes.NewContentDetected, L.Get("Cleanup.NewContent"), "pre-delete", CleanupSide.Source, string.Empty, 0);
             return false;
         }
 
         var destinationDir = string.IsNullOrEmpty(relative) ? destinationRoot : Path.Combine(destinationRoot, relative);
         if (!SideStillMatches(path, destinationDir, node))
         {
-            DeleteDiagnosis.Set(DescribeSide(path, destinationDir, node));
+            DiagnoseSide(path, destinationDir, node, "final-delete", node.Relative);
             return false;
         }
         hooks?.AfterSideCheck?.Invoke(path);
         if (!destinationIds.TryGetValue(relative + "\n" + true, out var directoryIdentity))
         {
-            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, "目标身份不一致", "最终删除", "目标", relative, 0);
+            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Z8f41ff6b6f"), CleanupSide.Destination, relative, 0);
             return false;
         }
 
@@ -1334,19 +1356,19 @@ public sealed class SafeMoveService
                 {
                     if (HasUnexpected(path, relative, expected) || Directory.EnumerateFileSystemEntries(path).Any())
                     {
-                        DeleteDiagnosis.Set(CleanupCodes.NewContentDetected, "目录中存在新增项目", "删除重试", "源", relative, 0);
+                        DeleteDiagnosis.Set(CleanupCodes.NewContentDetected, L.Get("Z9482b8a0e6"), L.Get("Z7b351fd17f"), CleanupSide.Source, relative, 0);
                         return false;
                     }
 
                     if (!TreeMatches(destinationRoot, true, expectedHash, cancellationToken))
                     {
-                        DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, "目标在重试前发生变化", "删除重试", "目标", relative, 0);
+                        DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z9a3b24297d"), L.Get("Z7b351fd17f"), CleanupSide.Destination, relative, 0);
                         return false;
                     }
 
                     if (!SideStillMatches(path, destinationDir, node))
                     {
-                        DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, DescribeSide(path, destinationDir, node), "删除重试", "源", relative, 0);
+                        DiagnoseSide(path, destinationDir, node, "delete-retry", relative);
                         return false;
                     }
 
@@ -1356,7 +1378,7 @@ public sealed class SafeMoveService
 
                 if (!DestinationStable(destinationDir, directoryIdentity))
                 {
-                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, "目标身份不一致", "最终删除", "目标", relative, 0);
+                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Z8f41ff6b6f"), CleanupSide.Destination, relative, 0);
                     return false;
                 }
 
@@ -1377,7 +1399,7 @@ public sealed class SafeMoveService
             {
                 var win32 = ex.HResult & 0xFFFF;
                 var code = win32 == 303 ? CleanupCodes.DeletePending : CleanupCodes.SourceDirectoryBusy;
-                DeleteDiagnosis.Set(code, "目录被占用 win32=" + win32, "最终删除", "源", relative, win32);
+                DeleteDiagnosis.Set(code, L.Get("Z4460d88030") + win32, L.Get("Z8f41ff6b6f"), CleanupSide.Source, relative, win32);
             }
         }
 
@@ -1403,17 +1425,17 @@ public sealed class SafeMoveService
         if (!isDirectory)
         {
             var fileState = ProbeSource(source, false);
-            var filePrefix = fileState == true ? "源内容未完全清理。" : "源清理状态未确认。";
+            var filePrefix = fileState == true ? L.Get("Zfc7246671e") : L.Get("Z6a91e43646");
             return filePrefix + detail;
         }
 
         var empty = ProbeSource(source, true);
         if (empty == null)
-            return "源清理状态未确认。" + detail;
+            return L.Get("Z6a91e43646") + detail;
         if (empty == false)
-            return "源内容未完全清理。" + detail;
+            return L.Get("Zfc7246671e") + detail;
         var archiveOk = archiveReverified && failure.Code != CleanupCodes.DestinationMetadataChanged;
-        return (archiveOk ? "仅剩空目录，归档内容已校验。" : "仅剩空目录。") + detail;
+        return (archiveOk ? L.Get("Z6d8d52f8fc") : L.Get("Zf2e889ac2a")) + detail;
     }
 
     private static bool? ProbeSource(string source, bool isDirectory)
@@ -1446,7 +1468,51 @@ public sealed class SafeMoveService
         return string.IsNullOrEmpty(relative) ? name : Path.Combine(relative, name);
     }
 
-    private static SafeMoveResult Fail(string error, string stage, string sourceVolume, string targetVolume, bool sourceIntact = false)
+    private static string CodeFor(int hresult) => (hresult & 0xFFFF) switch
+    {
+        32 or 33 => CleanupCodes.SourceDirectoryBusy,
+        5 => CleanupCodes.SourceAccessDenied,
+        145 => CleanupCodes.NewContentDetected,
+        303 => CleanupCodes.DeletePending,
+        2 or 3 => CleanupCodes.SourceIdentityChanged,
+        _ => CleanupCodes.UnknownCleanupFailure
+    };
+
+    private static void TryHideUndoStaging(string archiveRoot, string destination)
+    {
+        var destinationParent = Path.GetDirectoryName(destination);
+        if (string.IsNullOrWhiteSpace(destinationParent))
+            return;
+        string archiveFull;
+        string parentFull;
+        try
+        {
+            archiveFull = Path.GetFullPath(archiveRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            parentFull = Path.GetFullPath(destinationParent).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
+        {
+            return;
+        }
+
+        if (!string.Equals(archiveFull, parentFull, StringComparison.OrdinalIgnoreCase))
+            return;
+        var stagingParent = Path.Combine(archiveRoot, ".dfo-staging");
+        try
+        {
+            if (!Directory.Exists(stagingParent))
+                return;
+            var attributes = File.GetAttributes(stagingParent);
+            if (!attributes.HasFlag(FileAttributes.Hidden))
+                File.SetAttributes(stagingParent, attributes | FileAttributes.Hidden);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _ = ex.Message;
+        }
+    }
+
+    private static SafeMoveResult Fail(string error, string stage, string sourceVolume, string targetVolume, bool sourceIntact = false, int hresult = 0)
     {
         return new SafeMoveResult
         {
@@ -1456,7 +1522,8 @@ public sealed class SafeMoveService
             Remark = error,
             SourceIntact = sourceIntact,
             SourceVolumeId = sourceVolume,
-            TargetVolumeId = targetVolume
+            TargetVolumeId = targetVolume,
+            HResult = hresult
         };
     }
 

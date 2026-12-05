@@ -104,11 +104,11 @@ public class Round10Tests
     {
         Evidence.Check("T165", "历史状态显示为中文且保留部分完成", "PartialComplete 显示为部分完成，Manual 显示为手动整理", () =>
         {
-            Assert.Equal("部分完成", HistoryLabels.State("PartialComplete"));
-            Assert.Equal("成功", HistoryLabels.State("Completed"));
-            Assert.Equal("取消，部分完成", HistoryLabels.State("CancelledPartial"));
-            Assert.Equal("手动整理", HistoryLabels.Mode("Manual"));
-            Assert.Equal("自动整理", HistoryLabels.Mode("Auto"));
+            Assert.Equal(L.BatchState("PartialComplete"), HistoryLabels.State("PartialComplete"));
+            Assert.Equal(L.BatchState("Completed"), HistoryLabels.State("Completed"));
+            Assert.Equal(L.BatchState("CancelledPartial"), HistoryLabels.State("CancelledPartial"));
+            Assert.Equal(L.Mode("Manual"), HistoryLabels.Mode("Manual"));
+            Assert.Equal(L.Mode("Auto"), HistoryLabels.Mode("Auto"));
             return "历史显示层已中文化，不改原始记录";
         });
     }

@@ -6,7 +6,7 @@ namespace DesktopFileOrganizer.Forms;
 public sealed class FrmHistory : Form
 {
     private readonly CleanHistoryService _history;
-    private readonly CleanExecutionHost? _host;
+    private readonly CleanExecutionHost _host;
     private readonly AutoCleanScheduler? _scheduler;
     private readonly ListView _list = new();
     private readonly TextBox _detail = new();
@@ -15,7 +15,7 @@ public sealed class FrmHistory : Form
     private readonly IReadOnlyList<string> _whitelist;
     private List<HistoryEntry> _entries = new();
 
-    public FrmHistory(CleanHistoryService history, CleanExecutionHost? host = null, AutoCleanScheduler? scheduler = null, IEnumerable<string>? whitelist = null)
+    public FrmHistory(CleanHistoryService history, CleanExecutionHost host, AutoCleanScheduler? scheduler = null, IEnumerable<string>? whitelist = null)
     {
         _history = history;
         _host = host;
@@ -27,7 +27,7 @@ public sealed class FrmHistory : Form
 
     private void Build()
     {
-        Text = "整理历史";
+        Text = L.Get("Zdf16debae8");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -43,13 +43,13 @@ public sealed class FrmHistory : Form
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var buttons = new FlowLayoutPanel { Height = 80, Dock = DockStyle.Fill, WrapContents = true, BackColor = UiTheme.AppBack };
-        var refresh = UiTheme.LightButton("刷新");
-        var undo = UiTheme.PrimaryButton("撤销所选批次");
-        var open = UiTheme.LightButton("打开归档位置");
-        var recovery = UiTheme.LightButton("检查未完成迁移");
-        var cleanup = UiTheme.LightButton("查看临时副本");
-        var acknowledge = UiTheme.LightButton("标记为已人工处理");
-        var residual = UiTheme.LightButton("检查残留目录");
+        var refresh = UiTheme.LightButton(L.Get("Z38108eaa1d"));
+        var undo = UiTheme.PrimaryButton(L.Get("Z4de0ca50ea"));
+        var open = UiTheme.LightButton(L.Get("Za30eb38891"));
+        var recovery = UiTheme.LightButton(L.Get("Z61fbc09dcb"));
+        var cleanup = UiTheme.LightButton(L.Get("Ze1013bb0d2"));
+        var acknowledge = UiTheme.LightButton(L.Get("Z4fb08632a5"));
+        var residual = UiTheme.LightButton(L.Get("Zcb36af8d16"));
         refresh.Click += (_, _) => Reload();
         undo.Click += (_, _) => UndoSelected();
         open.Click += (_, _) => OpenSelected();
@@ -65,16 +65,16 @@ public sealed class FrmHistory : Form
         _list.BorderStyle = BorderStyle.None;
         _list.BackColor = UiTheme.Card;
         _list.GridLines = false;
-        _list.Columns.Add("时间", 150);
-        _list.Columns.Add("方式", 80);
-        _list.Columns.Add("状态", 120);
-        _list.Columns.Add("成功", 52);
-        _list.Columns.Add("部分完成", 72);
-        _list.Columns.Add("失败", 52);
-        _list.Columns.Add("取消", 52);
-        _list.Columns.Add("说明", 280);
+        _list.Columns.Add(L.Get("Z89b4aa6364"), 150);
+        _list.Columns.Add(L.Get("Zaf90809619"), 80);
+        _list.Columns.Add(L.Get("Z62e951a692"), 120);
+        _list.Columns.Add(L.Get("Z51991a5d11"), 52);
+        _list.Columns.Add(L.Get("Z5395180221"), 72);
+        _list.Columns.Add(L.Get("Z3e3c8068bb"), 52);
+        _list.Columns.Add(L.Get("Z4d0b4688c7"), 52);
+        _list.Columns.Add(L.Get("Z26670dda42"), 280);
         _list.SelectedIndexChanged += (_, _) => ShowDetail();
-        _empty.Text = "暂无整理记录";
+        _empty.Text = L.Get("Z47ecda8100");
         _empty.Dock = DockStyle.Fill;
         _empty.TextAlign = ContentAlignment.MiddleCenter;
         _empty.ForeColor = UiTheme.Muted;
@@ -139,33 +139,33 @@ public sealed class FrmHistory : Form
     private string Describe(HistoryEntry entry)
     {
         if (entry.IsLegacy)
-            return "旧版日志。下面是原始内容，没有改写文件。" + Environment.NewLine + Environment.NewLine + _history.ReadDetail(entry);
+            return L.Get("Z16b3d54b8c") + Environment.NewLine + Environment.NewLine + _history.ReadDetail(entry);
         var batch = _history.LoadBatch(entry.FilePath);
         if (batch == null)
             return _history.ReadDetail(entry);
         var lines = new List<string>
         {
-            "时间：" + entry.Time.ToString("yyyy-MM-dd HH:mm:ss"),
-            "方式：" + DescribeMode(entry.Mode),
-            "状态：" + DescribeState(entry.State),
-            "成功：" + CountText(entry, entry.SuccessCount),
-            "部分完成：" + CountText(entry, entry.PartialCount),
-            "失败：" + CountText(entry, entry.FailedCount),
-            "取消：" + CountText(entry, entry.CancelledCount),
-            "归档：" + batch.ArchiveRoot,
+            L.Get("Z32d77333df") + entry.Time.ToString("yyyy-MM-dd HH:mm:ss"),
+            L.Get("Z5ec31ce94e") + DescribeMode(entry.Mode),
+            L.Get("Zbf0ac89783") + DescribeState(entry),
+            L.Get("Z23579efd66") + CountText(entry, entry.SuccessCount),
+            L.Get("Zae41cf87d9") + CountText(entry, entry.PartialCount),
+            L.Get("Z8703d7ba63") + CountText(entry, entry.FailedCount),
+            L.Get("Z7d4bc1a26b") + CountText(entry, entry.CancelledCount),
+            L.Get("Z2c7ed20246") + batch.ArchiveRoot,
             string.Empty
         };
         foreach (var item in batch.Items.Take(40))
         {
-            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark : item.FailureCode + "｜" + item.Remark;
+            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark : item.FailureCode + L.Get("Zf64438187a") + item.Remark;
             if (!string.IsNullOrWhiteSpace(item.FailureDetail))
-                reason += "｜" + item.FailureDetail;
+                reason += L.Get("Zf64438187a") + item.FailureDetail;
             if (item.ResidualCleaned)
-                reason += "｜残留空目录已清理｜" + item.ResidualDetail;
-            lines.Add(item.Name + "｜" + item.Status + "｜" + reason);
+                reason += L.Get("Z5a321179ca") + item.ResidualDetail;
+            lines.Add(item.Name + L.Get("Zf64438187a") + item.Status + L.Get("Zf64438187a") + reason);
         }
         if (batch.Items.Count > 40)
-            lines.Add("其余 " + (batch.Items.Count - 40) + " 项没有展开。");
+            lines.Add(L.Get("Zda01ac55a0") + (batch.Items.Count - 40) + L.Get("Z12bbd0af56"));
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -177,12 +177,12 @@ public sealed class FrmHistory : Form
         {
             var item = new ListViewItem(entry.Time.ToString("yyyy-MM-dd HH:mm:ss"));
             item.SubItems.Add(DescribeMode(entry.Mode));
-            item.SubItems.Add(DescribeState(entry.State));
+            item.SubItems.Add(DescribeState(entry));
             item.SubItems.Add(CountText(entry, entry.SuccessCount));
             item.SubItems.Add(CountText(entry, entry.PartialCount));
             item.SubItems.Add(CountText(entry, entry.FailedCount));
             item.SubItems.Add(CountText(entry, entry.CancelledCount));
-            item.SubItems.Add(entry.CanUndo ? "可以撤销" : entry.UndoBlockReason);
+            item.SubItems.Add(entry.CanUndo ? L.Get("Z55c61d9bfd") : entry.UndoBlockReason);
             item.Tag = entry;
             _list.Items.Add(item);
         }
@@ -192,14 +192,15 @@ public sealed class FrmHistory : Form
         if (_list.Items.Count > 0)
             _list.Items[0].Selected = true;
         else
-            _detail.Text = "暂无整理记录";
+            _detail.Text = L.Get("Z47ecda8100");
         if (IsHandleCreated)
             AdjustSplit();
     }
 
     private static string DescribeMode(string mode) => HistoryLabels.Mode(mode);
 
-    private static string DescribeState(string state) => HistoryLabels.State(state);
+    private string DescribeState(HistoryEntry entry)
+        => HistoryLabels.State(entry.State, entry.State == "Running" && !string.Equals(entry.Id, _history.ActiveBatchId, StringComparison.Ordinal));
 
     private static string CountText(HistoryEntry entry, int value) => entry.CountsKnown ? value.ToString() : "—";
 
@@ -210,7 +211,7 @@ public sealed class FrmHistory : Form
         var entry = Selected();
         if (entry == null)
         {
-            _detail.Text = "请选择批次查看详细记录";
+            _detail.Text = L.Get("Z2165729023");
             return;
         }
 
@@ -220,7 +221,7 @@ public sealed class FrmHistory : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            _detail.Text = "无法读取详情：" + ex.Message;
+            _detail.Text = L.Get("Zc12ad4bcc8") + ex.Message;
         }
     }
 
@@ -231,11 +232,11 @@ public sealed class FrmHistory : Form
             return;
         if (!entry.CanUndo)
         {
-            MessageBox.Show(this, entry.UndoBlockReason, "不能撤销", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, entry.UndoBlockReason, L.Get("Z87c12845b0"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        using (var confirm = new FrmConfirm("撤销整理", "将按批次记录把文件移回原位置。原位置已有同名项目时不会覆盖。", "撤销", "取消"))
+        using (var confirm = new FrmConfirm(L.Get("Zea036fbebf"), L.Get("Zec77cc2ce6"), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7")))
         {
             if (confirm.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -243,20 +244,48 @@ public sealed class FrmHistory : Form
 
         if (!EnterExclusive())
             return;
+        using var cancel = new CancellationTokenSource();
+        using var cancelForm = new Form
+        {
+            Text = L.Get("History.UndoRunning"),
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent,
+            ClientSize = new Size(360, 120),
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ShowInTaskbar = false
+        };
+        var cancelButton = new Button { Name = "cancelUndo", Text = L.Get("Common.Cancel"), DialogResult = DialogResult.Cancel, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
+        cancelButton.SetBounds(240, 72, 96, 32);
+        cancelButton.Click += (_, _) => cancel.Cancel();
+        cancelForm.Controls.Add(cancelButton);
+        cancelForm.CancelButton = cancelButton;
         UndoResult result;
         try
         {
-            result = _history.Undo(entry.FilePath, item =>
+            cancelForm.Show(this);
+            result = Task.Run(() => _history.Undo(entry.FilePath, item =>
             {
-                using var changed = new FrmConfirm("内容已变化", item.Name + " 在归档后内容已变化。仍然移回原位置？", "仍然移回", "跳过");
-                return changed.ShowDialog(this) == DialogResult.OK;
-            }, CancellationToken.None);
+                var accepted = false;
+                Invoke(() =>
+                {
+                    using var changed = new FrmConfirm(L.Get("History.ContentChangedTitle"), L.Format("History.ContentChanged", item.Name), L.Get("History.RestoreAnyway"), L.Get("History.Skip"));
+                    accepted = changed.ShowDialog(this) == DialogResult.OK;
+                });
+                return accepted;
+            }, cancel.Token)).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            result = new UndoResult { Started = false, Message = L.Get("History.UndoCancelled") };
         }
         finally
         {
+            if (!cancelForm.IsDisposed)
+                cancelForm.Close();
             LeaveExclusive();
         }
-        MessageBox.Show(this, result.Message, "撤销结果", MessageBoxButtons.OK, result.Items.Any(x => x.Status == ItemStatus.Failed) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+        MessageBox.Show(this, result.Message, L.Get("History.UndoResult"), MessageBoxButtons.OK, result.Items.Any(x => x.Status == ItemStatus.Failed) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         Reload();
     }
 
@@ -271,7 +300,7 @@ public sealed class FrmHistory : Form
             var path = batch?.ArchiveRoot ?? string.Empty;
             if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
             {
-                MessageBox.Show(this, "归档目录不存在。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, L.Get("Z7e4aae4c38"), L.Get("Zab3656a956"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -279,7 +308,7 @@ public sealed class FrmHistory : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            MessageBox.Show(this, ex.Message, "无法打开", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, L.Get("Zc804173e3b"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -292,10 +321,19 @@ public sealed class FrmHistory : Form
 
     private void ShowRecovery()
     {
-        var findings = _history.InspectRecovery();
+        IReadOnlyList<RecoveryFinding> findings;
+        try
+        {
+            findings = Task.Run(() => _history.InspectRecovery()).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, L.Get("History.RecoveryTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
         if (findings.Count == 0)
         {
-            MessageBox.Show(this, "没有发现未完成的迁移记录。", "恢复检查", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Zc383e5af69"), L.Get("Z67fef6e214"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -304,17 +342,26 @@ public sealed class FrmHistory : Form
 
     private void ShowStaging()
     {
-        var findings = _history.InspectRecovery().Where(x => !string.IsNullOrWhiteSpace(x.Staging)).ToList();
+        List<RecoveryFinding> findings;
+        try
+        {
+            findings = Task.Run(() => _history.InspectRecovery().Where(x => !string.IsNullOrWhiteSpace(x.Staging)).ToList()).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, L.Get("History.StagingTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
         if (findings.Count == 0)
         {
-            MessageBox.Show(this, "没有需要人工处理的临时副本。", "临时副本", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Z8844a86963"), L.Get("Z651d04bd34"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         var text = string.Join(Environment.NewLine + Environment.NewLine, findings.Select(x =>
-            x.Stage + Environment.NewLine + x.Message + Environment.NewLine + "位置：" + x.Staging));
-        _detail.Text = "自动删除已关闭。以下临时副本已保留，请打开位置后人工处理。" + Environment.NewLine + Environment.NewLine + text;
-        MessageBox.Show(this, "有 " + findings.Count + " 个临时副本已保留，没有自动删除。详情已显示在窗口下方。", "临时副本", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            x.Stage + Environment.NewLine + x.Message + Environment.NewLine + L.Get("Zd1d46ad324") + x.Staging));
+        _detail.Text = L.Get("Zaaee7eed0b") + Environment.NewLine + Environment.NewLine + text;
+        MessageBox.Show(this, L.Get("Z3ad5e153f7") + findings.Count + L.Get("Z432518a865"), L.Get("Z651d04bd34"), MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void Acknowledge()
@@ -322,24 +369,35 @@ public sealed class FrmHistory : Form
         var entry = Selected();
         if (entry == null)
         {
-            MessageBox.Show(this, "请先选择一条历史记录。", "人工处理", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Z2328c5203b"), L.Get("Z0dece36d1f"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        var answer = MessageBox.Show(this, "确认后只把这条记录标成已人工处理，不删除源文件和目标文件。之后新建的同名文件可以再次整理。", "标记为已人工处理", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+        var answer = MessageBox.Show(this, L.Get("History.AckPrompt"), L.Get("History.AckTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         if (answer != DialogResult.Yes)
             return;
-        var count = _history.AcknowledgeBatch(entry.FilePath);
-        MessageBox.Show(this, "已更新 " + count + " 条恢复记录。没有删除任何文件。", "人工处理", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (!EnterExclusive())
+            return;
+        try
+        {
+            var count = _history.AcknowledgeBatch(entry.FilePath);
+            MessageBox.Show(this, L.Format("History.AckDone", count), L.Get("History.AckTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, ex.Message, L.Get("History.AckFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            LeaveExclusive();
+        }
     }
 
     private bool EnterExclusive()
     {
-        if (_host == null)
-            return true;
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            MessageBox.Show(this, "已有整理任务正在执行。", "请稍后", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Zb921e3730b"), L.Get("Z12bfd9474d"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return false;
         }
 
@@ -356,28 +414,12 @@ public sealed class FrmHistory : Form
 
 public static class HistoryLabels
 {
-    public static string Mode(string mode) => mode switch
-    {
-        "Manual" => "手动整理",
-        "Auto" => "自动整理",
-        "历史" => "历史记录",
-        "" => "—",
-        _ => mode
-    };
+    public static string Mode(string mode) => L.Mode(string.IsNullOrEmpty(mode) ? "Empty" : mode);
 
-    public static string State(string state) => state switch
+    public static string State(string state, bool interrupted = false)
     {
-        "PartialComplete" => "部分完成",
-        "Completed" => "成功",
-        "Cancelled" => "已取消",
-        "CancelledPartial" => "取消，部分完成",
-        "Failed" => "失败",
-        "CompletedWithErrors" => "完成，有失败",
-        "Running" => "进行中",
-        "Undone" => "已撤销",
-        "PartiallyUndone" => "部分撤销",
-        "Legacy" => "旧版记录",
-        "" => "—",
-        _ => state
-    };
+        if (interrupted && state == BatchStates.Running)
+            return L.BatchState(BatchStates.Interrupted);
+        return L.BatchState(string.IsNullOrEmpty(state) ? "Empty" : state);
+    }
 }

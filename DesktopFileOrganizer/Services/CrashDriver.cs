@@ -4,7 +4,7 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Services;
 
 /// <summary>
-/// 在真实进程里把迁移停在指定阶段并强制结束进程。调用方随后检查磁盘和日志。
+/// 
 /// </summary>
 public static class CrashDriver
 {

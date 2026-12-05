@@ -1,0 +1,533 @@
+using System.Globalization;
+using DesktopFileOrganizer.Forms;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
+namespace DesktopFileOrganizer.Tests;
+
+public class ResourceCompletenessTests
+{
+    [Fact]
+    public void Both_languages_share_keys_and_placeholders()
+    {
+        var english = Load("Strings.resx");
+        var chinese = Load("Strings.zh-Hans.resx");
+        Assert.Equal(english.Keys.OrderBy(x => x), chinese.Keys.OrderBy(x => x));
+        foreach (var key in english.Keys)
+        {
+            var left = PlaceholderIndexes(english[key]);
+            var right = PlaceholderIndexes(chinese[key]);
+            Assert.Equal(left, right);
+        }
+
+        foreach (var status in Enum.GetValues<ItemStatus>())
+            Require(english, chinese, "Status." + status, allowEmpty: false);
+        foreach (var kind in Enum.GetValues<ItemKind>())
+            Require(english, chinese, "Kind." + kind, allowEmpty: false);
+        foreach (var key in CategoryKey.All)
+        {
+            Require(english, chinese, "Category." + key, allowEmpty: false);
+            Require(english, chinese, "Segment." + key, allowEmpty: false);
+        }
+        foreach (var rule in Enum.GetValues<ProtectionRule>())
+            Require(english, chinese, "Rule." + rule, allowEmpty: rule == ProtectionRule.None);
+        foreach (var stage in Enum.GetValues<MoveStage>())
+            Require(english, chinese, "Stage." + stage, allowEmpty: false);
+        foreach (var phase in Enum.GetValues<ScanPhase>())
+            Require(english, chinese, "Phase." + phase, allowEmpty: false);
+        foreach (var field in typeof(CleanupCodes).GetFields(BindingFlags.Public | BindingFlags.Static))
+        {
+            var code = (string)field.GetValue(null)!;
+            Require(english, chinese, "Cleanup." + code, allowEmpty: false);
+        }
+        foreach (var state in BatchStates.All)
+            Require(english, chinese, "Batch." + state, allowEmpty: false);
+    }
+
+    private static void Require(Dictionary<string, string> english, Dictionary<string, string> chinese, string key, bool allowEmpty)
+    {
+        Assert.True(english.ContainsKey(key), key);
+        Assert.True(chinese.ContainsKey(key), key);
+        if (!allowEmpty)
+        {
+            Assert.False(string.IsNullOrEmpty(english[key]), key);
+            Assert.False(string.IsNullOrEmpty(chinese[key]), key);
+        }
+    }
+
+    private static Dictionary<string, string> Load(string name)
+    {
+        var path = Path.Combine(RepoRoot(), "DesktopFileOrganizer", "Strings", name);
+        var document = XDocument.Load(path);
+        return document.Root!.Elements("data").ToDictionary(x => (string)x.Attribute("name")!, x => (string)x.Element("value")!);
+    }
+
+    private static string PlaceholderIndexes(string value)
+        => string.Join(",", Regex.Matches(value, @"\{(\d+)").Select(x => x.Groups[1].Value));
+
+    internal static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "DesktopFileOrganizer.sln")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+
+        throw new InvalidOperationException("repository root was not found");
+    }
+}
+
+public class NoCjkInSourceTests
+{
+    [Fact]
+    public void Product_source_has_no_cjk_outside_legacy_tokens()
+    {
+        var root = Path.Combine(ResourceCompletenessTests.RepoRoot(), "DesktopFileOrganizer");
+        var pattern = new Regex("[\u3400-\u9FFF\uF900-\uFAFF\u3000-\u303F\uFF00-\uFFEF]");
+        var hits = new List<string>();
+        foreach (var file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Replace('\\', '/').EndsWith("Models/LegacyHistoryTokens.cs", StringComparison.Ordinal))
+                continue;
+            var text = File.ReadAllText(file);
+            if (pattern.IsMatch(text))
+                hits.Add(Path.GetRelativePath(root, file));
+        }
+
+        Assert.Empty(hits);
+    }
+}
+
+public class SegmentTests
+{
+    [Fact]
+    public void Both_languages_pass_the_segment_validator()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            foreach (var name in new[] { "en", "zh-Hans" })
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var key in CategoryKey.All)
+                {
+                    var raw = ReadRaw(key);
+                    Assert.True(SegmentValidator.IsValid(raw), name + " " + key + " " + raw);
+                    Assert.True(seen.Add(raw), name + " duplicate " + raw);
+                    Assert.Equal(raw, L.Segment(key));
+                }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Chinese_segments_match_1_1_11_tokens()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("zh-Hans");
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Images), L.Segment(CategoryKey.Images));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Documents), L.Segment(CategoryKey.Documents));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Spreadsheets), L.Segment(CategoryKey.Spreadsheets));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Pdf), L.Segment(CategoryKey.Pdf));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Presentations), L.Segment(CategoryKey.Presentations));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Archives), L.Segment(CategoryKey.Archives));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Applications), L.Segment(CategoryKey.Applications));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Installers), L.Segment(CategoryKey.Installers));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Videos), L.Segment(CategoryKey.Videos));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Audio), L.Segment(CategoryKey.Audio));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Code), L.Segment(CategoryKey.Code));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Other), L.Segment(CategoryKey.Other));
+            Assert.Equal(LegacyHistoryTokens.EncodeCategory(CategoryKey.Folders), L.Segment(CategoryKey.Folders));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void English_preview_uses_ascii_segments_and_language_changes_the_signature()
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+            using var area = WorkArea.Create();
+            WorkArea.WriteFile(area.Source, "note.txt", "hello");
+            Directory.CreateDirectory(Path.Combine(area.Source, "Album"));
+            WorkArea.WriteFile(Path.Combine(area.Source, "Album"), "a.txt", "a");
+            area.Setting.UiLanguage = "en";
+            var preview = area.Preview();
+            Assert.True(preview.Success, preview.Error);
+            var file = preview.Items.Single(x => x.Name == "note.txt");
+            var folder = preview.Items.Single(x => x.Name == "Album");
+            Assert.Matches("^[A-Za-z0-9]+$", file.ArchiveSegment);
+            Assert.Equal(L.Segment(CategoryKey.Folders), folder.ArchiveSegment);
+            Assert.DoesNotMatch(@"[^\u0000-\u007F]", file.ArchiveSegment);
+            Assert.DoesNotMatch(@"[^\u0000-\u007F]", folder.ArchiveSegment);
+            var before = PreviewSignature.Compute(area.Setting, area.Source);
+            area.Setting.UiLanguage = "zh-Hans";
+            var after = PreviewSignature.Compute(area.Setting, area.Source);
+            Assert.NotEqual(before, after);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    private static string ReadRaw(string key)
+    {
+        var manager = new System.Resources.ResourceManager("DesktopFileOrganizer.Strings.Strings", typeof(L).Assembly);
+        return manager.GetString("Segment." + key, CultureInfo.CurrentUICulture) ?? string.Empty;
+    }
+}
+
+public class LegacyHistoryTests
+{
+    [Theory]
+    [InlineData("en")]
+    [InlineData("zh-Hans")]
+    public void Legacy_batches_stay_undoable_and_count_without_code_fields(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            using var area = WorkArea.Create();
+            var file = WriteLegacy(area, "file-one", LegacyHistoryTokens.EncodeKind(ItemKind.File), LegacyHistoryTokens.EncodeStatus(ItemStatus.Success), true);
+            var folder = WriteLegacy(area, "folder-one", LegacyHistoryTokens.EncodeKind(ItemKind.Directory), LegacyHistoryTokens.EncodeStatus(ItemStatus.Success), true);
+            var partial = WriteLegacy(area, "partial-one", LegacyHistoryTokens.EncodeKind(ItemKind.Directory), LegacyHistoryTokens.EncodeStatus(ItemStatus.PartialComplete), true);
+            Save(area, "b_legacy", file, folder, partial);
+            var unknown = WriteLegacy(area, "mystery", "not-a-kind", LegacyHistoryTokens.EncodeStatus(ItemStatus.Success), true);
+            Save(area, "b_unknown", unknown);
+            WriteLegacySummary(area);
+
+            var entries = area.History.List();
+            var legacy = entries.Single(x => x.Id == "b_legacy");
+            Assert.True(legacy.CanUndo, legacy.UndoBlockReason);
+            Assert.Equal(2, legacy.SuccessCount);
+            Assert.Equal(1, legacy.PartialCount);
+            var mystery = entries.Single(x => x.Id == "b_unknown");
+            Assert.False(mystery.CanUndo);
+            var old = entries.Single(x => x.IsLegacy);
+            Assert.Equal(2, old.SuccessCount);
+            Assert.Equal(1, old.FailedCount);
+            Assert.Equal(1, old.PartialCount);
+            Assert.Equal(1, old.CancelledCount);
+
+            var residuals = area.History.InspectResidualDirectories();
+            Assert.Contains(residuals, x => x.Source.EndsWith("partial-one", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    private static CleanBatchItemRecord WriteLegacy(WorkArea area, string name, string kind, string status, bool deleted)
+    {
+        var source = Path.Combine(area.Source, name);
+        var target = Path.Combine(area.Archive, name);
+        Directory.CreateDirectory(area.Archive);
+        if (kind == LegacyHistoryTokens.EncodeKind(ItemKind.Directory))
+        {
+            Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(target, "inside.txt"), "x");
+        }
+        else
+        {
+            File.WriteAllText(target, "x");
+        }
+
+        return new CleanBatchItemRecord
+        {
+            ItemId = name,
+            Name = name,
+            Kind = kind,
+            Status = status,
+            SourcePath = source,
+            ActualTargetPath = target,
+            PlannedTargetPath = target,
+            ContentHash = "abc",
+            SourceDeleted = deleted
+        };
+    }
+
+    private static void Save(WorkArea area, string id, params CleanBatchItemRecord[] items)
+    {
+        var dir = Path.Combine(area.Logs, "batches");
+        Directory.CreateDirectory(dir);
+        var record = new CleanBatchRecord
+        {
+            SchemaVersion = 2,
+            BatchId = id,
+            Mode = "Manual",
+            State = "Completed",
+            StartedAt = DateTime.Now,
+            SourceRoot = area.Source,
+            ArchiveRoot = area.Archive,
+            Items = items.ToList()
+        };
+        File.WriteAllText(Path.Combine(dir, id + ".json"), JsonHelper.Serialize(record));
+    }
+
+    private static void WriteLegacySummary(WorkArea area)
+    {
+        var items = new[]
+        {
+            new CleanLogItem { Status = LegacyHistoryTokens.EncodeStatus(ItemStatus.Success), ItemType = LegacyHistoryTokens.EncodeKind(ItemKind.File) },
+            new CleanLogItem { Status = LegacyHistoryTokens.EncodeStatus(ItemStatus.Success), ItemType = LegacyHistoryTokens.EncodeKind(ItemKind.Directory) },
+            new CleanLogItem { Status = LegacyHistoryTokens.EncodeStatus(ItemStatus.Failed), ItemType = LegacyHistoryTokens.EncodeKind(ItemKind.File) },
+            new CleanLogItem { Status = "部分完成", ItemType = LegacyHistoryTokens.EncodeKind(ItemKind.Directory) },
+            new CleanLogItem { Status = "Cancelled", ItemType = LegacyHistoryTokens.EncodeKind(ItemKind.File) }
+        };
+        File.WriteAllText(Path.Combine(area.Logs, "clean_old.json"), JsonHelper.Serialize(items));
+    }
+}
+
+public class NewRecordTests
+{
+    [Fact]
+    public void New_batches_write_codes_and_legacy_tokens()
+    {
+        using var area = WorkArea.Create();
+        WorkArea.WriteFile(area.Source, "note.txt", "hello");
+        var preview = area.Preview();
+        Assert.True(preview.Success, preview.Error);
+        var result = area.Execute(preview);
+        Assert.True(result.Started, result.BlockReason);
+        var record = area.History.LoadBatch(result.BatchFilePath);
+        Assert.NotNull(record);
+        Assert.Equal(3, record!.SchemaVersion);
+        var item = record.Items.Single(x => x.Name == "note.txt");
+        Assert.Equal(ItemStatus.Success.ToString(), item.StatusCode);
+        Assert.Equal(ItemKind.File.ToString(), item.KindCode);
+        Assert.Equal(LegacyHistoryTokens.EncodeStatus(ItemStatus.Success), item.Status);
+        Assert.Equal(LegacyHistoryTokens.EncodeKind(ItemKind.File), item.Kind);
+        Assert.False(string.IsNullOrWhiteSpace(item.CategoryKey));
+        Assert.Equal(LegacyHistoryTokens.EncodeStatus(ItemStatus.Success), item.Status);
+        Assert.Equal(LegacyHistoryTokens.EncodeKind(ItemKind.File), item.Kind);
+    }
+}
+
+public class UndoRetryTest
+{
+    [Fact]
+    public void Retry_after_verified_journal_keeps_the_forward_archive_path()
+    {
+        using var area = WorkArea.Create();
+        WorkArea.WriteFile(area.Source, "undo-me.txt", "body");
+        var preview = area.Preview();
+        var result = area.Execute(preview);
+        var before = area.History.LoadBatch(result.BatchFilePath)!;
+        var forward = before.Items.Single();
+        var archive = forward.ActualTargetPath;
+        var stage = forward.Stage;
+        var hash = forward.ContentHash;
+        var staging = forward.StagingPath;
+        var thrown = false;
+        area.History.UndoJournalFault = moveStage =>
+        {
+            if (!thrown && moveStage == MoveStages.Verified)
+            {
+                thrown = true;
+                throw new IOException("injected");
+            }
+        };
+        var first = area.History.Undo(result.BatchFilePath, null, CancellationToken.None);
+        Assert.Contains(first.Items, x => x.Status != ItemStatus.Success);
+        var mid = area.History.LoadBatch(result.BatchFilePath)!;
+        var midItem = mid.Items.Single();
+        Assert.Equal(archive, midItem.ActualTargetPath);
+        Assert.Equal(stage, midItem.Stage);
+        Assert.Equal(hash, midItem.ContentHash);
+        Assert.Equal(staging, midItem.StagingPath);
+        area.History.UndoJournalFault = null;
+        var second = area.History.Undo(result.BatchFilePath, null, CancellationToken.None);
+        Assert.Contains(second.Items, x => x.Status == ItemStatus.Success);
+        var after = area.History.LoadBatch(result.BatchFilePath)!;
+        var afterItem = after.Items.Single();
+        Assert.Equal(archive, afterItem.ActualTargetPath);
+        Assert.Equal(stage, afterItem.Stage);
+        Assert.Equal(hash, afterItem.ContentHash);
+        Assert.True(File.Exists(forward.SourcePath));
+    }
+}
+
+public class UndoCrashTest
+{
+    [Fact]
+    public void The_batch_is_saved_after_each_undo_item()
+    {
+        using var area = WorkArea.Create();
+        WorkArea.WriteFile(area.Source, "one.txt", "1");
+        WorkArea.WriteFile(area.Source, "two.txt", "2");
+        var result = area.Execute(area.Preview());
+        var saved = 0;
+        area.History.AfterUndoItemSaved = count =>
+        {
+            saved = count;
+            if (count == 1)
+                throw new IOException("stop");
+        };
+        Assert.ThrowsAny<IOException>(() => area.History.Undo(result.BatchFilePath, null, CancellationToken.None));
+        var mid = area.History.LoadBatch(result.BatchFilePath)!;
+        Assert.Equal(1, mid.Items.Count(x => x.UndoCompleted));
+        Assert.Equal(1, mid.Items.Count(x => !x.UndoCompleted && x.SourceDeleted));
+        area.History.AfterUndoItemSaved = null;
+        var retry = area.History.Undo(result.BatchFilePath, null, CancellationToken.None);
+        Assert.Contains(retry.Items, x => x.Status == ItemStatus.Success);
+        Assert.Equal(1, saved);
+    }
+}
+
+public class ExecutePersistFailureTest
+{
+    [Fact]
+    public void A_history_write_failure_does_not_move_later_items()
+    {
+        using var area = WorkArea.Create();
+        var first = WorkArea.WriteFile(area.Source, "first.txt", "1");
+        var second = WorkArea.WriteFile(area.Source, "second.txt", "2");
+        var preview = area.Preview();
+        var locked = false;
+        var result = area.Service.Execute(new ExecuteRequest
+        {
+            Items = preview.Items.Select(x => x.Clone()).ToList(),
+            Setting = area.Setting.Clone(),
+            SourceRoot = area.Source,
+            PreviewSignature = preview.Signature,
+            PreviewValid = true,
+            Mode = CleanMode.Manual,
+            OnItemFinished = item =>
+            {
+                if (locked || item.StatusCode != ItemStatus.Success)
+                    return;
+                locked = true;
+                var batch = Directory.GetFiles(Path.Combine(area.Logs, "batches"), "b_*.json").Single();
+                File.SetAttributes(batch, FileAttributes.ReadOnly);
+            }
+        });
+        Assert.True(result.Started, result.BlockReason);
+        var moved = result.Items.Single(x => x.Name == "first.txt");
+        var held = result.Items.Single(x => x.Name == "second.txt");
+        Assert.Equal(ItemStatus.Success, moved.StatusCode);
+        Assert.NotEqual(ItemStatus.Success, held.StatusCode);
+        Assert.False(File.Exists(first));
+        Assert.True(File.Exists(second));
+        foreach (var batch in Directory.GetFiles(Path.Combine(area.Logs, "batches"), "b_*.json"))
+            File.SetAttributes(batch, FileAttributes.Normal);
+        var record = area.History.LoadBatch(result.BatchFilePath);
+        if (record != null)
+        {
+            Assert.Contains(record.Items, x => x.Name == "first.txt" && x.StatusCode == ItemStatus.Success.ToString());
+            Assert.True(record.State is "CompletedWithErrors" or "Running" or "PartialComplete");
+        }
+        else
+        {
+            var entries = area.History.List();
+            Assert.Contains(entries, x => x.State is "Running" or "CompletedWithErrors");
+        }
+    }
+}
+
+public class FallbackTest
+{
+    [Fact]
+    public void Copy_fallback_uses_the_not_same_device_code()
+    {
+        var cross = new IOException("The file is on another volume", unchecked((int)0x80070011));
+        Assert.True(SafeMoveService.ShouldFallbackToCopy(cross));
+        var messageOnly = new IOException("different volume");
+        Assert.False(SafeMoveService.ShouldFallbackToCopy(messageOnly));
+        Assert.False(SafeMoveService.ShouldFallbackToCopy(new IOException("access denied", 5)));
+    }
+}
+
+public class CultureTest
+{
+    [Fact]
+    public void Date_folder_and_batch_id_use_the_gregorian_year()
+    {
+        var previous = CultureInfo.CurrentCulture;
+        var previousUi = CultureInfo.CurrentUICulture;
+        try
+        {
+            var thai = CultureInfo.GetCultureInfo("th-TH");
+            CultureInfo.CurrentCulture = thai;
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+            using var area = WorkArea.Create();
+            WorkArea.WriteFile(area.Source, "year.txt", "y");
+            var preview = area.Preview();
+            Assert.True(preview.Success, preview.Error);
+            var item = preview.Items.Single(x => x.Name == "year.txt");
+            var gregorian = DateTime.Now.ToString("yyyy", CultureInfo.InvariantCulture);
+            Assert.Contains(gregorian, item.TargetPath);
+            Assert.DoesNotContain((int.Parse(gregorian, CultureInfo.InvariantCulture) + 543).ToString(CultureInfo.InvariantCulture), item.TargetPath);
+            var session = area.History.Begin("Manual", area.Source, area.Archive);
+            Assert.Contains(gregorian, session.Record.BatchId);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+            CultureInfo.CurrentUICulture = previousUi;
+        }
+    }
+}
+
+public class SingleFilePublishTest
+{
+    [Fact]
+    public void Publish_profile_yields_one_runnable_exe()
+    {
+        var root = ResourceCompletenessTests.RepoRoot();
+        var publish = Path.Combine(root, "DesktopFileOrganizer", "bin", "Publish", "v1.2.0-single");
+        if (Directory.Exists(publish))
+            Directory.Delete(publish, true);
+        var project = Path.Combine(root, "DesktopFileOrganizer", "DesktopFileOrganizer.csproj");
+        var start = new System.Diagnostics.ProcessStartInfo("dotnet", "publish \"" + project + "\" -p:PublishProfile=SingleFile-win-x64 -p:EnableWindowsTargeting=true")
+        {
+            WorkingDirectory = root,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        using var process = System.Diagnostics.Process.Start(start);
+        Assert.NotNull(process);
+        var output = process!.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        Assert.True(process.WaitForExit(180000), output);
+        Assert.Equal(0, process.ExitCode);
+        var files = Directory.GetFiles(publish);
+        Assert.Single(files);
+        Assert.EndsWith(".exe", files[0], StringComparison.OrdinalIgnoreCase);
+        using var icon = typeof(WindowChrome).Assembly.GetManifestResourceStream("DesktopFileOrganizer.app.ico");
+        Assert.NotNull(icon);
+        Assert.True(icon!.Length > 0);
+
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var data = Path.Combine(Path.GetTempPath(), "dfo-probe-" + Guid.NewGuid().ToString("N"));
+        var source = Path.Combine(data, "desktop");
+        Directory.CreateDirectory(source);
+        var probe = new System.Diagnostics.ProcessStartInfo(files[0], "--automation --probe-instance --data-dir \"" + data + "\" --source \"" + source + "\" --mutex-name dfo-probe-" + Guid.NewGuid().ToString("N"))
+        {
+            UseShellExecute = false
+        };
+        using var exe = System.Diagnostics.Process.Start(probe);
+        Assert.NotNull(exe);
+        Assert.True(exe!.WaitForExit(20000));
+        Assert.Equal(0, exe.ExitCode);
+    }
+}

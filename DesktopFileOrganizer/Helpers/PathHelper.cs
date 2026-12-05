@@ -1,7 +1,7 @@
 namespace DesktopFileOrganizer.Helpers;
 
 /// <summary>
-/// 路径辅助。安全判断在 PathValidationService 中完成。
+///  PathValidationService 
 /// </summary>
 public static class PathHelper
 {

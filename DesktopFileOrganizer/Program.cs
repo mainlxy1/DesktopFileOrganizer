@@ -9,12 +9,18 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        UiLanguageBoot.Apply(args);
+#if !DFO_TEST_DRIVER
+        if (IsDriverSwitch(args))
+            Environment.Exit(4);
+#else
         if (args.Any(arg => arg.Equals("--visual-gallery", StringComparison.OrdinalIgnoreCase)))
         {
             ApplicationConfiguration.Initialize();
             Application.Run(new FrmVisualGallery());
             return;
         }
+#endif
 
         var options = LaunchOptionsParser.Parse(args);
         if (!string.IsNullOrEmpty(options.IsolationError))
@@ -73,10 +79,31 @@ static class Program
             if (InstanceSignal.Signal(options.MutexName))
                 return;
             if (!options.Automation)
-                MessageBox.Show("桌面文件整理已经在运行，但不能激活已有窗口。", "桌面文件整理", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(L.Get("Z554c29cb4e"), L.Get("Z57f21c381d"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             Environment.Exit(2);
         }
 
         Application.Run(new FrmMain(options));
+    }
+
+    static bool IsDriverSwitch(string[] args)
+    {
+        var probe = args.Any(arg => arg.Equals("--probe-instance", StringComparison.OrdinalIgnoreCase));
+        foreach (var arg in args)
+        {
+            if (arg.Equals("--visual-gallery", StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith("--exercise-ui=", StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith("--dump-ui=", StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith("--auto-once=", StringComparison.OrdinalIgnoreCase)
+                || arg.Equals("--exit-during-clean", StringComparison.OrdinalIgnoreCase)
+                || arg.Equals("--exercise-save", StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith("--ack-file=", StringComparison.OrdinalIgnoreCase)
+                || arg.StartsWith("--crash-stage=", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (!probe && arg.StartsWith("--hold-ms=", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 }

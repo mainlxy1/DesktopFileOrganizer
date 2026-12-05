@@ -145,7 +145,7 @@ public class Round3Tests
             WriteJournal(area, source, Path.Combine(area.Archive, "final-box"), staging, hash);
             var finding = area.History.InspectRecovery().Single(x => x.Source.Equals(source, StringComparison.OrdinalIgnoreCase));
             Assert.False(finding.CanDeleteStaging);
-            Assert.Contains("唯一数据", finding.Message);
+            LegacyDisplay.Contains(finding.Message, "唯一数据");
             Assert.Equal(0, area.History.CleanupUncommittedStaging(new[] { finding }));
             Assert.Equal("bbb", File.ReadAllText(Path.Combine(staging, "b.txt")));
             Assert.False(File.Exists(Path.Combine(source, "b.txt")));
@@ -187,7 +187,7 @@ public class Round3Tests
             var preview = area.Preview();
             var item = Probe.One(preview, "deep-notes");
             Assert.Equal(ItemStatus.NeedsFullScan, item.StatusCode);
-            Assert.Contains("需要完整安全扫描", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "需要完整安全扫描");
             area.Service.ApplyFullScan(item, area.Setting, CancellationToken.None, null);
             Assert.Equal(ItemStatus.PendingMove, item.StatusCode);
             Assert.True(item.FullScanAccepted);
@@ -263,7 +263,7 @@ public class Round3Tests
             Assert.Equal(ItemStatus.NeedsFullScan, item.StatusCode);
             area.Service.ApplyFullScan(item, area.Setting, CancellationToken.None, null);
             Assert.Equal(ItemStatus.Protected, item.StatusCode);
-            Assert.Contains("联接点", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "联接点");
             area.Execute(preview);
             Assert.True(Directory.Exists(folder));
             Assert.Equal("secret", File.ReadAllText(Path.Combine(outside, "secret.txt")));
@@ -356,20 +356,20 @@ public class Round3Tests
                 scheduler.LastInteraction = DateTime.Now.AddMinutes(-5);
                 scheduler.NoteInteraction();
                 var active = scheduler.RunOnceAsync().GetAwaiter().GetResult();
-                Assert.Contains("剩余空闲", active);
+                LegacyDisplay.Contains(active, "剩余空闲");
                 Assert.Equal(0, calls);
                 scheduler.SetActivity(AppActivity.UserPrompt);
                 var prompt = scheduler.RunOnceAsync().GetAwaiter().GetResult();
-                Assert.Contains("确认", prompt);
+                LegacyDisplay.Contains(prompt, "确认");
                 Assert.Equal(0, calls);
                 scheduler.ManualPreviewActive = true;
                 scheduler.LastInteraction = DateTime.Now.AddMinutes(20);
                 var backward = scheduler.RunOnceAsync().GetAwaiter().GetResult();
-                Assert.Contains("剩余空闲", backward);
+                LegacyDisplay.Contains(backward, "剩余空闲");
                 scheduler.LastInteraction = DateTime.Now.AddHours(-2);
                 var forward = scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.Equal(1, calls);
-                Assert.DoesNotContain("剩余空闲", forward);
+                LegacyDisplay.DoesNotContain(forward, "剩余空闲");
                 return "宽限文本：" + active + "；时钟前跳后执行：" + forward + "。未做真实系统休眠。";
             }
             finally
@@ -407,7 +407,7 @@ public class Round3Tests
             var saved = new SettingService(Path.Combine(config, "settings.json")).Load();
             Assert.False(saved.IsCorrupt);
             Assert.Equal(45, saved.Setting.AutoCleanIntervalMinutes);
-            Assert.Contains("验收白名单", saved.Setting.WhiteListNames);
+            Assert.Contains("exercise-whitelist", saved.Setting.WhiteListNames);
             Assert.False(saved.Setting.EnableAutoClean);
             using (var process = Start(Exe(), "--automation --dump-settings=\"" + dump + "\" --config-dir=\"" + config + "\" --logs-dir=\"" + logs + "\" --mutex-name=\"" + MutexName() + "\""))
             {
@@ -417,9 +417,9 @@ public class Round3Tests
 
             var dumped = new SettingService(dump).Load();
             Assert.Equal(45, dumped.Setting.AutoCleanIntervalMinutes);
-            Assert.Contains("验收白名单", dumped.Setting.WhiteListNames);
+            Assert.Contains("exercise-whitelist", dumped.Setting.WhiteListNames);
             Assert.False(dumped.Setting.EnableAutoClean);
-            Assert.Contains("撤销后源存在=True", File.ReadAllText(Path.Combine(shots, "exercise-log.txt")));
+            LegacyDisplay.Contains(File.ReadAllText(Path.Combine(shots, "exercise-log.txt")), "撤销后源存在=True");
             Assert.True(File.Exists(Path.Combine(shots, "confirm-undo.png")));
             return "间隔 45，白名单已恢复，自动整理关闭";
         });
@@ -453,10 +453,10 @@ public class Round3Tests
                     form.InteractiveErrors = false;
                     form.CreateControl();
                     File.SetAttributes(path, FileAttributes.ReadOnly);
-                    form.PrepareExerciseValues(15, "不会写入");
+                    form.GetType().GetMethod("PrepareExerciseValues")!.Invoke(form, new object[] { 15, "不会写入" });
                     form.SaveForTest();
                     actual = "结果=" + form.DialogResult + " 已保存对象=" + (form.SavedSetting == null ? "无" : "有") + " 错误=" + form.ErrorText;
-                    Assert.Contains("保存失败", form.ErrorText);
+                    LegacyDisplay.Contains(form.ErrorText, "保存失败");
                     Assert.NotEqual(DialogResult.OK, form.DialogResult);
                     Assert.Null(form.SavedSetting);
                     form.Dispose();
@@ -601,7 +601,7 @@ public class Round3Tests
                     using var cts = new CancellationTokenSource();
                     var progress = new Progress<MoveProgressInfo>(info =>
                     {
-                        if (info.Stage == "正在校验")
+                        if (info.StageCode == MoveStage.Verifying)
                             cts.Cancel();
                     });
                     var request = new ExecuteRequest
@@ -617,7 +617,7 @@ public class Round3Tests
                     var moved = Probe.One(result, "verify-cancel");
                     Assert.Equal(ItemStatus.Cancelled, moved.StatusCode);
                     Assert.True(Directory.Exists(folder));
-                    Assert.Contains("已保留", moved.Remark);
+                    LegacyDisplay.Contains(moved.Remark, "已保留");
                     var copies = Directory.EnumerateFiles(cross.Archive, "body.bin", SearchOption.AllDirectories).ToList();
                     Assert.NotEmpty(copies);
                     Assert.All(copies, file => Assert.Contains(".dfo-staging", file, StringComparison.OrdinalIgnoreCase));

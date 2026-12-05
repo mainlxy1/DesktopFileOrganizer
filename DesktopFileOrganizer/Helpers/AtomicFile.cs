@@ -8,7 +8,7 @@ public static class AtomicFile
     {
         var directory = Path.GetDirectoryName(path);
         if (string.IsNullOrWhiteSpace(directory))
-            throw new InvalidOperationException("无法解析文件所在目录。");
+            throw new InvalidOperationException(L.Get("Zb201251107"));
 
         Directory.CreateDirectory(directory);
         var temp = path + ".tmp." + Guid.NewGuid().ToString("N");

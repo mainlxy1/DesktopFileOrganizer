@@ -3,8 +3,8 @@ using System.Drawing.Drawing2D;
 namespace DesktopFileOrganizer.Forms;
 
 /// <summary>
-/// 扫描进度条。总数未知时只绘制滑动色块，不给出百分比；总数已知后按项目数填充。
-/// 滑动由控件自己重绘，不改变 Value，也不使用会卡死界面的系统走马灯。
+/// 
+///  Value
 /// </summary>
 public sealed class ScanProgressBar : Control
 {

@@ -4,7 +4,7 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Services;
 
 /// <summary>
-/// 整理预览与执行。预览不创建目录、不移动文件。
+/// 
 /// </summary>
 public sealed class DesktopCleanService
 {
@@ -44,8 +44,11 @@ public sealed class DesktopCleanService
         if (!validation.IsValid)
             return PreviewResult.Fail(validation.Message);
 
-        var reporter = progress == null ? null : new ScanReporter(progress) { Phase = "正在扫描桌面" };
-        reporter?.Report("正在枚举桌面", sourceRoot, 0, 0, force: true);
+        if (SameRoot(_context.ApplicationDirectory, sourceRoot))
+            return PreviewResult.Fail(L.Get("Preview.AppOnSource"));
+
+        var reporter = progress == null ? null : new ScanReporter(progress) { PhaseCode = ScanPhase.Enumerating };
+        reporter?.Report(L.Get("Z85330381b5"), sourceRoot, 0, 0, force: true);
 
         string[] files;
         string[] directories;
@@ -57,16 +60,16 @@ public sealed class DesktopCleanService
         }
         catch (OperationCanceledException)
         {
-            return PreviewResult.Fail("扫描已取消");
+            return PreviewResult.Cancel(L.Get("Scan.Cancelled"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return PreviewResult.Fail("扫描失败：" + ex.Message);
+            return PreviewResult.Fail(L.Get("Zb5b3043dff") + ex.Message);
         }
 
         var items = new List<FileMoveItem>();
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var dateFolder = DateTime.Now.ToString("yyyy-MM-dd");
+        var dateFolder = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var entries = new List<(string Path, bool Directory)>(files.Length + directories.Length);
         foreach (var file in files)
             entries.Add((file, false));
@@ -74,10 +77,10 @@ public sealed class DesktopCleanService
             entries.Add((directory, true));
         if (reporter != null)
         {
-            reporter.Phase = "正在预览扫描";
+            reporter.PhaseCode = ScanPhase.Previewing;
             reporter.Total = entries.Count;
             reporter.TotalKnown = true;
-            reporter.Report("正在检查", string.Empty, 0, 0, force: true);
+            reporter.Report(L.Get("Z8872ba182f"), string.Empty, 0, 0, force: true);
         }
 
         try
@@ -91,7 +94,7 @@ public sealed class DesktopCleanService
         {
             reporter.Completed = index;
             reporter.ScopeName = name;
-            reporter.Report("正在检查", name, 0, 0, force: false);
+            reporter.Report(L.Get("Z8872ba182f"), name, 0, 0, force: false);
         }
 
         items.Add(BuildItem(entry.Path, entry.Directory, setting, validation.NormalizedArchive, dateFolder, mode, reserved, cancellationToken, reporter));
@@ -99,13 +102,13 @@ public sealed class DesktopCleanService
         {
             reporter.Completed = index + 1;
             reporter.ScopeName = name;
-            reporter.Report("正在检查", name, 0, 0, force: index == entries.Count - 1);
+            reporter.Report(L.Get("Z8872ba182f"), name, 0, 0, force: index == entries.Count - 1);
         }
             }
         }
         catch (OperationCanceledException)
         {
-            return PreviewResult.Fail("扫描已取消");
+            return PreviewResult.Cancel(L.Get("Scan.Cancelled"));
         }
 
         return PreviewResult.Ok(items, PreviewSignature.Compute(setting, sourceRoot));
@@ -123,7 +126,7 @@ public sealed class DesktopCleanService
         var signature = PreviewSignature.Compute(request.Setting, request.SourceRoot);
         if (!request.PreviewValid || !string.Equals(signature, request.PreviewSignature, StringComparison.Ordinal))
         {
-            return new ExecuteResult { BlockReason = "预览已失效，请重新预览" };
+            return new ExecuteResult { BlockReason = L.Get("Z6247055458") };
         }
 
         var isolation = AppRuntime.DescribeIsolation(request.SourceRoot, request.Setting.ArchiveRootPath);
@@ -152,21 +155,30 @@ public sealed class DesktopCleanService
             return new ExecuteResult
             {
                 Started = false,
-                BlockReason = "无法读取历史日志，已停止整理，没有移动任何项目：" + guard.UnreadableDetail,
+                BlockReason = L.Get("Zd9de7e5e15") + guard.UnreadableDetail,
                 Items = request.Items
             };
         }
 
-        ReportMove(progress, "正在执行安全复核", string.Empty, 0, selected.Count, 0, 0);
+        ReportMove(progress, MoveStage.Rechecking, string.Empty, 0, selected.Count, 0, 0);
         var session = _history.Begin(request.Mode.ToString(), request.SourceRoot, validation.NormalizedArchive);
         guard = _history.EnsureIndex(session.Record.BatchId);
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var results = new List<FileMoveItem>();
         var cancelled = false;
+        var historyBroken = false;
         var index = 0;
 
         foreach (var item in request.Items)
         {
+            if (historyBroken)
+            {
+                if (SelectionPolicy.IsExecutableSelection(item) && IsUnresolved(item))
+                    Mark(item, ItemStatus.Skipped, L.Get("Execute.HistoryNotWritten"), L.Get("Execute.HistoryNotWritten"));
+                results.Add(item);
+                continue;
+            }
+
             if (!SelectionPolicy.IsExecutableSelection(item))
             {
                 results.Add(item);
@@ -177,7 +189,7 @@ public sealed class DesktopCleanService
                 guard = _history.EnsureIndex(session.Record.BatchId);
             if (guard.Unreadable)
             {
-                Mark(item, ItemStatus.Skipped, "无法读取历史日志，本次未移动：" + guard.UnreadableDetail, guard.UnreadableDetail);
+                Mark(item, ItemStatus.Skipped, L.Get("Zdcc76d8523") + guard.UnreadableDetail, guard.UnreadableDetail);
                 item.IsSelected = false;
                 results.Add(item);
                 request.OnItemFinished?.Invoke(item);
@@ -187,7 +199,7 @@ public sealed class DesktopCleanService
             var open = guard.Find(item.SourcePath);
             if (open.Unreadable)
             {
-                Mark(item, ItemStatus.Skipped, "无法读取历史日志，本次未移动：" + open.Detail, open.Detail);
+                Mark(item, ItemStatus.Skipped, L.Get("Zdcc76d8523") + open.Detail, open.Detail);
                 item.IsSelected = false;
                 results.Add(item);
                 request.OnItemFinished?.Invoke(item);
@@ -198,13 +210,13 @@ public sealed class DesktopCleanService
             {
                 var actual = open.Target;
                 var staging = open.Staging;
-                var shown = string.IsNullOrWhiteSpace(actual) ? "历史中尚未记录实际目标" : actual;
+                var shown = string.IsNullOrWhiteSpace(actual) ? L.Get("Z10cf5477a8") : actual;
                 if (!string.IsNullOrWhiteSpace(actual))
                     item.TargetPath = actual;
-                var text = "已有未完成迁移，请先在历史记录中恢复或人工处理，本次不会再次复制。";
+                var text = L.Get("Z921dcebeb1");
                 text += string.IsNullOrWhiteSpace(staging)
-                    ? "实际目标：" + shown
-                    : "临时副本：" + staging + "。请打开位置后人工处理，程序不会自动删除。";
+                    ? L.Get("Z73e031450d") + shown
+                    : L.Get("Z942f7e3f3e") + staging + L.Get("Z4ad34a90bf");
                 Mark(item, ItemStatus.Protected, text, text);
                 item.IsSelected = false;
                 results.Add(item);
@@ -216,7 +228,7 @@ public sealed class DesktopCleanService
             if (cancelled || cancellationToken.IsCancellationRequested)
             {
                 cancelled = true;
-                Mark(item, ItemStatus.Cancelled, "已取消", "用户取消，未移动");
+                Mark(item, ItemStatus.Cancelled, L.Get("Za5ffdc95ee"), L.Get("Z385a5144ac"));
                 results.Add(item);
                 Persist(session, item);
                 request.OnItemFinished?.Invoke(item);
@@ -229,17 +241,38 @@ public sealed class DesktopCleanService
                 if (item.StatusCode == ItemStatus.Cancelled)
                     cancelled = true;
             }
+            catch (HistoryWriteException)
+            {
+                historyBroken = true;
+                if (IsUnresolved(item))
+                    Mark(item, ItemStatus.Skipped, L.Get("Execute.HistoryNotWritten"), L.Get("Execute.HistoryNotWritten"));
+            }
             catch (OperationCanceledException)
             {
                 cancelled = true;
-                if (item.StatusCode == ItemStatus.PendingMove || item.StatusCode == ItemStatus.PendingConfirm)
-                    Mark(item, ItemStatus.Cancelled, "已取消", "用户取消，未移动。源数据状态未确认，请查看历史");
-                Persist(session, item);
+                if (IsUnresolved(item))
+                    Mark(item, ItemStatus.Cancelled, L.Get("Execute.Cancelled"), L.Get("Execute.CancelledUnconfirmed"));
+                try
+                {
+                    Persist(session, item);
+                }
+                catch (HistoryWriteException)
+                {
+                    historyBroken = true;
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
-                Mark(item, ItemStatus.Failed, ex.Message, ex.Message);
-                Persist(session, item);
+                if (IsUnresolved(item))
+                    Mark(item, ItemStatus.Failed, ex.Message, ex.Message);
+                try
+                {
+                    Persist(session, item);
+                }
+                catch (HistoryWriteException)
+                {
+                    historyBroken = true;
+                }
             }
 
             results.Add(item);
@@ -251,25 +284,45 @@ public sealed class DesktopCleanService
         var failedCount = results.Count(x => x.StatusCode == ItemStatus.Failed);
         var partialCount = results.Count(x => x.StatusCode == ItemStatus.PartialComplete);
         var cancelCount = results.Count(x => x.StatusCode == ItemStatus.Cancelled);
-        var state = partialCount > 0
+        var state = historyBroken || failedCount > 0
+            ? "CompletedWithErrors"
+            : partialCount > 0
             ? "PartialComplete"
             : cancelCount > 0 && successCount > 0
                 ? "CancelledPartial"
                 : cancelCount > 0 || cancelled
                     ? "Cancelled"
-                    : failedCount > 0
-                        ? "CompletedWithErrors"
-                        : "Completed";
-        ReportMove(progress, "正在保存整理记录", string.Empty, selected.Count, selected.Count, 0, 0);
-        session.Finish(state);
-        var summary = _history.WriteSummary(session);
-        ReportMove(progress, "整理完成", string.Empty, selected.Count, selected.Count, 0, 0);
+                    : "Completed";
+        ReportMove(progress, MoveStage.SavingRecord, string.Empty, selected.Count, selected.Count, 0, 0);
+        string summary = string.Empty;
+        string secondary = string.Empty;
+        try
+        {
+            session.Finish(state);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            secondary = ex.Message;
+        }
+
+        try
+        {
+            summary = _history.WriteSummary(session);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            secondary = string.IsNullOrEmpty(secondary) ? ex.Message : secondary + " " + ex.Message;
+        }
+
+        _history.NoteBatchFinished(session.Record.BatchId);
+        ReportMove(progress, MoveStage.Done, string.Empty, selected.Count, selected.Count, 0, 0);
         return new ExecuteResult
         {
             Started = true,
             BatchId = session.Record.BatchId,
             BatchFilePath = session.BatchFilePath,
             SummaryLogPath = summary,
+            SecondaryError = secondary,
             Items = results
         };
     }
@@ -290,14 +343,14 @@ public sealed class DesktopCleanService
         var exists = isDirectory ? Directory.Exists(item.SourcePath) : File.Exists(item.SourcePath);
         if (!exists)
         {
-            Mark(item, ItemStatus.Failed, isDirectory ? "源文件夹不存在" : "源文件不存在", isDirectory ? "源文件夹不存在" : "源文件不存在");
+            Mark(item, ItemStatus.Failed, isDirectory ? L.Get("Z56bc8755d3") : L.Get("Z82b719d7d2"), isDirectory ? L.Get("Z56bc8755d3") : L.Get("Z82b719d7d2"));
             Persist(session, item);
             return;
         }
 
         if (File.GetAttributes(item.SourcePath).HasFlag(FileAttributes.Directory) != isDirectory)
         {
-            Mark(item, ItemStatus.Failed, "预览后类型已变化", "预览后类型已变化");
+            Mark(item, ItemStatus.Failed, L.Get("Zb34e55f674"), L.Get("Zb34e55f674"));
             Persist(session, item);
             return;
         }
@@ -318,7 +371,7 @@ public sealed class DesktopCleanService
             ApplyDecision(item, decision);
             item.StatusCode = ItemStatus.Skipped;
             item.IsSelected = false;
-            item.Remark = "待确认项目未确认，已跳过";
+            item.Remark = L.Get("Ze98c488e69");
             Persist(session, item);
             return;
         }
@@ -326,7 +379,7 @@ public sealed class DesktopCleanService
         if (decision.Disposition == ProtectionDisposition.ScanRequired || item.StatusCode == ItemStatus.NeedsFullScan)
         {
             ApplyDecision(item, decision);
-            Mark(item, ItemStatus.NeedsFullScan, "需要完整安全扫描", "需要完整安全扫描后才能整理。自动整理不会移动尚未完成完整扫描的普通文件夹");
+            Mark(item, ItemStatus.NeedsFullScan, L.Get("Z59b84a35a5"), L.Get("Z919a6748e4"));
             item.IsSelected = false;
             Persist(session, item);
             return;
@@ -334,7 +387,7 @@ public sealed class DesktopCleanService
 
         if (!SameFingerprint(item, decision))
         {
-            Mark(item, ItemStatus.Skipped, "预览后内容已变化，请重新预览", "预览后内容已变化，请重新预览");
+            Mark(item, ItemStatus.Skipped, L.Get("Z6fd15f4012"), L.Get("Z6fd15f4012"));
             item.IsSelected = false;
             Persist(session, item);
             return;
@@ -343,15 +396,22 @@ public sealed class DesktopCleanService
         var desired = string.IsNullOrWhiteSpace(item.PlannedTargetPath) ? item.TargetPath : item.PlannedTargetPath;
         if (string.IsNullOrWhiteSpace(desired))
         {
-            Mark(item, ItemStatus.Failed, "目标路径为空", "目标路径为空");
+            Mark(item, ItemStatus.Failed, L.Get("Zc9f478f79c"), L.Get("Zc9f478f79c"));
             Persist(session, item);
             return;
         }
 
         var record = ToRecord(item);
         record.Stage = MoveStages.Planned;
-        session.Upsert(record);
-        session.Journal(item.Id, MoveStages.Planned, item.SourcePath, desired, string.Empty, item.FingerprintHash, "开始移动");
+        try
+        {
+            session.Upsert(record);
+            session.Journal(item.Id, MoveStages.Planned, item.SourcePath, desired, string.Empty, item.FingerprintHash, "begin");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new HistoryWriteException(ex.Message, ex);
+        }
 
             var result = _move.Move(
             item.SourcePath,
@@ -391,10 +451,10 @@ public sealed class DesktopCleanService
         item.ZoneToken = result.ZoneToken;
         item.AclDigest = result.AclDigest;
         item.Remark = result.Status == ItemStatus.Success && !string.Equals(item.PlannedTargetPath, item.TargetPath, StringComparison.OrdinalIgnoreCase)
-            ? result.Remark + "。实际目标：" + item.TargetPath
+            ? result.Remark + L.Get("Z908f6fd283") + item.TargetPath
             : result.Remark;
         if (result.Status == ItemStatus.PartialComplete && !item.Remark.Contains(item.TargetPath, StringComparison.OrdinalIgnoreCase))
-            item.Remark += "。实际目标：" + item.TargetPath + "。请在整理历史中恢复或人工处理";
+            item.Remark += L.Get("Z908f6fd283") + item.TargetPath + L.Get("Zb30c0d9448");
         if (result.Status is ItemStatus.Success or ItemStatus.PartialComplete or ItemStatus.Failed or ItemStatus.Cancelled)
             item.IsSelected = false;
         Persist(session, item);
@@ -404,12 +464,12 @@ public sealed class DesktopCleanService
     {
         if (reporter != null)
         {
-            reporter.Phase = "正在完整扫描";
+            reporter.PhaseCode = ScanPhase.FullScan;
             reporter.ScopeName = item.Name;
             reporter.TotalKnown = false;
             reporter.Completed = 0;
             reporter.Total = 0;
-            reporter.Report("正在检查", item.Name, 0, 0, force: true);
+            reporter.Report(L.Get("Z8872ba182f"), item.Name, 0, 0, force: true);
         }
 
         var decision = _protection.Evaluate(item.SourcePath, item.Kind == ItemKind.Directory, setting, _context, InspectionLimits.Full, cancellationToken, progress, reporter);
@@ -424,7 +484,7 @@ public sealed class DesktopCleanService
             _ => ItemStatus.NeedsFullScan
         };
         if (decision.Disposition == ProtectionDisposition.Allow && string.IsNullOrWhiteSpace(item.Remark))
-            item.Remark = "完整安全扫描通过";
+            item.Remark = L.Get("Z243ad0eca3");
     }
 
     private FileMoveItem BuildItem(
@@ -451,10 +511,12 @@ public sealed class DesktopCleanService
             Kind = kind,
             Extension = extension,
             SourcePath = path,
-            CategoryName = kind == ItemKind.Shortcut
-                ? "快捷方式"
-                : isDirectory ? "文件夹" : _categories.GetCategoryName(extension)
+            CategoryKey = kind == ItemKind.Shortcut
+                ? CategoryKey.Shortcuts
+                : isDirectory ? CategoryKey.Folders : _categories.GetCategoryName(extension)
         };
+        item.ArchiveSegment = L.Segment(item.CategoryKey);
+        item.CategoryName = L.Category(item.CategoryKey);
         ApplyDecision(item, decision);
 
         if (decision.Disposition == ProtectionDisposition.Protect)
@@ -485,7 +547,7 @@ public sealed class DesktopCleanService
         {
             item.StatusCode = ItemStatus.Skipped;
             item.IsSelected = false;
-            item.Remark = "自动整理未包含普通文件夹";
+            item.Remark = L.Get("Z259199a8d0");
             return item;
         }
 
@@ -497,8 +559,11 @@ public sealed class DesktopCleanService
 
     private static void AssignTarget(FileMoveItem item, string archiveRoot, string dateFolder, ISet<string> reserved)
     {
-        var category = item.Kind == ItemKind.Directory ? "文件夹" : item.CategoryName;
-        var desired = Path.Combine(archiveRoot, dateFolder, category, item.Name);
+        if (item.Kind == ItemKind.Shortcut)
+            return;
+        if (string.IsNullOrWhiteSpace(item.ArchiveSegment))
+            item.ArchiveSegment = L.Segment(item.CategoryKey);
+        var desired = Path.Combine(archiveRoot, dateFolder, item.ArchiveSegment, item.Name);
         item.TargetPath = SafeMoveService.AllocateUniquePath(desired, reserved, item.Kind == ItemKind.Directory);
         item.PlannedTargetPath = item.TargetPath;
     }
@@ -537,21 +602,57 @@ public sealed class DesktopCleanService
 
     private static void Persist(BatchSession session, FileMoveItem item)
     {
-        var record = ToRecord(item);
-        session.Upsert(record);
+        try
+        {
+            session.Upsert(ToRecord(item));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new HistoryWriteException(ex.Message, ex);
+        }
+    }
+
+    private static bool IsUnresolved(FileMoveItem item)
+        => item.StatusCode is ItemStatus.PendingMove or ItemStatus.PendingConfirm;
+
+    private static bool SameRoot(string? left, string? right)
+    {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+            return false;
+        try
+        {
+            var a = Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var b = Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
+        {
+            return false;
+        }
+    }
+
+    private sealed class HistoryWriteException : IOException
+    {
+        public HistoryWriteException(string message, Exception inner) : base(message, inner)
+        {
+        }
     }
 
     private static CleanBatchItemRecord ToRecord(FileMoveItem item) => new()
     {
         ItemId = item.Id,
         Name = item.Name,
-        Kind = ItemStatusText.KindText(item.Kind),
-        CategoryName = item.CategoryName,
+        Kind = LegacyHistoryTokens.EncodeKind(item.Kind),
+        KindCode = item.Kind.ToString(),
+        CategoryName = LegacyHistoryTokens.EncodeCategory(item.CategoryKey),
+        CategoryKey = item.CategoryKey,
+        ArchiveSegment = item.ArchiveSegment,
         SourcePath = item.SourcePath,
         PlannedTargetPath = item.PlannedTargetPath,
         ActualTargetPath = item.TargetPath,
-        Status = item.StatusText,
-        Stage = string.IsNullOrWhiteSpace(item.Stage) ? item.StatusText : item.Stage,
+        Status = LegacyHistoryTokens.EncodeStatus(item.StatusCode),
+        StatusCode = item.StatusCode.ToString(),
+        Stage = string.IsNullOrWhiteSpace(item.Stage) ? item.StatusCode.ToString() : item.Stage,
         MoveMethod = item.MoveMethod.ToString(),
         FileCount = item.FileCount,
         TotalBytes = item.SizeBytes < 0 ? 0 : item.SizeBytes,
@@ -569,11 +670,12 @@ public sealed class DesktopCleanService
         CompletedAt = DateTime.Now
     };
 
-    private static void ReportMove(IProgress<MoveProgressInfo>? progress, string stage, string name, int index, int count, long done, long total)
+    private static void ReportMove(IProgress<MoveProgressInfo>? progress, MoveStage stage, string name, int index, int count, long done, long total)
     {
         progress?.Report(new MoveProgressInfo
         {
-            Stage = stage,
+            Stage = stage.ToString(),
+            StageCode = stage,
             ItemName = name,
             ItemIndex = index,
             ItemCount = count,
@@ -603,6 +705,7 @@ public sealed class DesktopCleanService
             {
                 ItemName = _name,
                 Stage = info.Stage,
+                StageCode = info.StageCode,
                 CurrentFile = info.CurrentFile,
                 BytesDone = info.BytesDone,
                 BytesTotal = info.BytesTotal,

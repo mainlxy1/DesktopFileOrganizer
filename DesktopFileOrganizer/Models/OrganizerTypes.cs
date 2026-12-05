@@ -65,28 +65,43 @@ public enum AutoStartState
     ReadFailed
 }
 
+public enum MoveStage
+{
+    Preparing,
+    Rechecking,
+    Moving,
+    Copying,
+    Verifying,
+    CleaningSource,
+    SavingRecord,
+    Done
+}
+
+public enum ScanPhase
+{
+    Enumerating,
+    Previewing,
+    FullScan
+}
+
+public enum RecoveryKind
+{
+    Unknown,
+    CommittedSourceRemains,
+    CommittedSourceGone,
+    SourceDeleting,
+    VerifiedSourceGone,
+    VerifiedBothExist,
+    StagingRetained,
+    BothExist,
+    Unfinished
+}
+
 public static class ItemStatusText
 {
-    public static string ToText(ItemStatus status) => status switch
-    {
-        ItemStatus.PendingMove => "待移动",
-        ItemStatus.Protected => "已保护",
-        ItemStatus.PendingConfirm => "待确认",
-        ItemStatus.NeedsFullScan => "需要完整扫描",
-        ItemStatus.Success => "成功",
-        ItemStatus.Failed => "失败",
-        ItemStatus.Skipped => "已跳过",
-        ItemStatus.Cancelled => "已取消",
-        ItemStatus.PartialComplete => "部分完成",
-        _ => status.ToString()
-    };
+    public static string ToText(ItemStatus status) => L.Status(status);
 
-    public static string KindText(ItemKind kind) => kind switch
-    {
-        ItemKind.Directory => "文件夹",
-        ItemKind.Shortcut => "快捷方式",
-        _ => "文件"
-    };
+    public static string KindText(ItemKind kind) => L.Kind(kind);
 }
 
 public static class MoveStages
@@ -226,6 +241,8 @@ public sealed class PreviewResult
 {
     public bool Success { get; init; }
 
+    public bool Cancelled { get; init; }
+
     public string Error { get; init; } = string.Empty;
 
     public string Signature { get; init; } = string.Empty;
@@ -233,6 +250,8 @@ public sealed class PreviewResult
     public List<FileMoveItem> Items { get; init; } = new();
 
     public static PreviewResult Fail(string error) => new() { Success = false, Error = error };
+
+    public static PreviewResult Cancel(string error) => new() { Success = false, Cancelled = true, Error = error };
 
     public static PreviewResult Ok(List<FileMoveItem> items, string signature) =>
         new() { Success = true, Items = items, Signature = signature };
@@ -267,6 +286,8 @@ public sealed class ExecuteResult
 
     public string SummaryLogPath { get; init; } = string.Empty;
 
+    public string SecondaryError { get; init; } = string.Empty;
+
     public List<FileMoveItem> Items { get; init; } = new();
 }
 
@@ -275,6 +296,8 @@ public sealed class MoveProgressInfo
     public string ItemName { get; init; } = string.Empty;
 
     public string Stage { get; init; } = string.Empty;
+
+    public MoveStage StageCode { get; init; }
 
     public string CurrentFile { get; init; } = string.Empty;
 
@@ -287,12 +310,11 @@ public sealed class MoveProgressInfo
     public int ItemCount { get; init; }
 }
 
-/// <summary>
-/// 预览和完整扫描的进度。数量是桌面项目或目录内的条目，不是文件字节。
-/// </summary>
 public sealed class ScanProgressInfo
 {
     public string Phase { get; init; } = string.Empty;
+
+    public ScanPhase PhaseCode { get; init; }
 
     public string Stage { get; init; } = string.Empty;
 
@@ -386,11 +408,13 @@ public sealed class SafeMoveResult
     public string ZoneToken { get; init; } = string.Empty;
 
     public string AclDigest { get; init; } = string.Empty;
+
+    public int HResult { get; init; }
 }
 
 public sealed class CleanBatchRecord
 {
-    public int SchemaVersion { get; set; } = 2;
+    public int SchemaVersion { get; set; } = 3;
 
     public string BatchId { get; set; } = string.Empty;
 
@@ -417,7 +441,13 @@ public sealed class CleanBatchItemRecord
 
     public string Kind { get; set; } = string.Empty;
 
+    public string KindCode { get; set; } = string.Empty;
+
     public string CategoryName { get; set; } = string.Empty;
+
+    public string CategoryKey { get; set; } = string.Empty;
+
+    public string ArchiveSegment { get; set; } = string.Empty;
 
     public string SourcePath { get; set; } = string.Empty;
 
@@ -429,7 +459,13 @@ public sealed class CleanBatchItemRecord
 
     public string Status { get; set; } = string.Empty;
 
+    public string StatusCode { get; set; } = string.Empty;
+
     public string Stage { get; set; } = string.Empty;
+
+    public string UndoStage { get; set; } = string.Empty;
+
+    public string UndoTarget { get; set; } = string.Empty;
 
     public string MoveMethod { get; set; } = string.Empty;
 
@@ -542,6 +578,8 @@ public sealed class RecoveryFinding
     public string ContentHash { get; init; } = string.Empty;
 
     public string Message { get; init; } = string.Empty;
+
+    public RecoveryKind Kind { get; init; }
 
     public bool SourceExists { get; init; }
 

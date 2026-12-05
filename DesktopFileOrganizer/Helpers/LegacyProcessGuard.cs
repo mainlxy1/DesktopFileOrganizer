@@ -4,7 +4,7 @@ using System.Diagnostics;
 namespace DesktopFileOrganizer.Helpers;
 
 /// <summary>
-/// 识别仍在运行的其他副本。只读取路径和文件版本，不结束进程。
+/// 
 /// </summary>
 public static class LegacyProcessGuard
 {
@@ -22,12 +22,12 @@ public static class LegacyProcessGuard
             try
             {
                 var path = process.MainModule?.FileName ?? string.Empty;
-                var version = string.IsNullOrWhiteSpace(path) ? "未知" : FileVersionInfo.GetVersionInfo(path).FileVersion ?? "未知";
-                return "发现正在运行的其他版本或副本：" + path + "，文件版本 " + version + "。请先正常退出后再整理。本程序不会强制结束可能正在移动文件的程序。";
+                var version = string.IsNullOrWhiteSpace(path) ? L.Get("Zd9c32a4c3d") : FileVersionInfo.GetVersionInfo(path).FileVersion ?? L.Get("Zd9c32a4c3d");
+                return L.Get("Z494d188c68") + path + L.Get("Z265129eaf0") + version + L.Get("Z389c335ba8");
             }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
             {
-                return "发现其他正在运行的桌面文件整理进程，但无法读取其程序路径。请先正常退出。本程序不会强制结束它。";
+                return L.Get("Z0fe03ca712");
             }
         }
 

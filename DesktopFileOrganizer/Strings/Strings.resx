@@ -1,0 +1,862 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+
+  <data name="Auto.Busy" xml:space="preserve"><value>An organize task is already running</value></data>
+  <data name="Auto.Cancelled" xml:space="preserve"><value>Auto clean was cancelled</value></data>
+  <data name="Auto.CancelledDetail" xml:space="preserve"><value>Auto clean was cancelled: {0}</value></data>
+  <data name="Auto.NotRunBusy" xml:space="preserve"><value>Auto clean did not run: a task is already running</value></data>
+  <data name="Auto.PreviewInvalidated" xml:space="preserve"><value>Auto clean ran, so the previous preview is no longer valid</value></data>
+  <data name="Batch.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Batch.CancelledPartial" xml:space="preserve"><value>Cancelled, partially complete</value></data>
+  <data name="Batch.Completed" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Batch.CompletedWithErrors" xml:space="preserve"><value>Finished with failures</value></data>
+  <data name="Batch.Empty" xml:space="preserve"><value>—</value></data>
+  <data name="Batch.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Batch.Interrupted" xml:space="preserve"><value>Interrupted</value></data>
+  <data name="Batch.Legacy" xml:space="preserve"><value>Legacy record</value></data>
+  <data name="Batch.PartialComplete" xml:space="preserve"><value>Partially complete</value></data>
+  <data name="Batch.PartiallyUndone" xml:space="preserve"><value>Partially undone</value></data>
+  <data name="Batch.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Batch.Undone" xml:space="preserve"><value>Undone</value></data>
+  <data name="Category.Applications" xml:space="preserve"><value>Applications</value></data>
+  <data name="Category.Archives" xml:space="preserve"><value>Archives</value></data>
+  <data name="Category.Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Category.Code" xml:space="preserve"><value>Code</value></data>
+  <data name="Category.Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Category.Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="Category.Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Category.Installers" xml:space="preserve"><value>Installers</value></data>
+  <data name="Category.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Category.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Category.Presentations" xml:space="preserve"><value>Presentations</value></data>
+  <data name="Category.Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Category.Spreadsheets" xml:space="preserve"><value>Spreadsheets</value></data>
+  <data name="Category.Videos" xml:space="preserve"><value>Videos</value></data>
+  <data name="Cleanup.AccessDenied" xml:space="preserve"><value>{0} access was denied win32=5</value></data>
+  <data name="Cleanup.AclMismatch" xml:space="preserve"><value>{0} ACL does not match</value></data>
+  <data name="Cleanup.ContentChanged" xml:space="preserve"><value>File content changed</value></data>
+  <data name="Cleanup.DeletePending" xml:space="preserve"><value>Delete is pending</value></data>
+  <data name="Cleanup.DestinationAcl" xml:space="preserve"><value>Destination ACL does not match</value></data>
+  <data name="Cleanup.DestinationBusy" xml:space="preserve"><value>The destination is in use win32={0}</value></data>
+  <data name="Cleanup.DestinationIdentity" xml:space="preserve"><value>Destination identity does not match</value></data>
+  <data name="Cleanup.DestinationMetadataChanged" xml:space="preserve"><value>Destination metadata changed</value></data>
+  <data name="Cleanup.DirectoryStreamUnknown" xml:space="preserve"><value>Alternate data streams are unknown</value></data>
+  <data name="Cleanup.EmptyDirectoryRemaining" xml:space="preserve"><value>Empty folder remains</value></data>
+  <data name="Cleanup.IdentityMismatch" xml:space="preserve"><value>File identity does not match</value></data>
+  <data name="Cleanup.Missing" xml:space="preserve"><value>{0} is missing win32={1}</value></data>
+  <data name="Cleanup.NewContent" xml:space="preserve"><value>The folder contains new items</value></data>
+  <data name="Cleanup.NewContentDetected" xml:space="preserve"><value>New content was detected</value></data>
+  <data name="Cleanup.OtherWin32" xml:space="preserve"><value>Other native Windows error win32={0}</value></data>
+  <data name="Cleanup.SourceAccessDenied" xml:space="preserve"><value>Source access was denied</value></data>
+  <data name="Cleanup.SourceAcl" xml:space="preserve"><value>Source ACL does not match</value></data>
+  <data name="Cleanup.SourceBusy" xml:space="preserve"><value>The folder is in use win32={0}</value></data>
+  <data name="Cleanup.SourceDirectoryBusy" xml:space="preserve"><value>Source folder is busy</value></data>
+  <data name="Cleanup.SourceIdentityChanged" xml:space="preserve"><value>Source identity changed</value></data>
+  <data name="Cleanup.SourceReparse" xml:space="preserve"><value>The source is a reparse point</value></data>
+  <data name="Cleanup.StreamsChanged" xml:space="preserve"><value>Alternate data streams changed</value></data>
+  <data name="Cleanup.StreamsUnknown" xml:space="preserve"><value>Could not check ACLs or alternate data streams</value></data>
+  <data name="Cleanup.UnknownCleanupFailure" xml:space="preserve"><value>Unknown cleanup failure</value></data>
+  <data name="Cleanup.Unrecorded" xml:space="preserve"><value>No specific check was recorded</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Execute.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Execute.CancelledUnconfirmed" xml:space="preserve"><value>Cancelled. The source state is unconfirmed. Check history.</value></data>
+  <data name="Execute.HistoryNotWritten" xml:space="preserve"><value>History could not be written; not moved</value></data>
+  <data name="Filter.AllCategories" xml:space="preserve"><value>All categories</value></data>
+  <data name="Filter.AllStatuses" xml:space="preserve"><value>All statuses</value></data>
+  <data name="Filter.NoneOfStatus" xml:space="preserve"><value>No {0} items match the current filter</value></data>
+  <data name="History.AckDone" xml:space="preserve"><value>Updated {0} recovery records. No files were deleted.</value></data>
+  <data name="History.AckFailed" xml:space="preserve"><value>Could not update the record</value></data>
+  <data name="History.AckPrompt" xml:space="preserve"><value>This only marks the record as handled. It does not delete the source or the destination. A new file with the same name can be organized again.</value></data>
+  <data name="History.AckTitle" xml:space="preserve"><value>Mark as handled</value></data>
+  <data name="History.ContentChanged" xml:space="preserve"><value>{0} changed after it was archived. Move it back anyway?</value></data>
+  <data name="History.ContentChangedTitle" xml:space="preserve"><value>Content changed</value></data>
+  <data name="History.LegacyUndoBlocked" xml:space="preserve"><value>The old log lacks a checksum, stage, and actual destination, so it cannot be undone automatically</value></data>
+  <data name="History.RecoveryTitle" xml:space="preserve"><value>Recovery check</value></data>
+  <data name="History.RestoreAnyway" xml:space="preserve"><value>Restore anyway</value></data>
+  <data name="History.Skip" xml:space="preserve"><value>Skip</value></data>
+  <data name="History.StagingTitle" xml:space="preserve"><value>Staging copies</value></data>
+  <data name="History.UndoCancelled" xml:space="preserve"><value>Undo was cancelled</value></data>
+  <data name="History.UndoResult" xml:space="preserve"><value>Undo result</value></data>
+  <data name="History.UndoRunning" xml:space="preserve"><value>Undoing</value></data>
+  <data name="History.UnknownKind" xml:space="preserve"><value>The item kind is unknown, so it cannot be undone automatically</value></data>
+  <data name="Kind.Directory" xml:space="preserve"><value>Folder</value></data>
+  <data name="Kind.File" xml:space="preserve"><value>File</value></data>
+  <data name="Kind.Shortcut" xml:space="preserve"><value>Shortcut</value></data>
+  <data name="Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Language.System" xml:space="preserve"><value>System default</value></data>
+  <data name="Language.ZhHans" xml:space="preserve"><value>简体中文</value></data>
+  <data name="Mode.Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="Mode.Empty" xml:space="preserve"><value>—</value></data>
+  <data name="Mode.Legacy" xml:space="preserve"><value>History</value></data>
+  <data name="Mode.Manual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Move.JournalFailed" xml:space="preserve"><value>The move succeeded, but the recovery record could not be written: {0}</value></data>
+  <data name="Phase.Enumerating" xml:space="preserve"><value>Scanning the desktop</value></data>
+  <data name="Phase.FullScan" xml:space="preserve"><value>Full scan</value></data>
+  <data name="Phase.Previewing" xml:space="preserve"><value>Previewing</value></data>
+  <data name="Preview.AppOnSource" xml:space="preserve"><value>Move this program out of the desktop before organizing that folder.</value></data>
+  <data name="Protect.Probe" xml:space="preserve"><value>A write probe is protected and will not be moved</value></data>
+  <data name="Protect.Staging" xml:space="preserve"><value>The program temporary folder is protected and will not be moved</value></data>
+  <data name="Rule.None" xml:space="preserve"><value></value></data>
+  <data name="Rule.Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Rule.ProjectOrProgram" xml:space="preserve"><value>Project or program</value></data>
+  <data name="Rule.RecentOrBusy" xml:space="preserve"><value>Recent or in use</value></data>
+  <data name="Rule.SystemOrSelf" xml:space="preserve"><value>System or this program</value></data>
+  <data name="Rule.Whitelist" xml:space="preserve"><value>Whitelist</value></data>
+  <data name="Scan.Cancelled" xml:space="preserve"><value>The scan was cancelled</value></data>
+  <data name="Segment.Applications" xml:space="preserve"><value>Applications</value></data>
+  <data name="Segment.Archives" xml:space="preserve"><value>Archives</value></data>
+  <data name="Segment.Audio" xml:space="preserve"><value>Audio</value></data>
+  <data name="Segment.Code" xml:space="preserve"><value>Code</value></data>
+  <data name="Segment.Documents" xml:space="preserve"><value>Documents</value></data>
+  <data name="Segment.Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="Segment.Images" xml:space="preserve"><value>Images</value></data>
+  <data name="Segment.Installers" xml:space="preserve"><value>Installers</value></data>
+  <data name="Segment.Other" xml:space="preserve"><value>Other</value></data>
+  <data name="Segment.Pdf" xml:space="preserve"><value>PDF</value></data>
+  <data name="Segment.Presentations" xml:space="preserve"><value>Presentations</value></data>
+  <data name="Segment.Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Segment.Spreadsheets" xml:space="preserve"><value>Spreadsheets</value></data>
+  <data name="Segment.Videos" xml:space="preserve"><value>Videos</value></data>
+  <data name="Settings.LanguageRestart" xml:space="preserve"><value>The language change applies after you restart the program.</value></data>
+  <data name="Settings.LanguageTitle" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings.SourceFixed" xml:space="preserve"><value>Organize source is fixed to the current desktop: {0}</value></data>
+  <data name="Side.Destination" xml:space="preserve"><value>Destination</value></data>
+  <data name="Side.Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Size.Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Stage.CleaningSource" xml:space="preserve"><value>Cleaning the source</value></data>
+  <data name="Stage.Copying" xml:space="preserve"><value>Copying</value></data>
+  <data name="Stage.Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Stage.Moving" xml:space="preserve"><value>Moving</value></data>
+  <data name="Stage.Preparing" xml:space="preserve"><value>Preparing</value></data>
+  <data name="Stage.Rechecking" xml:space="preserve"><value>Rechecking</value></data>
+  <data name="Stage.SavingRecord" xml:space="preserve"><value>Saving the record</value></data>
+  <data name="Stage.Verifying" xml:space="preserve"><value>Verifying</value></data>
+  <data name="Startup.OpenMigrations" xml:space="preserve"><value>Found {0} unfinished move records. You can view them in history.</value></data>
+  <data name="Startup.SourceRemains" xml:space="preserve"><value>The last move may not have finished. The source was kept. Open history to review it.</value></data>
+  <data name="Startup.UnfinishedTitle" xml:space="preserve"><value>Unfinished move</value></data>
+  <data name="Stat.Desktop" xml:space="preserve"><value>Desktop items</value></data>
+  <data name="Stat.Pending" xml:space="preserve"><value>Ready</value></data>
+  <data name="Status.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Status.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Status.NeedsFullScan" xml:space="preserve"><value>Needs full scan</value></data>
+  <data name="Status.PartialComplete" xml:space="preserve"><value>Partially complete</value></data>
+  <data name="Status.PendingConfirm" xml:space="preserve"><value>Needs confirmation</value></data>
+  <data name="Status.PendingMove" xml:space="preserve"><value>Ready to move</value></data>
+  <data name="Status.Protected" xml:space="preserve"><value>Protected</value></data>
+  <data name="Status.Skipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="Status.Success" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Whitelist.Default1" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Whitelist.Default2" xml:space="preserve"><value>In progress</value></data>
+  <data name="Z0020d602ff" xml:space="preserve"><value>Could not read the settings back after saving:</value></data>
+  <data name="Z00332d51c1" xml:space="preserve"><value>The folder contains a file that is in use or unfinished. Protected</value></data>
+  <data name="Z009a0a0102" xml:space="preserve"><value>Nothing is selected</value></data>
+  <data name="Z0110f1ec43" xml:space="preserve"><value>This item is skipped by default. Confirm it to include it in this manual organize:</value></data>
+  <data name="Z01d7b56b93" xml:space="preserve"><value>Use selected settings</value></data>
+  <data name="Z02008bfec6" xml:space="preserve"><value>Choose an archive folder first</value></data>
+  <data name="Z0207182a9f" xml:space="preserve"><value>Same-volume move succeeded</value></data>
+  <data name="Z0248515213" xml:space="preserve"><value>The scan was cancelled. Folders that were not finished still need a full scan and are not treated as passed</value></data>
+  <data name="Z0273689543" xml:space="preserve"><value>The folder does not exist, so it was not opened.</value></data>
+  <data name="Z037181be93" xml:space="preserve"><value>The settings file is damaged. Auto clean is paused</value></data>
+  <data name="Z03f88d3049" xml:space="preserve"><value>Ready</value></data>
+  <data name="Z0445089aa7" xml:space="preserve"><value>Could not resolve the program folder:</value></data>
+  <data name="Z048c09c570" xml:space="preserve"><value>Preview cleared</value></data>
+  <data name="Z04bb4db108" xml:space="preserve"><value>Isolated sample B: run-at-startup is off</value></data>
+  <data name="Z051006c10a" xml:space="preserve"><value>The actual destination was fixed before commit</value></data>
+  <data name="Z061fc69634" xml:space="preserve"><value>Could not read the folder&#x27;s alternate data streams</value></data>
+  <data name="Z0777ea28d7" xml:space="preserve"><value>The content changed after archiving, so it was not undone</value></data>
+  <data name="Z07a5569fab" xml:space="preserve"><value>Temporary files or unfinished downloads are protected</value></data>
+  <data name="Z07c1968b92" xml:space="preserve"><value>The destination folder is not writable:</value></data>
+  <data name="Z07ccbe7cb0" xml:space="preserve"><value>The source changed before commit. The source was kept</value></data>
+  <data name="Z08367243a8" xml:space="preserve"><value> | failed </value></data>
+  <data name="Z085e951b65" xml:space="preserve"><value>The destination folder cannot be the same as the source folder</value></data>
+  <data name="Z0891015276" xml:space="preserve"><value>Auto clean failed:</value></data>
+  <data name="Z08de4bae53" xml:space="preserve"><value>The archive content does not match the history checksum</value></data>
+  <data name="Z09eea1f1d6" xml:space="preserve"><value>Open archive folder</value></data>
+  <data name="Z0a656c56f5" xml:space="preserve"><value>Could not read alternate data streams</value></data>
+  <data name="Z0be68aac10" xml:space="preserve"><value>The destination changed after commit. Source cleanup stopped</value></data>
+  <data name="Z0c98f709f7" xml:space="preserve"><value> items, including </value></data>
+  <data name="Z0cae898be1" xml:space="preserve"><value>Restore anyway</value></data>
+  <data name="Z0cda06f437" xml:space="preserve"><value>Post-commit check</value></data>
+  <data name="Z0d1eea0a72" xml:space="preserve"><value>The path could not be resolved safely and was refused</value></data>
+  <data name="Z0d2692c8e2" xml:space="preserve"><value> seconds of idle time. Next:</value></data>
+  <data name="Z0d42701cce" xml:space="preserve"><value>Waiting for confirmation</value></data>
+  <data name="Z0db1008864" xml:space="preserve"><value>Verified</value></data>
+  <data name="Z0dece36d1f" xml:space="preserve"><value>Handled manually</value></data>
+  <data name="Z0e35cb3ba1" xml:space="preserve"><value>Hide to the tray when minimized</value></data>
+  <data name="Z0fe03ca712" xml:space="preserve"><value>Another Desktop File Organizer process is running, but its path could not be read. Exit it normally. This program will not force-close it.</value></data>
+  <data name="Z10181905a0" xml:space="preserve"><value>Add to whitelist</value></data>
+  <data name="Z105b19b8eb" xml:space="preserve"><value>Extra cleanup</value></data>
+  <data name="Z10c5885f70" xml:space="preserve"><value> visible=</value></data>
+  <data name="Z10cf5477a8" xml:space="preserve"><value>History does not yet record the actual destination</value></data>
+  <data name="Z1191203f87" xml:space="preserve"><value>; FileDispositionInfo </value></data>
+  <data name="Z11b9f2b7b9" xml:space="preserve"><value>The source was deleted, but the completed state was not written. The destination was kept. Please check it yourself</value></data>
+  <data name="Z11bc687589" xml:space="preserve"><value>The test path could not be resolved. Startup was refused</value></data>
+  <data name="Z11d0241540" xml:space="preserve"><value>Back</value></data>
+  <data name="Z11fb7fb952" xml:space="preserve"><value>Recently modified. Protected</value></data>
+  <data name="Z1223343bef" xml:space="preserve"><value>The move succeeded, but the recovery record could not be written:</value></data>
+  <data name="Z129c23162a" xml:space="preserve"><value>Last auto clean:</value></data>
+  <data name="Z12bbd0af56" xml:space="preserve"><value> items are not expanded.</value></data>
+  <data name="Z12bfd9474d" xml:space="preserve"><value>Please wait</value></data>
+  <data name="Z1393a805c2" xml:space="preserve"><value>The log says the item was committed. Check the source and destination yourself. The program will not delete them</value></data>
+  <data name="Z13e6c26ff5" xml:space="preserve"><value>The delete mark is set, but the folder still exists</value></data>
+  <data name="Z13ecd93dd7" xml:space="preserve"><value>Cross-volume copy, full verification, and source cleanup finished. The download mark and discretionary access control entries were copied. The owner and SACL were not copied and were not used as delete conditions. Only a same-volume move keeps compression, sparseness, the owner, and hard links unchanged</value></data>
+  <data name="Z1418c78d3b" xml:space="preserve"><value>Startup was not changed</value></data>
+  <data name="Z144ba3f372" xml:space="preserve"><value>No settings were selected for migration</value></data>
+  <data name="Z14ba4e460e" xml:space="preserve"><value>Auto clean is off</value></data>
+  <data name="Z150074c2e8" xml:space="preserve"><value>Grid</value></data>
+  <data name="Z15010e7ba7" xml:space="preserve"><value>Open original location</value></data>
+  <data name="Z1519cc3e90" xml:space="preserve"><value>Open main window</value></data>
+  <data name="Z153c07c7b3" xml:space="preserve"><value>Could not confirm the original folder is empty:</value></data>
+  <data name="Z1664c7303f" xml:space="preserve"><value>Source deleted:</value></data>
+  <data name="Z16b3d54b8c" xml:space="preserve"><value>This is a legacy log. The raw content is shown below and the file was not rewritten.</value></data>
+  <data name="Z17cc145f88" xml:space="preserve"><value>The folder permissions do not match history</value></data>
+  <data name="Z18271fa701" xml:space="preserve"><value>Contains alternate data streams. Protected</value></data>
+  <data name="Z188cff413f" xml:space="preserve"><value>save result=</value></data>
+  <data name="Z18c68812a4" xml:space="preserve"><value>Focus</value></data>
+  <data name="Z1955f2575c" xml:space="preserve"><value>. The source does not match the start</value></data>
+  <data name="Z1a4c26d92d" xml:space="preserve"><value>All statuses</value></data>
+  <data name="Z1afe83eb44" xml:space="preserve"><value>Sample </value></data>
+  <data name="Z1b4cc4896e" xml:space="preserve"><value>Not now</value></data>
+  <data name="Z1b77bbc8ea" xml:space="preserve"><value>Not moved yet</value></data>
+  <data name="Z1be7ae4fc2" xml:space="preserve"><value>Name</value></data>
+  <data name="Z1c1898e891" xml:space="preserve"><value>The archive location does not exist yet.</value></data>
+  <data name="Z1c979fe1b3" xml:space="preserve"><value>Auto clean resumed. The scheduler state could not be saved</value></data>
+  <data name="Z1ccbf57440" xml:space="preserve"><value>, not restored </value></data>
+  <data name="Z1d468866b7" xml:space="preserve"><value>Hard links cannot be moved without loss. Protected</value></data>
+  <data name="Z1d6fe4b8df" xml:space="preserve"><value>No old settings can be migrated</value></data>
+  <data name="Z1d7782c5b0" xml:space="preserve"><value>Test mode requires an isolated source and will not use the real desktop</value></data>
+  <data name="Z1e5ef42c40" xml:space="preserve"><value>There is no history.</value></data>
+  <data name="Z1f619c3dc3" xml:space="preserve"><value>. Stage: failed</value></data>
+  <data name="Z20ad80abc7" xml:space="preserve"><value>The batch file lacks reliable recovery information</value></data>
+  <data name="Z20ae8227fc" xml:space="preserve"><value>. Migration does not move desktop or archive files and does not turn organizing on.</value></data>
+  <data name="Z210f7512fa" xml:space="preserve"><value>The source is gone and the destination exists, but the log is not complete. The destination was kept. Please check it yourself</value></data>
+  <data name="Z210fbae00a" xml:space="preserve"><value>The destination folder cannot be on the desktop or inside the source folder</value></data>
+  <data name="Z212b61d718" xml:space="preserve"><value>The details column is too narrow</value></data>
+  <data name="Z2165729023" xml:space="preserve"><value>Select a batch to see the details</value></data>
+  <data name="Z21849a88bd" xml:space="preserve"><value>Rounded control check</value></data>
+  <data name="Z22342d6634" xml:space="preserve"><value>Auto clean skipped: settings are being edited</value></data>
+  <data name="Z230631f205" xml:space="preserve"><value>Nothing to organize</value></data>
+  <data name="Z2323778aae" xml:space="preserve"><value>Full scan</value></data>
+  <data name="Z2328c5203b" xml:space="preserve"><value>Select a history record first.</value></data>
+  <data name="Z2336a55804" xml:space="preserve"><value>), protected</value></data>
+  <data name="Z2353f5d9ad" xml:space="preserve"><value>The folder download mark does not match history</value></data>
+  <data name="Z23579efd66" xml:space="preserve"><value>Succeeded:</value></data>
+  <data name="Z23b108c0c6" xml:space="preserve"><value>Failed win32=</value></data>
+  <data name="Z23ef9f06ba" xml:space="preserve"><value>Current:</value></data>
+  <data name="Z241f12b9c3" xml:space="preserve"><value>Excluded by the whitelist</value></data>
+  <data name="Z243ad0eca3" xml:space="preserve"><value>Full safety scan passed</value></data>
+  <data name="Z254e2325c3" xml:space="preserve"><value>Recent-change protection:</value></data>
+  <data name="Z255989516e" xml:space="preserve"><value>The source is a reparse point</value></data>
+  <data name="Z256783b7d4" xml:space="preserve"><value>On</value></data>
+  <data name="Z259199a8d0" xml:space="preserve"><value>Auto clean does not include ordinary folders</value></data>
+  <data name="Z25ba0da8ac" xml:space="preserve"><value>The folder itself has alternate data streams</value></data>
+  <data name="Z25c52bc9fe" xml:space="preserve"><value>Path copied:</value></data>
+  <data name="Z264cdd234a" xml:space="preserve"><value>Test mode does not run auto clean</value></data>
+  <data name="Z265129eaf0" xml:space="preserve"><value>, file version </value></data>
+  <data name="Z26670dda42" xml:space="preserve"><value>Details</value></data>
+  <data name="Z27d046c40d" xml:space="preserve"><value>Full scan</value></data>
+  <data name="Z28597c949c" xml:space="preserve"><value>Could not preserve permissions. Stopped:</value></data>
+  <data name="Z2883b2113d" xml:space="preserve"><value>Settings damaged</value></data>
+  <data name="Z28c9a05def" xml:space="preserve"><value>You are viewing the preview. Auto clean continues after </value></data>
+  <data name="Z292397c802" xml:space="preserve"><value>Category:</value></data>
+  <data name="Z2951399b0d" xml:space="preserve"><value>Could not write the destination access control list, error </value></data>
+  <data name="Z29b39209d6" xml:space="preserve"><value>Elapsed:</value></data>
+  <data name="Z29ff620ee7" xml:space="preserve"><value>Alternate data streams changed</value></data>
+  <data name="Z2a1de7bbcb" xml:space="preserve"><value>Preview again</value></data>
+  <data name="Z2a44d0fb91" xml:space="preserve"><value>Could not confirm free space on the destination disk. The source was kept</value></data>
+  <data name="Z2acf96626e" xml:space="preserve"><value>Startup failed</value></data>
+  <data name="Z2b002e2a2c" xml:space="preserve"><value>Unfinished moves were deselected and nothing is left to organize</value></data>
+  <data name="Z2b4413d596" xml:space="preserve"><value>Auto clean skipped: the preview is open, idle time left </value></data>
+  <data name="Z2baf67cab9" xml:space="preserve"><value>The source changed during verification. The source was kept</value></data>
+  <data name="Z2c2f77cdc8" xml:space="preserve"><value>Name:</value></data>
+  <data name="Z2c717878dc" xml:space="preserve"><value>There are also </value></data>
+  <data name="Z2c7ed20246" xml:space="preserve"><value>Archive:</value></data>
+  <data name="Z2cd3c4f1f0" xml:space="preserve"><value>Recognized as a development project or environment (</value></data>
+  <data name="Z2d03dc548c" xml:space="preserve"><value>Residual folders</value></data>
+  <data name="Z2e0cc45adb" xml:space="preserve"><value>Interval:</value></data>
+  <data name="Z2e369dc963" xml:space="preserve"><value>The archive content matches the history checksum. The program does not delete residual folders. Check the original folder and the archive folder yourself.</value></data>
+  <data name="Z2e4bd1f044" xml:space="preserve"><value>The folder contains a cloud placeholder file</value></data>
+  <data name="Z2e763da90d" xml:space="preserve"><value>Folder delete failed </value></data>
+  <data name="Z2eb84543e5" xml:space="preserve"><value> failed=</value></data>
+  <data name="Z2eb86d8f65" xml:space="preserve"><value>System files are protected and will not be moved</value></data>
+  <data name="Z2ec5dd2a04" xml:space="preserve"><value>Could not read history.</value></data>
+  <data name="Z2f0c73afe1" xml:space="preserve"><value>Settings migration</value></data>
+  <data name="Z30160a21b9" xml:space="preserve"><value>Yes</value></data>
+  <data name="Z309de6c2e1" xml:space="preserve"><value>Source cleanup</value></data>
+  <data name="Z30aaf5b6c5" xml:space="preserve"><value>The temporary folder exists but the source file does not. Automatic deletion is blocked</value></data>
+  <data name="Z3113ff2980" xml:space="preserve"><value>Move method:</value></data>
+  <data name="Z314b97f20c" xml:space="preserve"><value>Same-volume move finished</value></data>
+  <data name="Z31a98593f1" xml:space="preserve"><value>Skip</value></data>
+  <data name="Z325aefce82" xml:space="preserve"><value>The new location already has settings and will not be overwritten</value></data>
+  <data name="Z32d77333df" xml:space="preserve"><value>Time:</value></data>
+  <data name="Z344598c919" xml:space="preserve"><value>The settings file is damaged and was not overwritten:</value></data>
+  <data name="Z3471069aa4" xml:space="preserve"><value> folders.</value></data>
+  <data name="Z34a28758b5" xml:space="preserve"><value>The test source overlaps the data directory. Refused.</value></data>
+  <data name="Z3545975262" xml:space="preserve"><value>Needs a full safety scan. Auto clean will not move an ordinary folder that has not been fully scanned</value></data>
+  <data name="Z36564e70b0" xml:space="preserve"><value> | skipped </value></data>
+  <data name="Z367a9778ac" xml:space="preserve"><value>The folder is too large or too deep to verify. It was left in place</value></data>
+  <data name="Z36a4cd5005" xml:space="preserve"><value>Restored to the original location</value></data>
+  <data name="Z373c54c119" xml:space="preserve"><value>Not started</value></data>
+  <data name="Z3740bd9f73" xml:space="preserve"><value>Selected only</value></data>
+  <data name="Z3755f56f2f" xml:space="preserve"><value>Remove</value></data>
+  <data name="Z3765e640b1" xml:space="preserve"><value>The path type changed. Protected</value></data>
+  <data name="Z38108eaa1d" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Z3853538d3f" xml:space="preserve"><value>The history log does not end on a complete record</value></data>
+  <data name="Z385a5144ac" xml:space="preserve"><value>Cancelled by you. Not moved</value></data>
+  <data name="Z389c335ba8" xml:space="preserve"><value>. Exit it normally before organizing. This program will not force-close a program that may be moving files.</value></data>
+  <data name="Z393e769d23" xml:space="preserve"><value>Version </value></data>
+  <data name="Z397105ffab" xml:space="preserve"><value>The scheduler state is empty</value></data>
+  <data name="Z3a68a67e5e" xml:space="preserve"><value>The same-named folder is not the one left by that move</value></data>
+  <data name="Z3a8da07971" xml:space="preserve"><value>The folder contains alternate data streams</value></data>
+  <data name="Z3ab496bafa" xml:space="preserve"><value>Archive folder:</value></data>
+  <data name="Z3ad5e153f7" xml:space="preserve"><value>There are </value></data>
+  <data name="Z3b6cc718c4" xml:space="preserve"><value>The whitelist already contains:</value></data>
+  <data name="Z3bbded70f3" xml:space="preserve"><value>Start (</value></data>
+  <data name="Z3c86bd8773" xml:space="preserve"><value> could not be read:</value></data>
+  <data name="Z3cd62ecee5" xml:space="preserve"><value>Copy started</value></data>
+  <data name="Z3e3c8068bb" xml:space="preserve"><value>Failed</value></data>
+  <data name="Z3e44b2a933" xml:space="preserve"><value>Select all</value></data>
+  <data name="Z3e8519d7f9" xml:space="preserve"><value>The file time is invalid. Protected</value></data>
+  <data name="Z3ed4b3b5be" xml:space="preserve"><value>Published template</value></data>
+  <data name="Z3f5d1790ab" xml:space="preserve"><value>The temporary folder cannot be shown to contain only this move. It was kept. Handle it in history</value></data>
+  <data name="Z3fefa930d5" xml:space="preserve"><value>Not enough free space on the destination disk. The source was kept</value></data>
+  <data name="Z40143d815d" xml:space="preserve"><value>The destination folder cannot overlap this program&#x27;s folder</value></data>
+  <data name="Z40525a7328" xml:space="preserve"><value>Save failed</value></data>
+  <data name="Z40d3928510" xml:space="preserve"><value>The source and destination must both be absolute paths</value></data>
+  <data name="Z40efd91028" xml:space="preserve"><value>Auto clean skipped: waiting for confirmation</value></data>
+  <data name="Z41262154c9" xml:space="preserve"><value>The data directory is invalid. Startup was refused and the real user directory will not be used</value></data>
+  <data name="Z4169133232" xml:space="preserve"><value>Do not set a data directory together with a separate config or log directory</value></data>
+  <data name="Z41e5243e2d" xml:space="preserve"><value>Folder</value></data>
+  <data name="Z41f7e5d633" xml:space="preserve"><value>Unrecognized argument:</value></data>
+  <data name="Z422ab5f85e" xml:space="preserve"><value>Scanning</value></data>
+  <data name="Z432518a865" xml:space="preserve"><value> staging copies were kept and were not deleted. Details are shown below.</value></data>
+  <data name="Z435c5259e4" xml:space="preserve"><value>Category</value></data>
+  <data name="Z43a2e1aba0" xml:space="preserve"><value>Error:</value></data>
+  <data name="Z4460d88030" xml:space="preserve"><value>The folder is in use win32=</value></data>
+  <data name="Z4593bae153" xml:space="preserve"><value>Stopped because alternate data streams cannot be preserved:</value></data>
+  <data name="Z45ef44b4c3" xml:space="preserve"><value>After you turn this on, the program moves unprotected desktop files on an interval. Project folders, shortcuts, and applications are not moved automatically. Turn it on?</value></data>
+  <data name="Z45f32497cc" xml:space="preserve"><value>The destination settings already exist and were not overwritten</value></data>
+  <data name="Z46ee276d3e" xml:space="preserve"><value>Settings were saved. Run-at-startup could not be read, so the registry was not changed.</value></data>
+  <data name="Z47a4f75bd2" xml:space="preserve"><value> history files that were not already present were copied. Auto clean stays off unless you turn it on.</value></data>
+  <data name="Z47cf01ad91" xml:space="preserve"><value> | failed </value></data>
+  <data name="Z47ecda8100" xml:space="preserve"><value>No history yet</value></data>
+  <data name="Z48fe4bd801" xml:space="preserve"><value>Differences from the other copy:</value></data>
+  <data name="Z494d188c68" xml:space="preserve"><value>Another version or copy is running:</value></data>
+  <data name="Z49deaf7da2" xml:space="preserve"><value>File</value></data>
+  <data name="Z4a47df3cbf" xml:space="preserve"><value>The residual folder has already been cleaned</value></data>
+  <data name="Z4ac0e7f221" xml:space="preserve"><value>Existing files will not be overwritten, and folders with the same name will not be merged.</value></data>
+  <data name="Z4ad34a90bf" xml:space="preserve"><value>. Open the location and handle it yourself. The program will not delete it.</value></data>
+  <data name="Z4b0ba84503" xml:space="preserve"><value>Run at startup</value></data>
+  <data name="Z4b10d05cb8" xml:space="preserve"><value>archive folder exists=</value></data>
+  <data name="Z4b2327e93e" xml:space="preserve"><value>Shortcuts are protected and will not be moved</value></data>
+  <data name="Z4b37c321a2" xml:space="preserve"><value>Search by name</value></data>
+  <data name="Z4b46c91c9e" xml:space="preserve"><value> | succeeded </value></data>
+  <data name="Z4b8a5534ce" xml:space="preserve"><value>Scanning. Organizing is available after the scan finishes</value></data>
+  <data name="Z4bbc4e5fd9" xml:space="preserve"><value>Clear filter</value></data>
+  <data name="Z4c1187766e" xml:space="preserve"><value>The folder contains a hard link</value></data>
+  <data name="Z4d097cd15c" xml:space="preserve"><value>The scan was cancelled. Preview again.</value></data>
+  <data name="Z4d0b4688c7" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Z4d7d3cbdf7" xml:space="preserve"><value>The folder contains an encrypted file</value></data>
+  <data name="Z4da16e490a" xml:space="preserve"><value>Open archive</value></data>
+  <data name="Z4de0ca50ea" xml:space="preserve"><value>Undo selected batch</value></data>
+  <data name="Z4e89573613" xml:space="preserve"><value>The settings export path is invalid. Startup was refused and the real user directory will not be used</value></data>
+  <data name="Z4eb8818410" xml:space="preserve"><value>Scanning the desktop</value></data>
+  <data name="Z4eb8f546ba" xml:space="preserve"><value>Select a record first.</value></data>
+  <data name="Z4ebef2a94c" xml:space="preserve"><value>Organizing</value></data>
+  <data name="Z4f0bd9f6ab" xml:space="preserve"><value>There is no successful item that can be undone</value></data>
+  <data name="Z4f8aae8715" xml:space="preserve"><value>The original folder is not empty</value></data>
+  <data name="Z4fb08632a5" xml:space="preserve"><value>Mark as handled</value></data>
+  <data name="Z4fefb519ef" xml:space="preserve"><value>The folder contains a sparse file, which cannot be preserved across volumes</value></data>
+  <data name="Z50b61b6a40" xml:space="preserve"><value>Checking history...</value></data>
+  <data name="Z510acb1758" xml:space="preserve"><value> are hidden by the current filter</value></data>
+  <data name="Z5156684c2b" xml:space="preserve"><value> | recent-change protection </value></data>
+  <data name="Z5170672444" xml:space="preserve"><value>(</value></data>
+  <data name="Z5173998c98" xml:space="preserve"><value>Could not resolve the destination parent folder</value></data>
+  <data name="Z51991a5d11" xml:space="preserve"><value>Succeeded</value></data>
+  <data name="Z51c9571305" xml:space="preserve"><value>An organize task is already running</value></data>
+  <data name="Z5337eb8450" xml:space="preserve"><value> items | needs full scan </value></data>
+  <data name="Z53677aa52e" xml:space="preserve"><value> | overall </value></data>
+  <data name="Z5395180221" xml:space="preserve"><value>Partially complete</value></data>
+  <data name="Z53c5939b6a" xml:space="preserve"><value>    Isolated test mode    Source:</value></data>
+  <data name="Z545de16817" xml:space="preserve"><value>About to organize </value></data>
+  <data name="Z547cab2f88" xml:space="preserve"><value>Legacy log</value></data>
+  <data name="Z549b9cc8e2" xml:space="preserve"><value>Pressed</value></data>
+  <data name="Z54bc3cb5f2" xml:space="preserve"><value> items | elapsed </value></data>
+  <data name="Z54d8f903db" xml:space="preserve"><value>Cleanup code:</value></data>
+  <data name="Z54e51835bc" xml:space="preserve"><value>Named streams were read</value></data>
+  <data name="Z5505d9fb68" xml:space="preserve"><value>Safety</value></data>
+  <data name="Z5511580a4a" xml:space="preserve"><value>The registry path does not match this program. Saving with startup enabled will point it at this program.</value></data>
+  <data name="Z554c29cb4e" xml:space="preserve"><value>Desktop File Organizer is already running, but the existing window could not be activated.</value></data>
+  <data name="Z55a04b58cd" xml:space="preserve"><value>Not set</value></data>
+  <data name="Z55c61d9bfd" xml:space="preserve"><value>Can undo</value></data>
+  <data name="Z56bc8755d3" xml:space="preserve"><value>The source folder does not exist</value></data>
+  <data name="Z570462fe35" xml:space="preserve"><value>:</value></data>
+  <data name="Z57817e2232" xml:space="preserve"><value>The buffer is too small</value></data>
+  <data name="Z57f071c5cf" xml:space="preserve"><value>The move succeeded, but the check afterward was interrupted:</value></data>
+  <data name="Z57f21c381d" xml:space="preserve"><value>Desktop File Organizer</value></data>
+  <data name="Z58157f59a5" xml:space="preserve"><value>The scheduler state could not be saved. Auto clean is paused</value></data>
+  <data name="Z587c45ba97" xml:space="preserve"><value> original folder:</value></data>
+  <data name="Z58bed44bb9" xml:space="preserve"><value>The original folder no longer exists</value></data>
+  <data name="Z58d188b54b" xml:space="preserve"><value>Cancelled. Some items were already finished.</value></data>
+  <data name="Z58d490d0e4" xml:space="preserve"><value>The test source overlaps the archive folder. Refused.</value></data>
+  <data name="Z5910172c1e" xml:space="preserve"><value>Could not confirm the folder identity. Stopped:</value></data>
+  <data name="Z5941f6e7eb" xml:space="preserve"><value>Succeeded win32=0</value></data>
+  <data name="Z59b84a35a5" xml:space="preserve"><value>Needs a full safety scan</value></data>
+  <data name="Z5a321179ca" xml:space="preserve"><value> | residual empty folder cleaned | </value></data>
+  <data name="Z5aa6560489" xml:space="preserve"><value>There is no preview yet. Click Preview first.</value></data>
+  <data name="Z5ab96041f7" xml:space="preserve"><value> | cancelled </value></data>
+  <data name="Z5afffa29da" xml:space="preserve"><value>The destination path is not inside the archive folder</value></data>
+  <data name="Z5b08164f1a" xml:space="preserve"><value>Could not tell whether a file is a hard link</value></data>
+  <data name="Z5b0acd185d" xml:space="preserve"><value> minutes</value></data>
+  <data name="Z5b212936a1" xml:space="preserve"><value>Files this program needs are protected and will not be moved</value></data>
+  <data name="Z5bb254a6ea" xml:space="preserve"><value> was modified after it was archived. Move it back anyway?</value></data>
+  <data name="Z5bd4024e68" xml:space="preserve"><value>Resume auto clean</value></data>
+  <data name="Z5c1094496d" xml:space="preserve"><value>Could not recheck the archive content:</value></data>
+  <data name="Z5c5ff4c34b" xml:space="preserve"><value>Residual folders are inspected only and are not deleted</value></data>
+  <data name="Z5d84b58491" xml:space="preserve"><value>The settings file is empty</value></data>
+  <data name="Z5dc77ebd90" xml:space="preserve"><value>Log directory</value></data>
+  <data name="Z5e3b677049" xml:space="preserve"><value>The destination is not on the same volume, or the volume could not be confirmed. The file will be copied, verified, and then the source will be cleaned.</value></data>
+  <data name="Z5e9227461b" xml:space="preserve"><value>is not an absolute path. The real user directory will not be used</value></data>
+  <data name="Z5ec31ce94e" xml:space="preserve"><value>Mode:</value></data>
+  <data name="Z5ec6c309b0" xml:space="preserve"><value> | archive </value></data>
+  <data name="Z5ee3761f35" xml:space="preserve"><value>The destination was committed</value></data>
+  <data name="Z5f575bbc80" xml:space="preserve"><value>The old log lacks a reliable folder identity and cannot be cleaned automatically. Check the original folder and the archive folder yourself</value></data>
+  <data name="Z5f86c47fa4" xml:space="preserve"><value>Unfinished stage found:</value></data>
+  <data name="Z5fb50eee1d" xml:space="preserve"><value>The destination changed before the commit state was recorded</value></data>
+  <data name="Z608b72cf74" xml:space="preserve"><value>The temporary folder is not on the archive volume. Stopped.</value></data>
+  <data name="Z60d5af6a24" xml:space="preserve"><value>Cancelled. Nothing was moved.</value></data>
+  <data name="Z60dfc1476e" xml:space="preserve"><value> | whitelist </value></data>
+  <data name="Z61063ba81b" xml:space="preserve"><value>Undone</value></data>
+  <data name="Z611e057fbc" xml:space="preserve"><value>, </value></data>
+  <data name="Z612157899b" xml:space="preserve"><value>Committed</value></data>
+  <data name="Z617b6aa638" xml:space="preserve"><value>The name column is too narrow</value></data>
+  <data name="Z61adf4706a" xml:space="preserve"><value>Checking unfinished moves</value></data>
+  <data name="Z61b0c4bde2" xml:space="preserve"><value>The source and destination both exist and the state is uncertain. Both were kept</value></data>
+  <data name="Z61fbc09dcb" xml:space="preserve"><value>Check unfinished moves</value></data>
+  <data name="Z6247055458" xml:space="preserve"><value>The preview is stale. Preview again.</value></data>
+  <data name="Z626af76a0c" xml:space="preserve"><value>Encrypted files cannot be moved without loss. Protected</value></data>
+  <data name="Z629b530776" xml:space="preserve"><value>Planned</value></data>
+  <data name="Z62e951a692" xml:space="preserve"><value>Status</value></data>
+  <data name="Z6470544c58" xml:space="preserve"><value>Destination:</value></data>
+  <data name="Z64728a7727" xml:space="preserve"><value> items</value></data>
+  <data name="Z64b29508c9" xml:space="preserve"><value>Test mode requires an isolated data directory and will not use the real user directory</value></data>
+  <data name="Z64c54bf68d" xml:space="preserve"><value>Preparing</value></data>
+  <data name="Z651d04bd34" xml:space="preserve"><value>Staging copy</value></data>
+  <data name="Z657319af8a" xml:space="preserve"><value>The source folder cannot be inside the destination folder</value></data>
+  <data name="Z65df48c57a" xml:space="preserve"><value>Could not read history:</value></data>
+  <data name="Z65dfad3387" xml:space="preserve"><value> is not visible</value></data>
+  <data name="Z65e660386f" xml:space="preserve"><value>Two old settings were found. Migration does not move desktop or archive files and does not turn organizing on.</value></data>
+  <data name="Z65f96c1570" xml:space="preserve"><value>Cleanup of the verified source started</value></data>
+  <data name="Z662743864e" xml:space="preserve"><value>A compressed file would be expanded across volumes. Stopped:</value></data>
+  <data name="Z6655bb30f7" xml:space="preserve"><value>. The snapshot was checked again. The source still matches the start</value></data>
+  <data name="Z668bd5b70f" xml:space="preserve"><value>Could not tell whether the folder is safe. Protected:</value></data>
+  <data name="Z669e920b61" xml:space="preserve"><value>Symbolic links and junctions are protected and will not be moved</value></data>
+  <data name="Z66b645a41a" xml:space="preserve"><value>Destination identity does not match</value></data>
+  <data name="Z674f2c2a40" xml:space="preserve"><value>The destination path is a symbolic link or junction. Writing was refused</value></data>
+  <data name="Z67c021fe9a" xml:space="preserve"><value> | partially complete </value></data>
+  <data name="Z67dae160c2" xml:space="preserve"><value>No separate byte progress</value></data>
+  <data name="Z67fef6e214" xml:space="preserve"><value>Recovery check</value></data>
+  <data name="Z68736af286" xml:space="preserve"><value>Could not confirm the destination identity. Source deletion stopped</value></data>
+  <data name="Z69bac43b8d" xml:space="preserve"><value>No partially complete folder record was found.</value></data>
+  <data name="Z69ce397b52" xml:space="preserve"><value> | skipped </value></data>
+  <data name="Z6a1559988b" xml:space="preserve"><value>The folder contains recently modified content. Protected</value></data>
+  <data name="Z6a91e43646" xml:space="preserve"><value>Source cleanup state is unconfirmed.</value></data>
+  <data name="Z6ab839e08d" xml:space="preserve"><value>Auto clean:</value></data>
+  <data name="Z6b09b9fd24" xml:space="preserve"><value>Choose archive folder</value></data>
+  <data name="Z6c14bd7f6f" xml:space="preserve"><value>Close</value></data>
+  <data name="Z6c45f5487e" xml:space="preserve"><value>The source folder still exists after delete confirmation, or its removal could not be confirmed</value></data>
+  <data name="Z6c51a20393" xml:space="preserve"><value>, failed </value></data>
+  <data name="Z6c742d5353" xml:space="preserve"><value>    Source: current user desktop</value></data>
+  <data name="Z6c7f21d273" xml:space="preserve"><value>Interval (minutes)</value></data>
+  <data name="Z6ca7728fe5" xml:space="preserve"><value>The program does not delete these folders. Open the original folder and the archive folder, then handle them yourself.</value></data>
+  <data name="Z6cc1c72a81" xml:space="preserve"><value>Could not confirm the file identity. Stopped:</value></data>
+  <data name="Z6d156a56a1" xml:space="preserve"><value>Migration window</value></data>
+  <data name="Z6d8d52f8fc" xml:space="preserve"><value>Only an empty folder remains. The archive content was verified.</value></data>
+  <data name="Z6dc8973d8d" xml:space="preserve"><value>The folder could not be read completely. Protected</value></data>
+  <data name="Z6dee5b7010" xml:space="preserve"><value>Choose folder</value></data>
+  <data name="Z6e4b828b1a" xml:space="preserve"><value>A hard link was found. Stopped:</value></data>
+  <data name="Z6e4ba8c99a" xml:space="preserve"><value>Source cleanup did not finish. Check history.</value></data>
+  <data name="Z6e685d21f7" xml:space="preserve"><value>The destination access control list does not match the source</value></data>
+  <data name="Z6f2d5feb25" xml:space="preserve"><value>Unnamed folder</value></data>
+  <data name="Z6fd15f4012" xml:space="preserve"><value>The content changed after preview. Preview again.</value></data>
+  <data name="Z7006ec18e2" xml:space="preserve"><value> size is too small </value></data>
+  <data name="Z701dccbdbb" xml:space="preserve"><value>Organizing is in progress. It will cancel at a safe point in the current file, then close.</value></data>
+  <data name="Z703b71f5dd" xml:space="preserve"><value> items, of which </value></data>
+  <data name="Z707f69c90f" xml:space="preserve"><value>This is not a partially complete folder record</value></data>
+  <data name="Z70b208202c" xml:space="preserve"><value>Select</value></data>
+  <data name="Z71942e06dd" xml:space="preserve"><value>A parent of the test path does not exist. Startup was refused</value></data>
+  <data name="Z72555863ed" xml:space="preserve"><value>Recorded before the same-volume move</value></data>
+  <data name="Z726b6ec55f" xml:space="preserve"><value>Delete confirmation</value></data>
+  <data name="Z72769728a1" xml:space="preserve"><value>Full scan:</value></data>
+  <data name="Z72fd80044c" xml:space="preserve"><value>The staging copy does not match the recorded checksum. The source and the staging copy were kept</value></data>
+  <data name="Z733412fb96" xml:space="preserve"><value>Whitelist:</value></data>
+  <data name="Z733c815c3b" xml:space="preserve"><value>Could not read the file time. Protected:</value></data>
+  <data name="Z73e031450d" xml:space="preserve"><value>Actual destination:</value></data>
+  <data name="Z74814b8e9b" xml:space="preserve"><value>The returned length exceeds the buffer</value></data>
+  <data name="Z74cf502d6b" xml:space="preserve"><value>Undo result</value></data>
+  <data name="Z74de4b4452" xml:space="preserve"><value>The original folder has an unknown alternate data stream</value></data>
+  <data name="Z74f1ad6bbe" xml:space="preserve"><value>, cancelled </value></data>
+  <data name="Z753cf75d0d" xml:space="preserve"><value> | interval </value></data>
+  <data name="Z754d303c47" xml:space="preserve"><value>Could not read the source access control list</value></data>
+  <data name="Z7578aeeb71" xml:space="preserve"><value> total=</value></data>
+  <data name="Z75a470040c" xml:space="preserve"><value>Computing hash</value></data>
+  <data name="Z75d238044e" xml:space="preserve"><value>The path is invalid. Startup was refused</value></data>
+  <data name="Z75e90648d1" xml:space="preserve"><value>The resolved test path leaves the test area. Startup was refused</value></data>
+  <data name="Z76196e80e4" xml:space="preserve"><value>Organize settings</value></data>
+  <data name="Z7664d02cb6" xml:space="preserve"><value>Could not read the batch:</value></data>
+  <data name="Z772ffb8082" xml:space="preserve"><value>Enter a file or folder name</value></data>
+  <data name="Z778fc8f994" xml:space="preserve"><value>All</value></data>
+  <data name="Z78d7407b24" xml:space="preserve"><value>File content changed</value></data>
+  <data name="Z78f796111b" xml:space="preserve"><value>Could not resolve the original location</value></data>
+  <data name="Z78fe5b036c" xml:space="preserve"><value>Select none</value></data>
+  <data name="Z798802a6b4" xml:space="preserve"><value> | auto clean </value></data>
+  <data name="Z79baf08acc" xml:space="preserve"><value> | succeeded </value></data>
+  <data name="Z79cc871ca9" xml:space="preserve"><value>Start</value></data>
+  <data name="Z79d2b79084" xml:space="preserve"><value>Files scanned </value></data>
+  <data name="Z79f36739e7" xml:space="preserve"><value>Open original folder</value></data>
+  <data name="Z7b351fd17f" xml:space="preserve"><value>Delete retry</value></data>
+  <data name="Z7b85f4b74a" xml:space="preserve"><value>, protected</value></data>
+  <data name="Z7beb9688f0" xml:space="preserve"><value>The test path contains a reparse point. Startup was refused</value></data>
+  <data name="Z7bf68e9b2c" xml:space="preserve"><value>An isolated launch must provide both a config directory and a log directory</value></data>
+  <data name="Z7bf7faa424" xml:space="preserve"><value>The source changed before cleanup. Deletion stopped</value></data>
+  <data name="Z7c3fb14231" xml:space="preserve"><value>File count:</value></data>
+  <data name="Z7c69e47ceb" xml:space="preserve"><value>The recovery record was not written. The source was kept</value></data>
+  <data name="Z7c6b012804" xml:space="preserve"><value>The folder is on the whitelist or is a development project</value></data>
+  <data name="Z7cd98e240b" xml:space="preserve"><value>Recent-change protection (minutes, 0 turns off only the time rule)</value></data>
+  <data name="Z7cda072d45" xml:space="preserve"><value>Normal</value></data>
+  <data name="Z7cf3456812" xml:space="preserve"><value>Could not save the scheduler state:</value></data>
+  <data name="Z7d4bc1a26b" xml:space="preserve"><value>Cancelled:</value></data>
+  <data name="Z7de75637cf" xml:space="preserve"><value>The config directory is invalid. Startup was refused and the real user directory will not be used</value></data>
+  <data name="Z7debf9cb03" xml:space="preserve"><value>Settings</value></data>
+  <data name="Z7e4561064b" xml:space="preserve"><value>Cancelling safely</value></data>
+  <data name="Z7e4aae4c38" xml:space="preserve"><value>The archive folder does not exist.</value></data>
+  <data name="Z7e9675dc93" xml:space="preserve"><value>The path is not valid</value></data>
+  <data name="Z7ea0593117" xml:space="preserve"><value>Auto clean</value></data>
+  <data name="Z7eabd14c82" xml:space="preserve"><value>Organizing had failures</value></data>
+  <data name="Z7eb6115b1c" xml:space="preserve"><value>Could not read the download security mark. Stopped:</value></data>
+  <data name="Z7edeed2d3e" xml:space="preserve"><value>Nothing to organize</value></data>
+  <data name="Z7f0a3c0a4d" xml:space="preserve"><value>Pause auto clean</value></data>
+  <data name="Z7f6a3a3b5e" xml:space="preserve"><value>The old log lacks reliable recovery information and cannot be undone automatically</value></data>
+  <data name="Z7f765f4c21" xml:space="preserve"><value>Could not write the recovery record. The source was kept:</value></data>
+  <data name="Z800b7e4320" xml:space="preserve"><value>tray resume=</value></data>
+  <data name="Z806bb6619e" xml:space="preserve"><value>Sample 0</value></data>
+  <data name="Z80ab73d038" xml:space="preserve"><value>Cancelled during cleanup</value></data>
+  <data name="Z80f1e456e0" xml:space="preserve"><value>The source path and the destination path are the same</value></data>
+  <data name="Z81a25d02f9" xml:space="preserve"><value>Could not tell whether the file is a hard link. Protected</value></data>
+  <data name="Z824269d8c2" xml:space="preserve"><value> ms max </value></data>
+  <data name="Z8276b691fb" xml:space="preserve"><value>Auto clean resumed</value></data>
+  <data name="Z82b719d7d2" xml:space="preserve"><value>The source file does not exist</value></data>
+  <data name="Z82ca4a6ba6" xml:space="preserve"><value>Empty</value></data>
+  <data name="Z82e8679b6e" xml:space="preserve"><value>Verification failed after migration. Stopped.</value></data>
+  <data name="Z831d96602b" xml:space="preserve"><value>NtQueryInformationFile failed</value></data>
+  <data name="Z8390cdf873" xml:space="preserve"><value>Cloud placeholder file. Protected</value></data>
+  <data name="Z83b091ac82" xml:space="preserve"><value>Could not read run-at-startup:</value></data>
+  <data name="Z83d359a0dc" xml:space="preserve"><value>History has no download mark, so the current folder cannot be confirmed</value></data>
+  <data name="Z85330381b5" xml:space="preserve"><value>Enumerating the desktop</value></data>
+  <data name="Z8606560129" xml:space="preserve"><value>Organizing failed:</value></data>
+  <data name="Z86556fe7c2" xml:space="preserve"><value>Cleaning the source</value></data>
+  <data name="Z86eeda871f" xml:space="preserve"><value>Could not confirm the destination identity</value></data>
+  <data name="Z8703d7ba63" xml:space="preserve"><value>Failed:</value></data>
+  <data name="Z87c12845b0" xml:space="preserve"><value>Cannot undo</value></data>
+  <data name="Z87cf22c13d" xml:space="preserve"><value> items | needs confirmation </value></data>
+  <data name="Z8844a86963" xml:space="preserve"><value>No staging copy needs to be handled.</value></data>
+  <data name="Z8872ba182f" xml:space="preserve"><value>Checking</value></data>
+  <data name="Z8875cf9eb0" xml:space="preserve"><value>Could not open win32=</value></data>
+  <data name="Z88b5b1bc13" xml:space="preserve"><value>Ready to move</value></data>
+  <data name="Z89b4aa6364" xml:space="preserve"><value>Time</value></data>
+  <data name="Z8bf5c10ad9" xml:space="preserve"><value>No</value></data>
+  <data name="Z8c19b0a0bb" xml:space="preserve"><value>Delete pending win32=303</value></data>
+  <data name="Z8c9f57885d" xml:space="preserve"><value>Start organizing</value></data>
+  <data name="Z8d213308ea" xml:space="preserve"><value>A normal launch cannot use test arguments</value></data>
+  <data name="Z8dc3e8e0a1" xml:space="preserve"><value> is outside the window </value></data>
+  <data name="Z8e91bc17a7" xml:space="preserve"><value>Content changed</value></data>
+  <data name="Z8ead3e1be1" xml:space="preserve"><value>Settings saved. Preview again.</value></data>
+  <data name="Z8ebe1901a3" xml:space="preserve"><value>Cancelled. The source state is unconfirmed. Check history.</value></data>
+  <data name="Z8f033bcd17" xml:space="preserve"><value>That name is already on the whitelist.</value></data>
+  <data name="Z8f36091aa4" xml:space="preserve"><value>Auto clean was cancelled</value></data>
+  <data name="Z8f3cd6bf42" xml:space="preserve"><value>Planned destination:</value></data>
+  <data name="Z8f3e9e1fe7" xml:space="preserve"><value>Type:</value></data>
+  <data name="Z8f41ff6b6f" xml:space="preserve"><value>Final delete</value></data>
+  <data name="Z8f5736b9e1" xml:space="preserve"><value>Start minimized (does not change run-at-startup)</value></data>
+  <data name="Z90307f2610" xml:space="preserve"><value>Auto clean was paused by you</value></data>
+  <data name="Z908f6fd283" xml:space="preserve"><value>. Actual destination:</value></data>
+  <data name="Z9098471439" xml:space="preserve"><value>A cloud placeholder file was found. Stopped:</value></data>
+  <data name="Z913a78e80c" xml:space="preserve"><value>Several different old settings were found. Choose one.</value></data>
+  <data name="Z919a6748e4" xml:space="preserve"><value>An item can be organized only after a full safety scan. Auto clean will not move an ordinary folder that has not been fully scanned</value></data>
+  <data name="Z91ab22609c" xml:space="preserve"><value>The archive location no longer exists and cannot be undone</value></data>
+  <data name="Z91bf641e7b" xml:space="preserve"><value>Cross-volume copy and verify</value></data>
+  <data name="Z91dc1ea965" xml:space="preserve"><value>Light blue background</value></data>
+  <data name="Z921dcebeb1" xml:space="preserve"><value>An unfinished move is still open. Recover it or handle it in history. It will not be copied again.</value></data>
+  <data name="Z92588da68b" xml:space="preserve"><value>The folder contains a compressed file, which would be expanded across volumes</value></data>
+  <data name="Z93adf23072" xml:space="preserve"><value>A compressed file would be expanded across volumes. Protected</value></data>
+  <data name="Z94191ce210" xml:space="preserve"><value>Add</value></data>
+  <data name="Z942f7e3f3e" xml:space="preserve"><value>Staging copy:</value></data>
+  <data name="Z9482b8a0e6" xml:space="preserve"><value>The folder contains new items</value></data>
+  <data name="Z94c3b2d770" xml:space="preserve"><value>The window is hidden in the tray. Use Exit on the tray menu to quit.</value></data>
+  <data name="Z94e635ff9e" xml:space="preserve"><value>Preview complete | </value></data>
+  <data name="Z94fc5d9621" xml:space="preserve"><value>A task is already running.</value></data>
+  <data name="Z955b71a6aa" xml:space="preserve"><value>The grid is not wide enough:</value></data>
+  <data name="Z9644304368" xml:space="preserve"><value>Handled manually</value></data>
+  <data name="Z967d1301c1" xml:space="preserve"><value>File identity does not match</value></data>
+  <data name="Z973d15a02e" xml:space="preserve"><value>Light gray background</value></data>
+  <data name="Z9742cd9ffb" xml:space="preserve"><value>Data directory</value></data>
+  <data name="Z978790d9a1" xml:space="preserve"><value>Scan failed</value></data>
+  <data name="Z9791527a92" xml:space="preserve"><value>Found settings</value></data>
+  <data name="Z97fbd05005" xml:space="preserve"><value>The old log cannot be undone automatically</value></data>
+  <data name="Z985edd021b" xml:space="preserve"><value>Auto clean was still on after migration. Stopped.</value></data>
+  <data name="Z9a311d7109" xml:space="preserve"><value>The path could not be resolved:</value></data>
+  <data name="Z9a3b24297d" xml:space="preserve"><value>The destination changed before the retry</value></data>
+  <data name="Z9b93e0ae7f" xml:space="preserve"><value>The archive folder does not exist</value></data>
+  <data name="Z9baa7451ec" xml:space="preserve"><value>The history log has unbalanced brackets</value></data>
+  <data name="Z9c3aa0fea9" xml:space="preserve"><value> items have an unfinished move and were deselected. Recover them or handle them first.</value></data>
+  <data name="Z9d70ad9825" xml:space="preserve"><value>The destination path could not be resolved safely</value></data>
+  <data name="Z9d9850ffae" xml:space="preserve"><value>Added to the whitelist. Preview again.</value></data>
+  <data name="Z9deb52e20d" xml:space="preserve"><value>Confirmation needed</value></data>
+  <data name="Z9e5b749ebd" xml:space="preserve"><value>Could not open the startup registry key.</value></data>
+  <data name="Z9ee10b0b7c" xml:space="preserve"><value>The crash-exit test requires an isolated directory and an absolute test file</value></data>
+  <data name="Z9f1a288275" xml:space="preserve"><value>Source cleanup was not finished when the operation was cancelled</value></data>
+  <data name="Z9f310f18f5" xml:space="preserve"><value>File in use</value></data>
+  <data name="Z9fcefd8dc8" xml:space="preserve"><value>Undo</value></data>
+  <data name="Z9fed32c522" xml:space="preserve"><value>Source left unchanged:</value></data>
+  <data name="Za004467361" xml:space="preserve"><value>Auto clean paused after repeated failures:</value></data>
+  <data name="Za0c691c1d5" xml:space="preserve"><value>The destination path could not be resolved:</value></data>
+  <data name="Za0e98fb6bb" xml:space="preserve"><value>Cancel scan</value></data>
+  <data name="Za17cb51a43" xml:space="preserve"><value>. Stage:</value></data>
+  <data name="Za188731709" xml:space="preserve"><value>The preview was cleared. Auto clean is no longer delayed by this preview</value></data>
+  <data name="Za1d38616e6" xml:space="preserve"><value>Could not allocate a destination name that does not collide</value></data>
+  <data name="Za2003e690f" xml:space="preserve"><value>source exists after undo=</value></data>
+  <data name="Za225242980" xml:space="preserve"><value>Could not tell whether the file is a hard link. Stopped:</value></data>
+  <data name="Za2c8f89312" xml:space="preserve"><value>Details:</value></data>
+  <data name="Za30da01a91" xml:space="preserve"><value> selected=</value></data>
+  <data name="Za30eb38891" xml:space="preserve"><value>Open archive location</value></data>
+  <data name="Za3571d2e63" xml:space="preserve"><value>Could not save</value></data>
+  <data name="Za3ab7f188d" xml:space="preserve"><value>/s</value></data>
+  <data name="Za4fc791d2f" xml:space="preserve"><value>Waiting to organize</value></data>
+  <data name="Za56870c70a" xml:space="preserve"><value>, partially complete </value></data>
+  <data name="Za5ffdc95ee" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Za89b2da469" xml:space="preserve"><value>The destination changed before the source was deleted</value></data>
+  <data name="Za8ce402665" xml:space="preserve"><value>Log</value></data>
+  <data name="Za8e9004f39" xml:space="preserve"><value>The staging copy changed before commit. The source was kept</value></data>
+  <data name="Za9bc81c46e" xml:space="preserve"><value>Undo the latest organize that can be restored. A file that already exists at the original location will not be overwritten.</value></data>
+  <data name="Za9c26f66ab" xml:space="preserve"><value>Elapsed: 0.0s</value></data>
+  <data name="Zaaa92fade9" xml:space="preserve"><value>Could not open a safe handle</value></data>
+  <data name="Zaabc794824" xml:space="preserve"><value>The folder contains a symbolic link or junction. Protected</value></data>
+  <data name="Zaaee7eed0b" xml:space="preserve"><value>Automatic deletion is off. These staging copies were kept. Open the location and handle them yourself.</value></data>
+  <data name="Zab3656a956" xml:space="preserve"><value>Notice</value></data>
+  <data name="Zabbc6b3aab" xml:space="preserve"><value>These two settings have the same organize options</value></data>
+  <data name="Zac1261d017" xml:space="preserve"><value> archive:</value></data>
+  <data name="Zac22b3c95d" xml:space="preserve"><value>A sparse file cannot be preserved across volumes. Protected</value></data>
+  <data name="Zacdb1281bb" xml:space="preserve"><value>The restored path differs from the original path:</value></data>
+  <data name="Zad6856f102" xml:space="preserve"><value>Waiting for confirmation. Auto clean is paused</value></data>
+  <data name="Zad6bf3c638" xml:space="preserve"><value>Could not read file attributes. Protected:</value></data>
+  <data name="Zad7751560d" xml:space="preserve"><value>Only part of the source was cleaned. Automatic deletion stopped. Please check it yourself</value></data>
+  <data name="Zadcefa13ae" xml:space="preserve"><value>The check after the destination was committed was interrupted. Source cleanup stopped:</value></data>
+  <data name="Zae05880411" xml:space="preserve"><value>Invert</value></data>
+  <data name="Zae3939ef5c" xml:space="preserve"><value> | partially complete </value></data>
+  <data name="Zae41cf87d9" xml:space="preserve"><value>Partially complete:</value></data>
+  <data name="Zaf71bc5cc4" xml:space="preserve"><value>Modified</value></data>
+  <data name="Zaf7ce0ca55" xml:space="preserve"><value>Pre-delete inspection</value></data>
+  <data name="Zaf90809619" xml:space="preserve"><value>Mode</value></data>
+  <data name="Zb149576d8c" xml:space="preserve"><value> items | protected </value></data>
+  <data name="Zb1d48e63d7" xml:space="preserve"><value>Undo finished: restored </value></data>
+  <data name="Zb201251107" xml:space="preserve"><value>Could not resolve the file&#x27;s directory.</value></data>
+  <data name="Zb2771d4327" xml:space="preserve"><value>Could not set run-at-startup:</value></data>
+  <data name="Zb280d4bdb7" xml:space="preserve"><value>No folder needs a full safety scan</value></data>
+  <data name="Zb291c41888" xml:space="preserve"><value> items | ready </value></data>
+  <data name="Zb2a4082da5" xml:space="preserve"><value>Same-volume move</value></data>
+  <data name="Zb30c0d9448" xml:space="preserve"><value>. Recover it or handle it in history</value></data>
+  <data name="Zb31dcc4784" xml:space="preserve"><value>Stopped because a symbolic link or junction was found:</value></data>
+  <data name="Zb34e55f674" xml:space="preserve"><value>The type changed after preview</value></data>
+  <data name="Zb3e04aa197" xml:space="preserve"><value>%)</value></data>
+  <data name="Zb3ed4ef445" xml:space="preserve"><value>Enable auto clean</value></data>
+  <data name="Zb4bb40bf7d" xml:space="preserve"><value> auto=</value></data>
+  <data name="Zb4ef8d1f20" xml:space="preserve"><value>The test path is outside the dedicated test area. Startup was refused:</value></data>
+  <data name="Zb503d24b57" xml:space="preserve"><value>Destination verification failed. The source was kept</value></data>
+  <data name="Zb56a74d6c9" xml:space="preserve"><value>The destination changed before the source was deleted. Deletion stopped</value></data>
+  <data name="Zb5b3043dff" xml:space="preserve"><value>Scan failed:</value></data>
+  <data name="Zb62a6442e8" xml:space="preserve"><value>Auto clean is on. Next:</value></data>
+  <data name="Zb7ae624947" xml:space="preserve"><value>Could not read alternate data streams. Protected</value></data>
+  <data name="Zb809f25096" xml:space="preserve"><value>0 selected</value></data>
+  <data name="Zb81a073a8a" xml:space="preserve"><value>Copying</value></data>
+  <data name="Zb83a24ed4d" xml:space="preserve"><value>Could not preserve folder permissions. Stopped:</value></data>
+  <data name="Zb921e3730b" xml:space="preserve"><value>An organize task is already running.</value></data>
+  <data name="Zb94e008857" xml:space="preserve"><value>Auto clean is idle</value></data>
+  <data name="Zb9f70d58fe" xml:space="preserve"><value> | folders </value></data>
+  <data name="Zb9fa457c95" xml:space="preserve"><value>There is no completed item that can be undone</value></data>
+  <data name="Zba02ad8685" xml:space="preserve"><value>Confirm organize</value></data>
+  <data name="Zba0b65ca5e" xml:space="preserve"><value>Copy and verification finished</value></data>
+  <data name="Zbace4ed5e9" xml:space="preserve"><value>An encrypted file was found. Stopped:</value></data>
+  <data name="Zbade5ca65d" xml:space="preserve"><value>Could not verify the archive content:</value></data>
+  <data name="Zbb79ec7c15" xml:space="preserve"><value>Save settings</value></data>
+  <data name="Zbbb768c18f" xml:space="preserve"><value>. The state is uncertain. Existing data was kept</value></data>
+  <data name="Zbc53a5ec84" xml:space="preserve"><value>Auto clean finished</value></data>
+  <data name="Zbdb1325015" xml:space="preserve"><value>Whitelist (by name, case-insensitive)</value></data>
+  <data name="Zbe449330f4" xml:space="preserve"><value>Full scan complete | elapsed</value></data>
+  <data name="Zbe70be5a2e" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Zbe80e2b3c0" xml:space="preserve"><value>Item details</value></data>
+  <data name="Zbe866cdc7f" xml:space="preserve"><value>No named alternate data streams</value></data>
+  <data name="Zbe9e12dfbf" xml:space="preserve"><value>The selected items will be organized. Check the count, the destination folder, and the risk that this cannot be undone before you continue.</value></data>
+  <data name="Zbee0e0472f" xml:space="preserve"><value>source=</value></data>
+  <data name="Zbefd15e710" xml:space="preserve"><value> selected items outside the current filter. They will be organized too.</value></data>
+  <data name="Zbf0ac89783" xml:space="preserve"><value>Status:</value></data>
+  <data name="Zbf275f24b6" xml:space="preserve"><value>The destination was committed, but the source is still there. State: copied, source not fully cleaned</value></data>
+  <data name="Zc067967178" xml:space="preserve"><value>Succeeded </value></data>
+  <data name="Zc06e429c5f" xml:space="preserve"><value>Could not read the history log:</value></data>
+  <data name="Zc12ad4bcc8" xml:space="preserve"><value>Could not read the details:</value></data>
+  <data name="Zc12b0872b8" xml:space="preserve"><value>Settings were saved, but run-at-startup could not be written:</value></data>
+  <data name="Zc25218c68c" xml:space="preserve"><value>The source and destination both exist and need to be checked</value></data>
+  <data name="Zc29a5acaed" xml:space="preserve"><value>Project folders, shortcuts, programs, and the whitelist stay protected. This page does not change those rules.</value></data>
+  <data name="Zc383e5af69" xml:space="preserve"><value>No unfinished move was found.</value></data>
+  <data name="Zc3bb2b7166" xml:space="preserve"><value>Stage:</value></data>
+  <data name="Zc41e35c6f3" xml:space="preserve"><value>. Could not save the scheduler state</value></data>
+  <data name="Zc494960c92" xml:space="preserve"><value>The destination is a reparse point</value></data>
+  <data name="Zc4e7f4e4cf" xml:space="preserve"><value>A normal launch cannot use a custom mutex name</value></data>
+  <data name="Zc623f1d9f9" xml:space="preserve"><value>The returned data could not be parsed</value></data>
+  <data name="Zc6bfaa92be" xml:space="preserve"><value>The delete mark is set, but the folder is still in use win32=</value></data>
+  <data name="Zc7df833091" xml:space="preserve"><value>Exit</value></data>
+  <data name="Zc80217881a" xml:space="preserve"><value>Could not save settings:</value></data>
+  <data name="Zc804173e3b" xml:space="preserve"><value>Could not open</value></data>
+  <data name="Zc9614c4937" xml:space="preserve"><value>Auto clean did not return a result</value></data>
+  <data name="Zc9e3e4050e" xml:space="preserve"><value>The organize source is invalid</value></data>
+  <data name="Zc9f478f79c" xml:space="preserve"><value>The destination path is empty</value></data>
+  <data name="Zc9ff642e66" xml:space="preserve"><value>Could not preserve folder times:</value></data>
+  <data name="Zca5b78c46f" xml:space="preserve"><value>The grid&#x27;s left side is still covered by the settings area</value></data>
+  <data name="Zca8ae5e616" xml:space="preserve"><value>Could not read the file. Protected:</value></data>
+  <data name="Zcac368d37d" xml:space="preserve"><value>. The scheduler state could not be saved. Auto clean is paused</value></data>
+  <data name="Zcb36af8d16" xml:space="preserve"><value>Check residual folders</value></data>
+  <data name="Zcb84a961b0" xml:space="preserve"><value>Settings saved</value></data>
+  <data name="Zcc7ec5ea4e" xml:space="preserve"><value>A parent of the test path is a reparse point. Startup was refused</value></data>
+  <data name="Zccafb5783f" xml:space="preserve"><value>Modified:</value></data>
+  <data name="Zcd124dcb6c" xml:space="preserve"><value>Residual folders are inspected only. The program does not delete them. Check the original folder and the archive folder yourself.</value></data>
+  <data name="Zcdb5cdf69d" xml:space="preserve"><value>The download security mark did not match. Stopped:</value></data>
+  <data name="Zce184f512f" xml:space="preserve"><value>Auto clean skipped: a task is already running</value></data>
+  <data name="Zce7b4f1d0a" xml:space="preserve"><value>The scheduler state is damaged. Auto clean stays paused</value></data>
+  <data name="Zce806bd6ce" xml:space="preserve"><value>tray pause=</value></data>
+  <data name="Zceb8acee4d" xml:space="preserve"><value>An item with the same name already exists at the original location. It was not overwritten</value></data>
+  <data name="Zcff4bd77d3" xml:space="preserve"><value> | startup </value></data>
+  <data name="Zd0714aa999" xml:space="preserve"><value>Nothing is selected. The program will not use any copy.</value></data>
+  <data name="Zd1d46ad324" xml:space="preserve"><value>Location:</value></data>
+  <data name="Zd22ea5d259" xml:space="preserve"><value>Isolated sample A: auto clean is off</value></data>
+  <data name="Zd3f88ada6d" xml:space="preserve"><value>Detail window</value></data>
+  <data name="Zd4419348f0" xml:space="preserve"><value> interval=</value></data>
+  <data name="Zd443ac64d7" xml:space="preserve"><value>Size:</value></data>
+  <data name="Zd495e8cf71" xml:space="preserve"><value>Applications and installers are not auto-organized. You can archive them manually after confirming</value></data>
+  <data name="Zd4b0a8e174" xml:space="preserve"><value>Content checksum:</value></data>
+  <data name="Zd61886d9fa" xml:space="preserve"><value>Unknown alternate data stream </value></data>
+  <data name="Zd6210245e9" xml:space="preserve"><value>A sparse file cannot be preserved across volumes. Stopped:</value></data>
+  <data name="Zd70a2fe879" xml:space="preserve"><value>succeeded after organize=</value></data>
+  <data name="Zd72f88b9e7" xml:space="preserve"><value>Could not read the file content fingerprint. Protected:</value></data>
+  <data name="Zd81726a5af" xml:space="preserve"><value>The source and destination paths must both be absolute</value></data>
+  <data name="Zd8478a3802" xml:space="preserve"><value>Background</value></data>
+  <data name="Zd8add190aa" xml:space="preserve"><value>White background</value></data>
+  <data name="Zd8b1e3aa8c" xml:space="preserve"><value>Hover</value></data>
+  <data name="Zd8cc5d8e5a" xml:space="preserve"><value>Could not read the recovery log:</value></data>
+  <data name="Zd8f8a5ec96" xml:space="preserve"><value> | selected=</value></data>
+  <data name="Zd99f30c571" xml:space="preserve"><value>The staging content matches the record, but another copy and all metadata could not be proven intact during deletion. It was kept. Open the location and handle it yourself. Location:</value></data>
+  <data name="Zd9c32a4c3d" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Zd9de7e5e15" xml:space="preserve"><value>Could not read history. Organizing stopped and nothing was moved:</value></data>
+  <data name="Zd9fbba3c05" xml:space="preserve"><value>Test mode. Auto clean is off</value></data>
+  <data name="Zda01ac55a0" xml:space="preserve"><value>The remaining </value></data>
+  <data name="Zda64c73b35" xml:space="preserve"><value>The source changed during the copy. The source was kept</value></data>
+  <data name="Zda7da97395" xml:space="preserve"><value>Nothing is selected. The program will not use any copy, including the published template.</value></data>
+  <data name="Zda8084248c" xml:space="preserve"><value>Auto clean is paused</value></data>
+  <data name="Zdb037560a1" xml:space="preserve"><value> s. Next:</value></data>
+  <data name="Zdb5af3e1a8" xml:space="preserve"><value>The test archive overlaps the data directory. Refused.</value></data>
+  <data name="Zdba021c5a4" xml:space="preserve"><value>The archive folder is a reparse point</value></data>
+  <data name="Zdc1b6d27b6" xml:space="preserve"><value>A folder cannot be moved into itself</value></data>
+  <data name="Zdc7bc38bae" xml:space="preserve"><value>Original path:</value></data>
+  <data name="Zdca834a05c" xml:space="preserve"><value> | checking:</value></data>
+  <data name="Zdcc76d8523" xml:space="preserve"><value>Could not read history. Nothing was moved:</value></data>
+  <data name="Zde3ff19271" xml:space="preserve"><value>The archive folder does not exist yet. It is created when organizing runs.</value></data>
+  <data name="Zde47f5b21a" xml:space="preserve"><value>Organizing finished</value></data>
+  <data name="Zde61aa8e1c" xml:space="preserve"><value>Preview</value></data>
+  <data name="Zdedc6692d2" xml:space="preserve"><value>Auto clean partially complete:</value></data>
+  <data name="Zdf16debae8" xml:space="preserve"><value>History</value></data>
+  <data name="Zdfa1860286" xml:space="preserve"><value>Could not read alternate data streams:</value></data>
+  <data name="Zdfb5cc98b6" xml:space="preserve"><value>Archive folder</value></data>
+  <data name="Ze0c29eaeb3" xml:space="preserve"><value>Copy path</value></data>
+  <data name="Ze0d82d496f" xml:space="preserve"><value>Could not check ACLs or alternate data streams</value></data>
+  <data name="Ze1013bb0d2" xml:space="preserve"><value>View staging copies</value></data>
+  <data name="Ze16e4ee10d" xml:space="preserve"><value>Could not allocate a log file name</value></data>
+  <data name="Ze22322d4fb" xml:space="preserve"><value>The source or destination path changed</value></data>
+  <data name="Ze2daa0229f" xml:space="preserve"><value>The original folder is a reparse point</value></data>
+  <data name="Ze3324da042" xml:space="preserve"><value>Isolated sample</value></data>
+  <data name="Ze4aae2e043" xml:space="preserve"><value>Organizing failed</value></data>
+  <data name="Ze4e653d1b3" xml:space="preserve"><value>Could not save the whitelist:</value></data>
+  <data name="Ze51d6998f1" xml:space="preserve"><value>Hide to the tray when the window is closed</value></data>
+  <data name="Ze556e111fb" xml:space="preserve"><value>Scheduled</value></data>
+  <data name="Ze585ec6f47" xml:space="preserve"><value>Can be organized. The download mark is kept across volumes</value></data>
+  <data name="Ze67683069a" xml:space="preserve"><value>Exercise finished. Auto clean was not run by bypassing the switch</value></data>
+  <data name="Ze6d6ee55d5" xml:space="preserve"><value>Test mode requires an isolated data directory and will not create the real user directory</value></data>
+  <data name="Ze6f9c7a3c9" xml:space="preserve"><value>Cancelling safely, then closing</value></data>
+  <data name="Ze7057fb565" xml:space="preserve"><value>Protected</value></data>
+  <data name="Ze836e4e014" xml:space="preserve"><value>Clear preview</value></data>
+  <data name="Ze84cee604e" xml:space="preserve"><value>Log:</value></data>
+  <data name="Ze869671373" xml:space="preserve"><value>The source directory is invalid. Startup was refused and the real user directory will not be used</value></data>
+  <data name="Ze86aaefdad" xml:space="preserve"><value>Unfinished move</value></data>
+  <data name="Ze8a60024c3" xml:space="preserve"><value>Could not confirm the folder is gone win32=</value></data>
+  <data name="Ze8f4d62aa7" xml:space="preserve"><value>Could not read history, so an unfinished move cannot be treated as absent:</value></data>
+  <data name="Ze932914bb7" xml:space="preserve"><value>The file is in use. Protected</value></data>
+  <data name="Ze94988a57d" xml:space="preserve"><value>The source does not match the record. The staging copy may hold the only copy and was kept. Please check it yourself</value></data>
+  <data name="Ze98c488e69" xml:space="preserve"><value>Unconfirmed items were skipped</value></data>
+  <data name="Ze99b48a29b" xml:space="preserve"><value>Completed</value></data>
+  <data name="Zea036fbebf" xml:space="preserve"><value>Undo organize</value></data>
+  <data name="Zea063c10fc" xml:space="preserve"><value>The folder is under a system folder, a program folder, or this program&#x27;s folder</value></data>
+  <data name="Zeabdac2e95" xml:space="preserve"><value>The folder time is invalid. Protected</value></data>
+  <data name="Zeaf547d443" xml:space="preserve"><value>Preview the results first.</value></data>
+  <data name="Zeb6aaba1a1" xml:space="preserve"><value>s</value></data>
+  <data name="Zec0dea6d44" xml:space="preserve"><value>Older settings were found</value></data>
+  <data name="Zec42d2a0f7" xml:space="preserve"><value>The test directory overlaps the real desktop, the real user directory, or the real archive. Startup was refused</value></data>
+  <data name="Zec77cc2ce6" xml:space="preserve"><value>Files will be moved back using the batch record. An item that already exists at the original location will not be overwritten.</value></data>
+  <data name="Zed7e229adc" xml:space="preserve"><value>Only residual folders recorded in history are checked. They are not deleted. Open the original folder and the archive folder and handle them yourself.</value></data>
+  <data name="Zed890558db" xml:space="preserve"><value>The save-settings test requires an isolated directory</value></data>
+  <data name="Zed8d91c17e" xml:space="preserve"><value>Preview</value></data>
+  <data name="Zeda38e36bb" xml:space="preserve"><value>Auto clean needs a safe archive folder.</value></data>
+  <data name="Zedf904824b" xml:space="preserve"><value>Auto clean skipped:</value></data>
+  <data name="Zef2d01617e" xml:space="preserve"><value>Missing a checksum or the actual destination, so this cannot be undone automatically</value></data>
+  <data name="Zef4d5a8aa9" xml:space="preserve"><value>Stopped the copy because a symbolic link or junction was found:</value></data>
+  <data name="Zf0f56086f4" xml:space="preserve"><value>preview valid=</value></data>
+  <data name="Zf11e5ea1c4" xml:space="preserve"><value> whitelist=</value></data>
+  <data name="Zf16d04a07a" xml:space="preserve"><value>Could not read the folder&#x27;s alternate data streams:</value></data>
+  <data name="Zf18325f885" xml:space="preserve"><value>Cleanup details:</value></data>
+  <data name="Zf23dbdf9dc" xml:space="preserve"><value>This program&#x27;s folder is protected and will not be moved</value></data>
+  <data name="Zf24ddc2bef" xml:space="preserve"><value>Selected</value></data>
+  <data name="Zf2878ae6e3" xml:space="preserve"><value>The operation was cancelled</value></data>
+  <data name="Zf2e762ab3f" xml:space="preserve"><value>Pre-delete check</value></data>
+  <data name="Zf2e889ac2a" xml:space="preserve"><value>Only an empty folder remains.</value></data>
+  <data name="Zf312b3f1b5" xml:space="preserve"><value>. The staging copy could not be proven safe to delete and was kept. Location:</value></data>
+  <data name="Zf34a88cd2b" xml:space="preserve"><value>Nothing matches the current filter</value></data>
+  <data name="Zf41a32c482" xml:space="preserve"><value>The status column is too narrow</value></data>
+  <data name="Zf41bb6914b" xml:space="preserve"><value>Could not write the actual destination. The source and staging copy were kept:</value></data>
+  <data name="Zf4252a83aa" xml:space="preserve"><value>Exit the older version first</value></data>
+  <data name="Zf46fd16d0a" xml:space="preserve"><value>Settings were migrated, and </value></data>
+  <data name="Zf59ee10bb9" xml:space="preserve"><value>Organize ordinary folders automatically (off by default. Ordinary folders that need a full scan are not auto-organized, and project folders are always excluded)</value></data>
+  <data name="Zf5b388df29" xml:space="preserve"><value>Hide log</value></data>
+  <data name="Zf5d8f7a100" xml:space="preserve"><value>Other native Windows error </value></data>
+  <data name="Zf64438187a" xml:space="preserve"><value> |</value></data>
+  <data name="Zf69030e339" xml:space="preserve"><value>Config directory</value></data>
+  <data name="Zf714e56810" xml:space="preserve"><value>This may be a program folder. You can archive it manually after confirming</value></data>
+  <data name="Zf747f6bd94" xml:space="preserve"><value>Full scan finished</value></data>
+  <data name="Zf7dffa1724" xml:space="preserve"><value>Not called</value></data>
+  <data name="Zf7e3de9534" xml:space="preserve"><value>The old log lacks a reliable checksum and cannot be cleaned automatically</value></data>
+  <data name="Zf8979b4fc6" xml:space="preserve"><value>Old settings can be migrated</value></data>
+  <data name="Zf9203a67b6" xml:space="preserve"><value>A successful item is missing a checksum or the actual destination and cannot be undone automatically</value></data>
+  <data name="Zf96ad4ca28" xml:space="preserve"><value>Could not confirm the folder is gone win32=5</value></data>
+  <data name="Zf971d0045c" xml:space="preserve"><value>. The source state is unconfirmed. Check history.</value></data>
+  <data name="Zfa2ab85ced" xml:space="preserve"><value>The log directory is invalid. Startup was refused and the real user directory will not be used</value></data>
+  <data name="Zfa354ca634" xml:space="preserve"><value>)</value></data>
+  <data name="Zfa90b6e777" xml:space="preserve"><value>An unfinished move is still open. Recover it or handle it in history. Staging copy:</value></data>
+  <data name="Zfabaaf490d" xml:space="preserve"><value>An unfinished move is still open. Recover it or handle it in history. Actual destination:</value></data>
+  <data name="Zfaea8c1db9" xml:space="preserve"><value>View details</value></data>
+  <data name="Zfc7246671e" xml:space="preserve"><value>Source content was not fully cleaned.</value></data>
+  <data name="Zfc75325104" xml:space="preserve"><value>The source changed before cleanup</value></data>
+  <data name="Zfd20702c73" xml:space="preserve"><value>Size</value></data>
+  <data name="Zfd2c4e92ac" xml:space="preserve"><value>An isolated launch must set both a config directory and a log directory</value></data>
+  <data name="Zfd5a4eb844" xml:space="preserve"><value>Destination check before delete</value></data>
+  <data name="Zfea6a6eadc" xml:space="preserve"><value> | cancelled </value></data>
+  <data name="Zfff089a9cc" xml:space="preserve"><value> status=</value></data>
+</root>

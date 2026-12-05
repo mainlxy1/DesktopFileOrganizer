@@ -30,8 +30,8 @@ public class Round6Tests
             var second = area.Execute(area.Preview());
             var blocked = Probe.One(second, "bundle");
             Assert.Equal(ItemStatus.Protected, blocked.StatusCode);
-            Assert.Contains("临时副本：", blocked.Remark);
-            Assert.Contains("不会自动删除", blocked.Remark);
+            LegacyDisplay.Contains(blocked.Remark, "临时副本：");
+            LegacyDisplay.Contains(blocked.Remark, "不会自动删除");
             Assert.Contains(Path.GetDirectoryName(before[0])!, blocked.Remark);
             var after = Directory.EnumerateFiles(stagingRoot, "*", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToList();
             Assert.Equal(before, after);
@@ -82,9 +82,9 @@ public class Round6Tests
             var item = Probe.One(result, "bundle");
             Assert.Equal(ItemStatus.Failed, item.StatusCode);
             Assert.False(item.SourceIntact);
-            Assert.DoesNotContain("源数据保留", item.Remark);
-            Assert.DoesNotContain("源数据完整", item.Remark);
-            Assert.True(item.Remark.Contains("不一致", StringComparison.Ordinal) || item.Remark.Contains("源数据状态未确认，请查看历史", StringComparison.Ordinal));
+            LegacyDisplay.DoesNotContain(item.Remark, "源数据保留");
+            LegacyDisplay.DoesNotContain(item.Remark, "源数据完整");
+            Assert.True(LegacyDisplay.Matches(item.Remark, "不一致") || LegacyDisplay.Matches(item.Remark, "源数据状态未确认，请查看历史"));
             return item.Remark;
         });
     }

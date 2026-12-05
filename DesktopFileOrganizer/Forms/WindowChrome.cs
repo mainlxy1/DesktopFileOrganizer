@@ -27,6 +27,7 @@ public static class WindowChrome
     private static bool _osKnown;
     private static bool _windows11;
     private static Icon? _sharedIcon;
+    private static MemoryStream? _iconBytes;
 
     public static int LastCornerResult { get; private set; }
 
@@ -104,11 +105,14 @@ public static class WindowChrome
     {
         if (_sharedIcon != null)
             return _sharedIcon;
-        var path = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
-        if (!File.Exists(path))
+        var resource = typeof(WindowChrome).Assembly.GetManifestResourceStream("DesktopFileOrganizer.app.ico");
+        if (resource == null)
             return null;
-        using var stream = File.OpenRead(path);
-        _sharedIcon = new Icon(stream);
+        _iconBytes = new MemoryStream();
+        resource.CopyTo(_iconBytes);
+        resource.Dispose();
+        _iconBytes.Position = 0;
+        _sharedIcon = new Icon(_iconBytes);
         return _sharedIcon;
     }
 
@@ -262,8 +266,7 @@ public static class WindowChrome
 
             if (UsesNativeCorners)
             {
-                if (_form.Region != null)
-                    _form.Region = null;
+                ReplaceRegion(null);
                 var preference = _form.WindowState == FormWindowState.Maximized ? DoNotRound : Round;
                 LastCornerResult = DwmSetWindowAttribute(_form.Handle, CornerPreference, ref preference, sizeof(int));
                 return;
@@ -271,8 +274,7 @@ public static class WindowChrome
 
             if (_form.WindowState == FormWindowState.Maximized)
             {
-                if (_form.Region != null)
-                    _form.Region = null;
+                ReplaceRegion(null);
                 return;
             }
 
@@ -280,7 +282,7 @@ public static class WindowChrome
             var region = CreateRoundRectRgn(0, 0, _form.Width + 1, _form.Height + 1, radius * 2, radius * 2);
             try
             {
-                _form.Region = Region.FromHrgn(region);
+                ReplaceRegion(Region.FromHrgn(region));
             }
             finally
             {
@@ -288,9 +290,17 @@ public static class WindowChrome
             }
         }
 
+        private void ReplaceRegion(Region? region)
+        {
+            var previous = _form.Region;
+            _form.Region = region;
+            if (previous != null && !ReferenceEquals(previous, region))
+                previous.Dispose();
+        }
+
         public void HitTest(ref Message message)
         {
-            var packed = message.LParam.ToInt32();
+            var packed = unchecked((int)message.LParam.ToInt64());
             var screenX = (short)(packed & 0xFFFF);
             var screenY = (short)((packed >> 16) & 0xFFFF);
             if (!GetWindowRect(_form.Handle, out var window))
@@ -457,7 +467,7 @@ public static class WindowChrome
 
             if (message.Msg == 0x00A1)
             {
-                var hit = message.WParam.ToInt32();
+                var hit = unchecked((int)message.WParam.ToInt64());
                 if (hit is >= 10 and <= 17)
                 {
                     ReleaseCapture();
@@ -554,7 +564,7 @@ public static class WindowChrome
 
             if (message.Msg == 0x0084)
             {
-                var packed = message.LParam.ToInt32();
+                var packed = unchecked((int)message.LParam.ToInt64());
                 var screen = new Point((short)(packed & 0xFFFF), (short)((packed >> 16) & 0xFFFF));
                 if (GetWindowRect(_form.Handle, out var window))
                 {
@@ -683,7 +693,7 @@ public static class WindowChrome
 
             if (message.Msg == 0x0084)
             {
-                var packed = message.LParam.ToInt32();
+                var packed = unchecked((int)message.LParam.ToInt64());
                 var screen = new Point((short)(packed & 0xFFFF), (short)((packed >> 16) & 0xFFFF));
                 var form = FindForm();
                 if (form != null && GetWindowRect(form.Handle, out var window))

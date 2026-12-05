@@ -14,9 +14,9 @@ public enum AutoRunKind
 
 public readonly record struct AutoRunResult(AutoRunKind Kind, string Detail)
 {
-    public static AutoRunResult Ok(string detail = "成功") => new(AutoRunKind.Success, detail);
+    public static AutoRunResult Ok(string detail = "") => new(AutoRunKind.Success, detail);
 
-    public static AutoRunResult None(string detail = "无需整理") => new(AutoRunKind.NothingToDo, detail);
+    public static AutoRunResult None(string detail = "") => new(AutoRunKind.NothingToDo, detail);
 
     public static AutoRunResult Defer(string detail) => new(AutoRunKind.Deferred, detail);
 

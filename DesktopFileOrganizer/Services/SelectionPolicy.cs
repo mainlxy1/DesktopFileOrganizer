@@ -88,6 +88,9 @@ public static class PreviewSignature
             (setting.ArchiveRootPath ?? string.Empty).Trim(),
             setting.IgnoreRecentModifiedMinutes.ToString(),
             setting.EnableAutoCleanFolders ? "1" : "0",
+            setting.UiLanguage ?? string.Empty,
+            UiLanguageBoot.EffectiveName(),
+            SegmentValidator.Fingerprint(),
             string.Join("|", names)
         });
     }

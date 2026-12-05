@@ -166,7 +166,7 @@ public class Round4Tests
             {
                 var text = scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 var saved = JsonHelper.Deserialize<SchedulerState>(File.ReadAllText(state))!;
-                Assert.Contains("失败", text);
+                LegacyDisplay.Contains(text, "失败");
                 Assert.Equal(1, saved.ConsecutiveFailures);
                 Assert.Null(saved.LastSuccess);
                 return text;
@@ -188,7 +188,7 @@ public class Round4Tests
             {
                 var text = scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 var saved = JsonHelper.Deserialize<SchedulerState>(File.ReadAllText(state))!;
-                Assert.Contains("部分完成", text);
+                LegacyDisplay.Contains(text, "部分完成");
                 Assert.Null(saved.LastSuccess);
                 Assert.Equal(1, saved.ConsecutiveFailures);
                 return text;
@@ -253,7 +253,7 @@ public class Round4Tests
                     var second = area.Execute(area.Preview(), mode: CleanMode.Auto);
                     var again = Probe.One(second, "again.txt");
                     Assert.Equal(ItemStatus.Protected, again.StatusCode);
-                    Assert.Contains("未完成迁移", again.Remark);
+                    LegacyDisplay.Contains(again.Remark, "未完成迁移");
                     var after = Directory.EnumerateFiles(area.Archive, "again.txt", SearchOption.AllDirectories).Count(file => !file.Contains(".dfo-staging", StringComparison.OrdinalIgnoreCase));
                     Assert.Equal(1, after);
                     return again.Remark;
@@ -286,7 +286,7 @@ public class Round4Tests
             try
             {
                 var text = scheduler.RunOnceAsync().GetAwaiter().GetResult();
-                Assert.Contains("调度状态保存失败", text);
+                LegacyDisplay.Contains(text, "调度状态保存失败");
                 return text;
             }
             finally
@@ -320,9 +320,9 @@ public class Round4Tests
                 lines.Add(MoveCross(area, "cross-1000mb", 1000, 1, undo: false));
                 lines.Add(MoveMany(area, "cross-files-1000", 1000, 4096));
                 lines.Add(MoveMany(area, "cross-files-10000", 10000, 1024));
-                lines.Add(CancelAt(area, "正在复制"));
-                lines.Add(CancelAt(area, "正在校验"));
-                lines.Add(CancelAt(area, "正在清理源文件"));
+                lines.Add(CancelAt(area, "Copying"));
+                lines.Add(CancelAt(area, "Verifying"));
+                lines.Add(CancelAt(area, "CleaningSource"));
                 lines.Add(LookupTiming());
             }
 
@@ -505,9 +505,9 @@ public class Round4Tests
         watch.Stop();
         var done = Probe.One(result, name);
         Assert.Equal(ItemStatus.Success, done.StatusCode);
-        var copy = Mark(marks, "正在复制");
-        var verify = Mark(marks, "正在校验");
-        var delete = Mark(marks, "正在清理源文件");
+        var copy = Mark(marks, "Copying");
+        var verify = Mark(marks, "Verifying");
+        var delete = Mark(marks, "CleaningSource");
         var line = name + " 文件数 " + done.FileCount + " 字节 " + done.SizeBytes
                    + " 复制起点 " + copy + " ms 校验起点 " + verify + " ms 删除起点 " + delete
                    + " ms 总耗时 " + watch.ElapsedMilliseconds + " ms 哈希 " + done.ContentHash
@@ -562,8 +562,8 @@ public class Round4Tests
         var done = Probe.One(result, name);
         Assert.Equal(ItemStatus.Success, done.StatusCode);
         return name + " 文件数 " + done.FileCount + " 字节 " + done.SizeBytes
-               + " 复制起点 " + Mark(marks, "正在复制") + " ms 校验起点 " + Mark(marks, "正在校验")
-               + " ms 删除起点 " + Mark(marks, "正在清理源文件") + " ms 总耗时 " + watch.ElapsedMilliseconds
+               + " 复制起点 " + Mark(marks, "Copying") + " ms 校验起点 " + Mark(marks, "Verifying")
+               + " ms 删除起点 " + Mark(marks, "CleaningSource") + " ms 总耗时 " + watch.ElapsedMilliseconds
                + " ms 哈希 " + done.ContentHash;
     }
 
@@ -571,8 +571,8 @@ public class Round4Tests
     {
         var folder = Path.Combine(area.Source, "cancel-" + stage);
         Directory.CreateDirectory(folder);
-        WriteMegabytes(Path.Combine(folder, "data.bin"), stage == "正在复制" ? 32 : 8);
-        if (stage == "正在复制")
+        WriteMegabytes(Path.Combine(folder, "data.bin"), stage == "Copying" ? 32 : 8);
+        if (stage == "Copying")
             Environment.SetEnvironmentVariable("DFO_TEST_COPY_DELAY_MS", "30");
         var preview = area.Preview();
         var item = Probe.One(preview, Path.GetFileName(folder));
@@ -603,7 +603,7 @@ public class Round4Tests
         }
         finally
         {
-            if (stage == "正在复制")
+            if (stage == "Copying")
                 Environment.SetEnvironmentVariable("DFO_TEST_COPY_DELAY_MS", null);
         }
 

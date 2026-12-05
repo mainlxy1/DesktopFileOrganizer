@@ -32,8 +32,8 @@ public readonly struct OpenMigrationHit
 }
 
 /// <summary>
-/// 一次读完历史 journal，再按规范化源路径查询。当前批次自己的日志增长不算过期。
-/// 任一 journal 读失败时，整份索引标记为不可用，不能把缺失记录当成“没有未完成迁移”。
+///  journal
+///  journal “”
 /// </summary>
 public sealed class MigrationIndex
 {
@@ -58,6 +58,8 @@ public sealed class MigrationIndex
     public int JournalReads { get; }
 
     public int OpenCount => _open.Count;
+
+    public IReadOnlyList<JournalLine> SnapshotOpen() => _open.Values.ToList();
 
     public static MigrationIndex Load(string logsDirectory)
     {
@@ -185,7 +187,7 @@ public sealed class MigrationIndex
             }
 
             if (depth < 0)
-                throw new System.Text.Json.JsonException("历史日志的括号不匹配");
+                throw new System.Text.Json.JsonException(L.Get("Z9baa7451ec"));
             if (depth != 0)
                 continue;
 
@@ -197,7 +199,7 @@ public sealed class MigrationIndex
         }
 
         if (pending.Length > 0 || inString)
-            throw new System.Text.Json.JsonException("历史日志在结尾不是完整记录");
+            throw new System.Text.Json.JsonException(L.Get("Z3853538d3f"));
 
         return map;
     }

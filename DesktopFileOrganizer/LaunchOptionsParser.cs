@@ -101,7 +101,7 @@ internal static class LaunchOptionsParser
             {
                 if (!int.TryParse(arg["--hold-ms=".Length..], out var parsed))
                 {
-                    error = "无法识别的启动参数：" + arg;
+                    error = L.Get("Z41f7e5d633") + arg;
                     break;
                 }
 
@@ -109,37 +109,37 @@ internal static class LaunchOptionsParser
             }
             else
             {
-                error = "无法识别的启动参数：" + arg;
+                error = L.Get("Z41f7e5d633") + arg;
                 break;
             }
         }
 
         if (string.IsNullOrEmpty(error) && mutex != null && !automation && !probe)
-            error = "正式启动不能使用自定义互斥名称";
+            error = L.Get("Zc4e7f4e4cf");
         else if ((hold > 0 || ack != null) && !automation && !probe)
-            error = "正式启动不能使用测试参数";
+            error = L.Get("Z8d213308ea");
         else if (automation && !(hasData || (hasConfig && hasLogs)))
-            error = "测试模式必须提供隔离数据目录，不会使用正式用户目录";
+            error = L.Get("Z64b29508c9");
         else if (automation && string.IsNullOrWhiteSpace(dumpSettings) && !hasSource)
-            error = "测试模式必须提供隔离来源，不会使用真实桌面";
+            error = L.Get("Z1d7782c5b0");
         else if (hasData && !AppRuntime.IsAbsolute(data))
-            error = "数据目录无效，已拒绝启动，不会使用正式用户目录";
+            error = L.Get("Z41262154c9");
         else if (hasConfig && !AppRuntime.IsAbsolute(config))
-            error = "配置目录无效，已拒绝启动，不会使用正式用户目录";
+            error = L.Get("Z7de75637cf");
         else if (hasLogs && !AppRuntime.IsAbsolute(logs))
-            error = "日志目录无效，已拒绝启动，不会使用正式用户目录";
+            error = L.Get("Zfa2ab85ced");
         else if (hasSource && !AppRuntime.IsAbsolute(source))
-            error = "来源目录无效，已拒绝启动，不会使用正式用户目录";
+            error = L.Get("Ze869671373");
         else if (hasData && (hasConfig || hasLogs))
-            error = "不能同时指定数据目录和单独的配置或日志目录";
+            error = L.Get("Z4169133232");
         else if ((hasConfig || hasLogs) && !(hasConfig && hasLogs))
-            error = "隔离启动必须同时指定配置目录和日志目录";
+            error = L.Get("Zfd2c4e92ac");
         else if (!string.IsNullOrWhiteSpace(crashStage) && (!hasData && !(hasConfig && hasLogs) || !AppRuntime.IsAbsolute(crashFile)))
-            error = "故障退出测试必须使用隔离目录和绝对路径的测试文件";
+            error = L.Get("Z9ee10b0b7c");
         else if (!string.IsNullOrWhiteSpace(dumpSettings) && !AppRuntime.IsAbsolute(dumpSettings))
-            error = "设置导出路径无效，已拒绝启动，不会使用正式用户目录";
+            error = L.Get("Z4e89573613");
         else if (exerciseSave && !(hasData || (hasConfig && hasLogs)))
-            error = "保存设置测试必须使用隔离目录";
+            error = L.Get("Zed890558db");
 
         if (!automation)
             source = null;

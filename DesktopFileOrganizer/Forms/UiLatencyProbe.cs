@@ -1,3 +1,4 @@
+#if DFO_TEST_DRIVER
 namespace DesktopFileOrganizer.Forms;
 
 public static class UiLatencyProbe
@@ -50,24 +51,24 @@ public static class UiLatencyProbe
     public static string Summarize(IReadOnlyList<double> samples)
     {
         if (samples.Count == 0)
-            return "样本 0";
+            return L.Get("Z806bb6619e");
         var ordered = samples.OrderBy(x => x).ToArray();
         var index = Math.Clamp((int)Math.Ceiling(ordered.Length * 0.95) - 1, 0, ordered.Length - 1);
-        return "样本 " + ordered.Length + " P95 " + ordered[index].ToString("0.0") + " ms 最大 " + ordered[^1].ToString("0.0") + " ms";
+        return L.Get("Z1afe83eb44") + ordered.Length + " P95 " + ordered[index].ToString("0.0") + L.Get("Z824269d8c2") + ordered[^1].ToString("0.0") + " ms";
     }
 
     private static string ReadPhase(string? file)
     {
         if (string.IsNullOrWhiteSpace(file) || !File.Exists(file))
-            return "全部";
+            return L.Get("Z778fc8f994");
         try
         {
             var text = File.ReadAllText(file).Trim();
-            return string.IsNullOrWhiteSpace(text) ? "全部" : text;
+            return string.IsNullOrWhiteSpace(text) ? L.Get("Z778fc8f994") : text;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return "全部";
+            return L.Get("Z778fc8f994");
         }
     }
 
@@ -87,3 +88,5 @@ public static class UiLatencyProbe
         }
     }
 }
+
+#endif

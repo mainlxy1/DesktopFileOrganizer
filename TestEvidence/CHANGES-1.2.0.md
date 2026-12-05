@@ -1,0 +1,51 @@
+# DesktopFileOrganizer 1.2.0 changes
+
+## Language
+
+- `UiLanguage` is `""` (follow Windows), `en`, or `zh-Hans`. A missing field means follow Windows.
+- The UI culture is read before the first window. The file is only read. A missing or unreadable file does not create a configuration.
+- `CurrentCulture` stays the Windows locale. Dates in archive folders, batch ids, and summary names use the invariant Gregorian calendar.
+- English uses Segoe UI. Simplified Chinese uses Microsoft YaHei UI. The family is resolved once, with the message-box font as the fallback.
+- Changing the language shows a notice that it applies after a restart. It does not organize, restart, or edit the whitelist.
+- User-visible text is in `Strings.resx` and `Strings.zh-Hans.resx`. Product C# source does not contain Chinese except the 1.1.x tokens in `Models/LegacyHistoryTokens.cs`.
+
+## Archive segments
+
+- A preview stores `CategoryKey` and the resolved `ArchiveSegment`.
+- Invalid or duplicate segment names fall back to the ASCII category key.
+- The preview signature includes the language and the segment set, so a language change invalidates the preview.
+- Existing archive folders are left where they are.
+
+## History
+
+- New batches are schema 3 and keep the 1.1.x status, kind, and category tokens beside the new code fields.
+- Readers that only understand the old tokens can still see success and a directory.
+- Old batches with Chinese tokens and no code fields remain countable and undoable in both languages.
+- An unknown kind is not undoable and is not treated as a file.
+- Undo lines use the item id plus `#undo`. They do not overwrite the forward stage, archive path, content hash, or staging path.
+- The batch file is replaced after each undo item.
+- A history write failure after a successful move leaves that item successful, skips every later item, and does not move them.
+- A batch that is still marked running, and is not the active session, is shown as interrupted.
+
+## Other defect fixes
+
+- Copy fallback uses Win32 error 17 (`ERROR_NOT_SAME_DEVICE`), not the exception text.
+- Progress, filters, recovery, and scheduled-clean results branch on codes.
+- Startup lists open journal stages and does not hash. Hashing stays in the recovery view, on a worker thread.
+- Undo, recovery inspection, and acknowledge run off the UI thread and hold the shared execution gate.
+- Names that start with `.dfo-write-probe-` are protected. An undo staging directory created under a source root is hidden and is not deleted.
+- A preview fails when the program directory is the source root.
+- The window icon is loaded from the embedded `DesktopFileOrganizer.app.ico` resource.
+
+## Publish and removed code
+
+- Profile `SingleFile-win-x64`: Release, `win-x64`, framework-dependent, single file, not trimmed, not ReadyToRun.
+- The published program needs the .NET 8 Desktop Runtime x64.
+- Removed unused helpers: `IsOwnedStagingFile`, `TryDeleteOwnedStagingFile`, `OpenMigrationStaging`, and `FindOpenMigration`.
+- UI exercise code is compiled only in Debug. The same switches exit with code 4 in Release. Isolation switches are unchanged.
+
+## Verification
+
+- `dotnet build` Debug and Release of the product project succeed with warnings treated as errors.
+- The test project builds in Debug against that output. This host has no .NET 8 Windows Desktop runtime, so the xUnit process cannot start here. The new tests cover resource keys, source without Chinese characters, segments, legacy history, new records, undo retry and crash, a history-write failure, the copy fallback, the Gregorian date, and the single-file publish.
+- `dotnet publish` with `SingleFile-win-x64` writes one file: `DesktopFileOrganizer.exe`, a PE32+ x64 GUI executable. The embedded icon resource name is present in that file. The probe that starts the executable runs in `SingleFilePublishTest` on Windows, with an isolated data directory, and is skipped when the process is not Windows.

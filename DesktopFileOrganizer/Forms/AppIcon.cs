@@ -16,6 +16,7 @@ public static class AppIcon
 {
     public static readonly int[] Sizes = { 16, 20, 24, 32, 40, 48, 64, 128, 256 };
 
+#if DFO_TEST_DRIVER
     public static void WriteIco(string path)
     {
         var images = Sizes.Select(Png).ToArray();
@@ -43,7 +44,9 @@ public static class AppIcon
         foreach (var image in images)
             writer.Write(image);
     }
+#endif
 
+#if DFO_TEST_DRIVER
     public static void WritePreviews(string directory)
     {
         Directory.CreateDirectory(directory);
@@ -68,6 +71,7 @@ public static class AppIcon
 
         sheet.Save(Path.Combine(directory, "sheet.png"), ImageFormat.Png);
     }
+#endif
 
     public static Bitmap DrawBitmap(int size, TrayGlyph glyph)
     {

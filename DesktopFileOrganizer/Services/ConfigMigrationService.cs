@@ -24,7 +24,7 @@ public sealed class MigrationPlan
 }
 
 /// <summary>
-/// 只在调用方明确选择后复制配置。不按修改时间挑选，也不改桌面或归档内容。
+/// 
 /// </summary>
 public static class ConfigMigrationService
 {
@@ -59,7 +59,7 @@ public static class ConfigMigrationService
                 candidates.Add(new ConfigCandidate
                 {
                     Path = full,
-                    Summary = full + " 无法读取：" + ex.Message
+                    Summary = full + L.Get("Z3c86bd8773") + ex.Message
                 });
             }
         }
@@ -68,12 +68,12 @@ public static class ConfigMigrationService
         var conflict = comparable.Count > 1;
         var destinationExists = File.Exists(destinationConfig);
         var message = destinationExists
-            ? "新位置已经有配置，不会覆盖"
+            ? L.Get("Z325aefce82")
             : conflict
-                ? "找到多份不一致的旧配置，需要选择一份"
+                ? L.Get("Z913a78e80c")
                 : candidates.Count == 0
-                    ? "没有可迁移的旧配置"
-                    : "找到可迁移的旧配置";
+                    ? L.Get("Z1d6fe4b8df")
+                    : L.Get("Zf8979b4fc6");
         return new MigrationPlan
         {
             DestinationExists = destinationExists,
@@ -114,9 +114,9 @@ public static class ConfigMigrationService
     public static string Apply(string destinationConfig, ConfigCandidate chosen, string backupDirectory, string? sourceLogs, string destinationLogs, bool confirmAutoClean)
     {
         if (File.Exists(destinationConfig))
-            return "目标配置已存在，未覆盖";
+            return L.Get("Z45f32497cc");
         if (chosen.Setting == null || string.IsNullOrWhiteSpace(chosen.Path) || !File.Exists(chosen.Path))
-            return "没有选中可迁移的配置";
+            return L.Get("Z144ba3f372");
 
         Directory.CreateDirectory(backupDirectory);
         var backup = Path.Combine(backupDirectory, "settings-backup-" + DateTime.Now.ToString("yyyyMMdd_HHmmssfff") + ".json");
@@ -125,17 +125,17 @@ public static class ConfigMigrationService
         var setting = chosen.Setting.Clone();
         if (!confirmAutoClean)
             setting.EnableAutoClean = false;
-        setting.ConfigVersion = Math.Max(setting.ConfigVersion, 3);
+        setting.ConfigVersion = Math.Max(setting.ConfigVersion, AppSetting.CurrentConfigVersion);
         AtomicFile.WriteAllText(destinationConfig, JsonHelper.Serialize(setting));
 
         var written = JsonHelper.Deserialize<AppSetting>(File.ReadAllText(destinationConfig));
         if (written == null || !string.Equals(written.ArchiveRootPath, setting.ArchiveRootPath, StringComparison.Ordinal))
-            throw new IOException("迁移后校验失败，已停止");
+            throw new IOException(L.Get("Z82e8679b6e"));
         if (!confirmAutoClean && written.EnableAutoClean)
-            throw new IOException("迁移后自动整理仍为开启，已停止");
+            throw new IOException(L.Get("Z985edd021b"));
 
         var copied = CopyNewLogs(sourceLogs, destinationLogs);
-        return "已迁移配置，并复制 " + copied + " 个尚未存在的历史文件。自动整理保持关闭，除非另行确认。";
+        return L.Get("Zf46fd16d0a") + copied + L.Get("Z47a4f75bd2");
     }
 
     public static int CopyNewLogs(string? sourceLogs, string destinationLogs)
@@ -175,18 +175,29 @@ public static class ConfigMigrationService
                + setting.EnableAutoStart + "\n" + setting.IgnoreRecentModifiedMinutes + "\n" + setting.EnableAutoCleanFolders + "\n" + names;
     }
 
+    public static bool IsTemplateWhitelist(IEnumerable<string>? names)
+    {
+        var list = (names ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
+        if (list.Count == 0)
+            return false;
+        if (list.Any(LegacyHistoryTokens.IsDefaultWhitelistName))
+            return true;
+        var localized = L.DefaultWhitelist();
+        return list.Count == localized.Count
+               && list.All(name => localized.Any(item => string.Equals(item, name, StringComparison.OrdinalIgnoreCase)));
+    }
+
     private static string Describe(string path, AppSetting setting)
     {
-        var template = string.IsNullOrWhiteSpace(setting.ArchiveRootPath)
-                       && (setting.WhiteListNames?.Contains("常用资料") ?? false);
-        return (template ? "发布模板" : "发现的配置")
+        var template = string.IsNullOrWhiteSpace(setting.ArchiveRootPath) && IsTemplateWhitelist(setting.WhiteListNames);
+        return (template ? L.Get("Z3ed4b3b5be") : L.Get("Z9791527a92"))
                + " | " + path
-               + " | 归档 " + (string.IsNullOrWhiteSpace(setting.ArchiveRootPath) ? "未设置" : setting.ArchiveRootPath)
-               + " | 自动整理 " + (setting.EnableAutoClean ? "开启" : "关闭")
-               + " | 间隔 " + setting.AutoCleanIntervalMinutes + " 分钟"
-               + " | 开机启动 " + (setting.EnableAutoStart ? "开启" : "关闭")
-               + " | 最近修改保护 " + setting.IgnoreRecentModifiedMinutes + " 分钟"
-               + " | 白名单 " + (setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? "空" : string.Join("、", setting.WhiteListNames));
+               + L.Get("Z5ec6c309b0") + (string.IsNullOrWhiteSpace(setting.ArchiveRootPath) ? L.Get("Z55a04b58cd") : setting.ArchiveRootPath)
+               + L.Get("Z798802a6b4") + (setting.EnableAutoClean ? L.Get("Z256783b7d4") : L.Get("Z6c14bd7f6f"))
+               + L.Get("Z753cf75d0d") + setting.AutoCleanIntervalMinutes + L.Get("Z5b0acd185d")
+               + L.Get("Zcff4bd77d3") + (setting.EnableAutoStart ? L.Get("Z256783b7d4") : L.Get("Z6c14bd7f6f"))
+               + L.Get("Z5156684c2b") + setting.IgnoreRecentModifiedMinutes + L.Get("Z5b0acd185d")
+               + L.Get("Z60dfc1476e") + (setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? L.Get("Z82ca4a6ba6") : string.Join(L.Get("Z611e057fbc"), setting.WhiteListNames));
     }
 
     public static string Compare(ConfigCandidate left, ConfigCandidate right)
@@ -195,23 +206,23 @@ public static class ConfigMigrationService
         var b = right.Setting;
         var lines = new List<string>();
         if (!string.Equals(a.ArchiveRootPath ?? string.Empty, b.ArchiveRootPath ?? string.Empty, StringComparison.OrdinalIgnoreCase))
-            lines.Add("归档目录：" + Display(a.ArchiveRootPath) + " / " + Display(b.ArchiveRootPath));
+            lines.Add(L.Get("Z3ab496bafa") + Display(a.ArchiveRootPath) + " / " + Display(b.ArchiveRootPath));
         if (a.EnableAutoClean != b.EnableAutoClean)
-            lines.Add("自动整理：" + State(a.EnableAutoClean) + " / " + State(b.EnableAutoClean));
+            lines.Add(L.Get("Z6ab839e08d") + State(a.EnableAutoClean) + " / " + State(b.EnableAutoClean));
         if (a.AutoCleanIntervalMinutes != b.AutoCleanIntervalMinutes)
-            lines.Add("间隔：" + a.AutoCleanIntervalMinutes + " / " + b.AutoCleanIntervalMinutes);
+            lines.Add(L.Get("Z2e0cc45adb") + a.AutoCleanIntervalMinutes + " / " + b.AutoCleanIntervalMinutes);
         if (a.IgnoreRecentModifiedMinutes != b.IgnoreRecentModifiedMinutes)
-            lines.Add("最近修改保护：" + a.IgnoreRecentModifiedMinutes + " / " + b.IgnoreRecentModifiedMinutes);
-        var leftNames = string.Join("、", a.WhiteListNames ?? new List<string>());
-        var rightNames = string.Join("、", b.WhiteListNames ?? new List<string>());
+            lines.Add(L.Get("Z254e2325c3") + a.IgnoreRecentModifiedMinutes + " / " + b.IgnoreRecentModifiedMinutes);
+        var leftNames = string.Join(L.Get("Z611e057fbc"), a.WhiteListNames ?? new List<string>());
+        var rightNames = string.Join(L.Get("Z611e057fbc"), b.WhiteListNames ?? new List<string>());
         if (!string.Equals(leftNames, rightNames, StringComparison.Ordinal))
-            lines.Add("白名单：" + (leftNames.Length == 0 ? "空" : leftNames) + " / " + (rightNames.Length == 0 ? "空" : rightNames));
-        return lines.Count == 0 ? "这两份配置的整理选项相同" : string.Join(Environment.NewLine, lines);
+            lines.Add(L.Get("Z733412fb96") + (leftNames.Length == 0 ? L.Get("Z82ca4a6ba6") : leftNames) + " / " + (rightNames.Length == 0 ? L.Get("Z82ca4a6ba6") : rightNames));
+        return lines.Count == 0 ? L.Get("Zabbc6b3aab") : string.Join(Environment.NewLine, lines);
     }
 
-    private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "未设置" : value;
+    private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? L.Get("Z55a04b58cd") : value;
 
-    private static string State(bool value) => value ? "开启" : "关闭";
+    private static string State(bool value) => value ? L.Get("Z256783b7d4") : L.Get("Z6c14bd7f6f");
 
     private static string Sha256(string path)
     {

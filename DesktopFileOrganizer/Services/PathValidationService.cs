@@ -4,18 +4,18 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Services;
 
 /// <summary>
-/// 归档路径安全检查。包含关系按规范化后的目录边界判断，并解析重解析点。
+/// 
 /// </summary>
 public sealed class PathValidationService
 {
     public PathValidationResult ValidateArchiveRoot(string? archiveRoot, string? sourceRoot, string? applicationDirectory = null)
     {
         if (string.IsNullOrWhiteSpace(archiveRoot))
-            return PathValidationResult.Fail("请先选择目标归档目录");
+            return PathValidationResult.Fail(L.Get("Z02008bfec6"));
         if (string.IsNullOrWhiteSpace(sourceRoot))
-            return PathValidationResult.Fail("整理来源无效");
+            return PathValidationResult.Fail(L.Get("Zc9e3e4050e"));
         if (!IsFullyQualified(archiveRoot) || !IsFullyQualified(sourceRoot))
-            return PathValidationResult.Fail("来源和目标都必须是绝对路径");
+            return PathValidationResult.Fail(L.Get("Z40d3928510"));
 
         string source;
         string archive;
@@ -26,25 +26,25 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
         {
-            return PathValidationResult.Fail("路径无法解析：" + ex.Message);
+            return PathValidationResult.Fail(L.Get("Z9a311d7109") + ex.Message);
         }
 
         if (!Path.IsPathRooted(source) || !Path.IsPathRooted(archive))
-            return PathValidationResult.Fail("来源和目标都必须是绝对路径");
+            return PathValidationResult.Fail(L.Get("Z40d3928510"));
 
         var finalSource = NativeFileSystem.TryGetFinalPath(source);
         var finalArchive = NativeFileSystem.TryGetFinalPath(archive);
         if (string.IsNullOrWhiteSpace(finalSource) || string.IsNullOrWhiteSpace(finalArchive))
-            return PathValidationResult.Fail("路径无法安全解析，已拒绝使用");
+            return PathValidationResult.Fail(L.Get("Z0d1eea0a72"));
 
         if (Same(source, archive) || Same(finalSource, finalArchive))
-            return PathValidationResult.Fail("目标目录不能与来源目录相同");
+            return PathValidationResult.Fail(L.Get("Z085e951b65"));
 
         if (IsSameOrSubPath(source, archive) || IsSameOrSubPath(finalSource, finalArchive))
-            return PathValidationResult.Fail("目标目录不能位于桌面或来源目录内部");
+            return PathValidationResult.Fail(L.Get("Z210fbae00a"));
 
         if (IsSameOrSubPath(archive, source) || IsSameOrSubPath(finalArchive, finalSource))
-            return PathValidationResult.Fail("来源目录不能位于目标目录内部");
+            return PathValidationResult.Fail(L.Get("Z657319af8a"));
 
         var app = string.IsNullOrWhiteSpace(applicationDirectory) ? AppContext.BaseDirectory : applicationDirectory;
         string normalizedApp;
@@ -54,12 +54,12 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
         {
-            return PathValidationResult.Fail("无法解析程序运行目录：" + ex.Message);
+            return PathValidationResult.Fail(L.Get("Z0445089aa7") + ex.Message);
         }
 
         var finalApp = NativeFileSystem.TryGetFinalPath(normalizedApp) ?? normalizedApp;
         if (Overlaps(archive, normalizedApp) || Overlaps(finalArchive, finalApp) || Overlaps(archive, finalApp) || Overlaps(finalArchive, normalizedApp))
-            return PathValidationResult.Fail("目标目录不能与本程序运行目录重叠");
+            return PathValidationResult.Fail(L.Get("Z40143d815d"));
 
         return new PathValidationResult
         {
@@ -74,7 +74,7 @@ public sealed class PathValidationService
     public string? ValidateMoveDestination(string source, string destination, string archiveRoot, bool isDirectory)
     {
         if (!IsFullyQualified(source) || !IsFullyQualified(destination) || !IsFullyQualified(archiveRoot))
-            return "源路径和目标路径都必须是绝对路径";
+            return L.Get("Zd81726a5af");
 
         string normalizedSource;
         string normalizedDestination;
@@ -87,29 +87,29 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
         {
-            return "目标路径无法解析：" + ex.Message;
+            return L.Get("Za0c691c1d5") + ex.Message;
         }
 
         var finalSource = NativeFileSystem.TryGetFinalPath(normalizedSource);
         var finalDestination = NativeFileSystem.TryGetFinalPath(normalizedDestination);
         var finalArchive = NativeFileSystem.TryGetFinalPath(normalizedArchive);
         if (finalSource == null || finalDestination == null || finalArchive == null)
-            return "目标路径无法安全解析";
+            return L.Get("Z9d70ad9825");
 
         if (Same(normalizedSource, normalizedDestination) || Same(finalSource, finalDestination))
-            return "源路径与目标路径相同";
+            return L.Get("Z80f1e456e0");
 
         if (!IsSameOrSubPath(finalArchive, finalDestination) || !IsSameOrSubPath(normalizedArchive, normalizedDestination))
-            return "目标路径不在归档目录内";
+            return L.Get("Z5afffa29da");
 
         if (isDirectory)
         {
             if (IsSameOrSubPath(finalSource, finalDestination) || IsSameOrSubPath(normalizedSource, normalizedDestination))
-                return "不能把文件夹移动到自身内部";
+                return L.Get("Zdc1b6d27b6");
         }
 
         if (ExistingPathIsReparse(normalizedDestination) || ExistingPathIsReparse(finalDestination))
-            return "目标路径是符号链接或联接点，已拒绝写入";
+            return L.Get("Z674f2c2a40");
 
         return null;
     }

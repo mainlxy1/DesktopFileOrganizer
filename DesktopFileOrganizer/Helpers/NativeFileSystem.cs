@@ -36,18 +36,25 @@ public static class CleanupCodes
     public const string UnknownCleanupFailure = "UnknownCleanupFailure";
 }
 
+public enum CleanupSide
+{
+    None,
+    Source,
+    Destination
+}
+
 public readonly record struct CleanupFailure(
     string Code,
     string Text,
     string Stage,
-    string Side,
+    CleanupSide Side,
     string Relative,
     int Win32,
     int NtStatus,
     long ReturnedLength)
 {
     public string Format()
-        => Code + "｜阶段=" + Stage + "｜" + Side + "｜" + Relative + "｜win32=" + Win32 + "｜nt=0x" + NtStatus.ToString("X8") + "｜len=" + ReturnedLength + "｜" + Text;
+        => Code + " | stage=" + Stage + " | " + Side + " | " + Relative + " | win32=" + Win32 + " | nt=0x" + NtStatus.ToString("X8") + " | len=" + ReturnedLength + " | " + Text;
 }
 
 public readonly record struct StreamQueryResult(
@@ -65,21 +72,21 @@ public static class DeleteDiagnosis
 
     public static void Clear() => _current = null;
 
-    public static void Set(string text) => Set(Map(text), text, "源清理", "", "", 0);
+    public static void Set(string text) => Set(Map(text), text, "source-cleanup", CleanupSide.None, string.Empty, 0);
 
-    public static void Set(string code, string text, string stage, string side, string relative, int win32, int ntStatus = 0, long length = -1)
+    public static void Set(string code, string text, string stage, CleanupSide side, string relative, int win32, int ntStatus = 0, long length = -1)
         => _current = new CleanupFailure(
-            string.IsNullOrWhiteSpace(code) ? CleanupCodes.UnknownCleanupFailure : code,
-            string.IsNullOrWhiteSpace(text) ? "未记录具体检查" : text,
+            string.IsNullOrWhiteSpace(code) ? Map(text) : code,
+            string.IsNullOrWhiteSpace(text) ? L.Get("Cleanup.Unrecorded") : text,
             stage ?? string.Empty,
-            side ?? string.Empty,
+            side,
             relative ?? string.Empty,
             win32,
             ntStatus,
             length);
 
     public static CleanupFailure Peek()
-        => _current ?? new CleanupFailure(CleanupCodes.UnknownCleanupFailure, "未记录具体检查", "源清理", "", "", 0, 0, -1);
+        => _current ?? new CleanupFailure(CleanupCodes.UnknownCleanupFailure, L.Get("Cleanup.Unrecorded"), "source-cleanup", CleanupSide.None, string.Empty, 0, 0, -1);
 
     public static CleanupFailure Consume()
     {
@@ -92,24 +99,21 @@ public static class DeleteDiagnosis
     {
         if (string.IsNullOrWhiteSpace(text))
             return CleanupCodes.UnknownCleanupFailure;
-        if (text.Contains("占用", StringComparison.Ordinal) || text.Contains("win32=32", StringComparison.Ordinal) || text.Contains("win32=33", StringComparison.Ordinal))
+        if (HasWin32(text, 32) || HasWin32(text, 33))
             return CleanupCodes.SourceDirectoryBusy;
-        if (text.Contains("win32=5", StringComparison.Ordinal) || text.Contains("无法取得安全句柄", StringComparison.Ordinal))
+        if (HasWin32(text, 5))
             return CleanupCodes.SourceAccessDenied;
-        if (text.Contains("删除挂起", StringComparison.Ordinal) || text.Contains("win32=303", StringComparison.Ordinal))
+        if (HasWin32(text, 303))
             return CleanupCodes.DeletePending;
-        if (text.Contains("目标", StringComparison.Ordinal))
-            return CleanupCodes.DestinationMetadataChanged;
-        if (text.Contains("备用数据流", StringComparison.Ordinal) || text.Contains("数据流", StringComparison.Ordinal))
-            return CleanupCodes.DirectoryStreamUnknown;
-        if (text.Contains("新增", StringComparison.Ordinal) || text.Contains("内容变化", StringComparison.Ordinal))
+        if (HasWin32(text, 145))
             return CleanupCodes.NewContentDetected;
-        if (text.Contains("身份", StringComparison.Ordinal) || text.Contains("重解析", StringComparison.Ordinal) || text.Contains("已不存在", StringComparison.Ordinal))
+        if (HasWin32(text, 2) || HasWin32(text, 3))
             return CleanupCodes.SourceIdentityChanged;
-        if (text.Contains("空目录", StringComparison.Ordinal))
-            return CleanupCodes.EmptyDirectoryRemaining;
         return CleanupCodes.UnknownCleanupFailure;
     }
+
+    private static bool HasWin32(string text, int code)
+        => text.Contains("win32=" + code, StringComparison.Ordinal);
 }
 
 public static class NativeFileSystem
@@ -403,7 +407,7 @@ public static class NativeFileSystem
             var result = GetNamedSecurityInfo(source, SeFileObject, DaclSecurityInformation, out _, out _, out var dacl, out _, out descriptor);
             if (result != 0 || dacl == IntPtr.Zero)
             {
-                error = "无法读取源访问控制列表";
+                error = L.Get("Z754d303c47");
                 return false;
             }
 
@@ -411,14 +415,14 @@ public static class NativeFileSystem
             result = SetNamedSecurityInfo(destination, SeFileObject, DaclSecurityInformation | ProtectedDaclSecurityInformation, IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
             if (result != 0 || string.IsNullOrEmpty(before))
             {
-                error = "无法写入目标访问控制列表，错误 " + result;
+                error = L.Get("Z2951399b0d") + result;
                 return false;
             }
 
             var after = GetDaclDigest(destination);
             if (!string.Equals(before, after, StringComparison.Ordinal))
             {
-                error = "目标访问控制列表与源不一致";
+                error = L.Get("Z6e685d21f7");
                 return false;
             }
 
@@ -526,10 +530,10 @@ public static class NativeFileSystem
     }
 
     /// <summary>
-    /// 持有句柄后核对身份、长度、全文、句柄上的 DACL 和标准下载标记，再给源打删除标记。
-    /// 锁定前的检查不能单独放行。句柄、权限或流信息拿不到时不删除。
-    /// 带 Zone.Identifier 时，读共享加删除共享挡不住重命名，因此不删除源。
-    /// 不检查所有者、SACL，也不把它们当作已保护。字节范围锁不能阻止所有内存映射写入。
+    ///  DACL 
+    /// 
+    ///  Zone.Identifier 
+    /// SACL
     /// </summary>
     public static LockedDeleteResult TryVerifyAndDelete(
         string source,
@@ -544,52 +548,52 @@ public static class NativeFileSystem
     {
         DeleteDiagnosis.Clear();
         if (string.IsNullOrWhiteSpace(expectedHash) || expectedLength < 0)
-            return Note(LockedDeleteResult.Unavailable, "无法取得安全句柄");
+            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"));
         if (RequiresZoneHandle(expectedZone))
-            return Note(LockedDeleteResult.ContentChanged, "备用数据流变化");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z29ff620ee7"));
 
         using var sourceHandle = OpenShare(source, GenericRead | DeleteAccess, 0, directory: false);
         if (sourceHandle.IsInvalid)
-            return OpenFailure("源");
+            return OpenFailure(CleanupSide.Source);
         using var sourceLock = RangeLock.TryAcquire(sourceHandle);
         if (sourceLock == null)
-            return Note(LockedDeleteResult.Unavailable, "文件占用");
+            return Note(LockedDeleteResult.Unavailable, L.Get("Z9f310f18f5"));
         if (!TryDescribe(sourceHandle, out var sourceActual, out var sourceLength, out var sourceReparse))
-            return Note(LockedDeleteResult.Unavailable, "无法取得安全句柄");
+            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"));
         if (sourceReparse)
-            return Note(LockedDeleteResult.ContentChanged, "源是重解析点");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z255989516e"));
         if (sourceActual != sourceIdentity)
-            return Note(LockedDeleteResult.ContentChanged, "文件身份不一致");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z967d1301c1"));
         if (sourceLength != expectedLength)
-            return Note(LockedDeleteResult.ContentChanged, "文件内容变化");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z78d7407b24"));
 
         using var destinationHandle = OpenShare(destination, GenericRead, 0, directory: false);
         if (destinationHandle.IsInvalid)
-            return OpenFailure("目标");
+            return OpenFailure(CleanupSide.Destination);
         using var destinationLock = RangeLock.TryAcquire(destinationHandle);
         if (destinationLock == null)
-            return Note(LockedDeleteResult.Unavailable, "文件占用");
+            return Note(LockedDeleteResult.Unavailable, L.Get("Z9f310f18f5"));
         if (!TryDescribe(destinationHandle, out var destinationActual, out var destinationLength, out var destinationReparse))
-            return Note(LockedDeleteResult.Unavailable, "无法取得安全句柄");
+            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"));
         if (destinationReparse || destinationActual != destinationIdentity)
-            return Note(LockedDeleteResult.ContentChanged, "目标身份不一致");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z66b645a41a"));
         if (destinationLength != expectedLength)
-            return Note(LockedDeleteResult.ContentChanged, "文件内容变化");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z78d7407b24"));
 
         if (!HashMatches(sourceHandle, expectedHash, cancellationToken) || !HashMatches(destinationHandle, expectedHash, cancellationToken))
-            return Note(LockedDeleteResult.ContentChanged, "文件内容变化");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z78d7407b24"));
 
-        if (!LockedMetadataMatches(sourceHandle, expectedZone, expectedAcl, null, "源"))
+        if (!LockedMetadataMatches(sourceHandle, expectedZone, expectedAcl, null, CleanupSide.Source))
             return LockedDeleteResult.ContentChanged;
-        if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, "目标"))
+        if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, CleanupSide.Destination))
             return LockedDeleteResult.ContentChanged;
         if (!AncestorsStable(source) || !AncestorsStable(destination))
-            return Note(LockedDeleteResult.ContentChanged, "源或目标路径发生变化");
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Ze22322d4fb"));
 
         var marked = MarkDelete(sourceHandle);
         return marked.Marked
             ? LockedDeleteResult.Deleted
-            : Note(LockedDeleteResult.Unavailable, "其他原生Windows错误 " + marked.Describe(), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
+            : Note(LockedDeleteResult.Unavailable, L.Get("Zf5d8f7a100") + marked.Describe(), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
     }
 
     public static LockedDeleteResult TryDeleteFileIfTreeHash(string path, string expectedTreeHash, CancellationToken cancellationToken)
@@ -602,7 +606,7 @@ public static class NativeFileSystem
 
         using var handle = OpenNoWriteShare(path, GenericRead | DeleteAccess, directory: false);
         if (handle.IsInvalid)
-            return OpenFailure("源");
+            return OpenFailure(CleanupSide.Source);
         using var held = RangeLock.TryAcquire(handle);
         if (held == null)
             return LockedDeleteResult.Unavailable;
@@ -618,7 +622,7 @@ public static class NativeFileSystem
         if (!string.Equals(tree, expectedTreeHash, StringComparison.OrdinalIgnoreCase))
             return LockedDeleteResult.ContentChanged;
         var marked = MarkDelete(handle);
-        return marked.Marked ? LockedDeleteResult.Deleted : Note(LockedDeleteResult.Unavailable, "其他原生Windows错误 " + marked.Describe(), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
+        return marked.Marked ? LockedDeleteResult.Deleted : Note(LockedDeleteResult.Unavailable, L.Get("Zf5d8f7a100") + marked.Describe(), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
     }
 
     public static StreamQueryResult QueryStreams(string path)
@@ -633,12 +637,12 @@ public static class NativeFileSystem
             directory = false;
         }
 
-        var kind = directory ? "目录" : "文件";
+        var kind = directory ? L.Get("Z41e5243e2d") : L.Get("Z49deaf7da2");
         using var handle = OpenShare(path, GenericRead, FileShareAll, directory);
         if (handle.IsInvalid)
         {
             var error = Marshal.GetLastWin32Error();
-            return new StreamQueryResult(0, 0, kind, "无法打开 win32=" + error, false, Array.Empty<string>());
+            return new StreamQueryResult(0, 0, kind, L.Get("Z8875cf9eb0") + error, false, Array.Empty<string>());
         }
 
         var read = ReadStreams(handle);
@@ -667,13 +671,13 @@ public static class NativeFileSystem
         string expectedZone,
         string expectedAcl,
         string relative)
-        => CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, relative, "删除前预检");
+        => CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, relative, L.Get("Zaf7ce0ca55"));
 
     public static LockedDeleteResult TryDeleteEmptyDirectory(string path, FileIdentity expected)
     {
         _ = path;
         _ = expected;
-        return Note(LockedDeleteResult.Unavailable, "残留目录只读核对，不自动删除", CleanupCodes.UnknownCleanupFailure, 0, "补充清理", "源");
+        return Note(LockedDeleteResult.Unavailable, L.Get("Z5c5ff4c34b"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Z105b19b8eb"), CleanupSide.Source);
     }
 
     public static LockedDeleteResult TryDeleteDirectoryIfUnchanged(
@@ -684,7 +688,7 @@ public static class NativeFileSystem
         string expectedZone,
         string expectedAcl)
     {
-        var ready = CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, string.Empty, "最终删除");
+        var ready = CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, string.Empty, L.Get("Z8f41ff6b6f"));
         if (ready != LockedDeleteResult.Ready)
             return ready;
 
@@ -693,23 +697,23 @@ public static class NativeFileSystem
         try
         {
             if (handle.IsInvalid)
-                return OpenFailure("源", "最终删除");
+                return OpenFailure(CleanupSide.Source, L.Get("Z8f41ff6b6f"));
             if (destinationHandle.IsInvalid)
-                return OpenFailure("目标", "最终删除");
+                return OpenFailure(CleanupSide.Destination, L.Get("Z8f41ff6b6f"));
             if (!TryDescribe(handle, out var actual, out _, out var reparse))
-                return Note(LockedDeleteResult.Unavailable, "无法取得安全句柄", CleanupCodes.UnknownCleanupFailure, 0, "最终删除", "源");
+                return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
             if (reparse || actual != expected)
-                return Note(LockedDeleteResult.ContentChanged, "文件身份不一致", CleanupCodes.SourceIdentityChanged, 0, "最终删除", "源");
+                return Note(LockedDeleteResult.ContentChanged, L.Get("Z967d1301c1"), CleanupCodes.SourceIdentityChanged, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
             if (!TryDescribe(destinationHandle, out var destinationActual, out _, out var destinationReparse))
-                return Note(LockedDeleteResult.Unavailable, "无法取得安全句柄", CleanupCodes.UnknownCleanupFailure, 0, "最终删除", "目标");
+                return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Destination);
             if (destinationReparse || destinationActual != destinationIdentity)
-                return Note(LockedDeleteResult.ContentChanged, "目标身份不一致", CleanupCodes.DestinationMetadataChanged, 0, "最终删除", "目标");
-            if (!LockedMetadataMatches(handle, expectedZone, expectedAcl, null, "源", path, true, "最终删除"))
+                return Note(LockedDeleteResult.ContentChanged, L.Get("Z66b645a41a"), CleanupCodes.DestinationMetadataChanged, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Destination);
+            if (!LockedMetadataMatches(handle, expectedZone, expectedAcl, null, CleanupSide.Source, path, true, L.Get("Z8f41ff6b6f")))
                 return LockedDeleteResult.ContentChanged;
-            if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, "目标", destination, true, "最终删除"))
+            if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, CleanupSide.Destination, destination, true, L.Get("Z8f41ff6b6f")))
                 return LockedDeleteResult.ContentChanged;
             if (!AncestorsStable(path) || !AncestorsStable(destination))
-                return Note(LockedDeleteResult.ContentChanged, "源或目标路径发生变化", CleanupCodes.SourceIdentityChanged, 0, "最终删除", "源");
+                return Note(LockedDeleteResult.ContentChanged, L.Get("Ze22322d4fb"), CleanupCodes.SourceIdentityChanged, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
 
             var marked = MarkDelete(handle);
             handle.Dispose();
@@ -717,20 +721,20 @@ public static class NativeFileSystem
             if (!marked.Marked)
             {
                 var win32 = marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32;
-                return Note(LockedDeleteResult.Unavailable, "目录删除失败 " + marked.Describe(), CodeForWin32(win32), win32, "最终删除", "源");
+                return Note(LockedDeleteResult.Unavailable, L.Get("Z2e763da90d") + marked.Describe(), CodeForWin32(win32), win32, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
             }
 
             if (TryConfirmAbsent(path, out var gone))
                 return LockedDeleteResult.Deleted;
             if (gone is 32 or 33)
-                return Note(LockedDeleteResult.Unavailable, "删除标记已设置但目录仍被占用 win32=" + gone, CleanupCodes.SourceDirectoryBusy, gone, "删除确认", "源");
+                return Note(LockedDeleteResult.Unavailable, L.Get("Zc6bfaa92be") + gone, CleanupCodes.SourceDirectoryBusy, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
             if (gone == 303)
-                return Note(LockedDeleteResult.Unavailable, "删除挂起 win32=303", CleanupCodes.DeletePending, gone, "删除确认", "源");
+                return Note(LockedDeleteResult.Unavailable, L.Get("Z8c19b0a0bb"), CleanupCodes.DeletePending, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
             if (gone == 5)
-                return Note(LockedDeleteResult.Unavailable, "无法确认目录已消失 win32=5", CleanupCodes.SourceAccessDenied, gone, "删除确认", "源");
+                return Note(LockedDeleteResult.Unavailable, L.Get("Zf96ad4ca28"), CleanupCodes.SourceAccessDenied, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
             if (gone == 0)
-                return Note(LockedDeleteResult.Unavailable, "删除标记已设置但目录仍然存在", CleanupCodes.EmptyDirectoryRemaining, 0, "删除确认", "源");
-            return Note(LockedDeleteResult.Unavailable, "无法确认目录已消失 win32=" + gone + " " + marked.Describe(), CleanupCodes.UnknownCleanupFailure, gone, "删除确认", "源");
+                return Note(LockedDeleteResult.Unavailable, L.Get("Z13e6c26ff5"), CleanupCodes.EmptyDirectoryRemaining, 0, L.Get("Z726b6ec55f"), CleanupSide.Source);
+            return Note(LockedDeleteResult.Unavailable, L.Get("Ze8a60024c3") + gone + " " + marked.Describe(), CleanupCodes.UnknownCleanupFailure, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
         }
         finally
         {
@@ -750,7 +754,7 @@ public static class NativeFileSystem
         string stage)
     {
         if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(destination))
-            return Note(LockedDeleteResult.ContentChanged, "路径不合法", CleanupCodes.SourceIdentityChanged, 0, stage, "源", relative);
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z7e9675dc93"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         try
         {
             _ = Path.GetFullPath(path);
@@ -758,29 +762,29 @@ public static class NativeFileSystem
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return Note(LockedDeleteResult.ContentChanged, "路径不合法", CleanupCodes.SourceIdentityChanged, 0, stage, "源", relative);
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Z7e9675dc93"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         }
 
         using var handle = OpenShare(path, GenericRead | DeleteAccess, 0, directory: true);
         if (handle.IsInvalid)
-            return OpenFailure("源", stage, relative);
+            return OpenFailure(CleanupSide.Source, stage, relative);
         using var destinationHandle = OpenShare(destination, GenericRead, 0, directory: true);
         if (destinationHandle.IsInvalid)
-            return OpenFailure("目标", stage, relative);
+            return OpenFailure(CleanupSide.Destination, stage, relative);
         if (!TryDescribe(handle, out var actual, out _, out var reparse))
-            return Note(LockedDeleteResult.Unavailable, "无法取得安全句柄", CleanupCodes.UnknownCleanupFailure, 0, stage, "源", relative);
+            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, stage, CleanupSide.Source, relative);
         if (reparse || actual != expected)
-            return Note(LockedDeleteResult.ContentChanged, reparse ? "源是重解析点" : "文件身份不一致", CleanupCodes.SourceIdentityChanged, 0, stage, "源", relative);
+            return Note(LockedDeleteResult.ContentChanged, reparse ? L.Get("Z255989516e") : L.Get("Z967d1301c1"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         if (!TryDescribe(destinationHandle, out var destinationActual, out _, out var destinationReparse))
-            return Note(LockedDeleteResult.Unavailable, "无法取得安全句柄", CleanupCodes.UnknownCleanupFailure, 0, stage, "目标", relative);
+            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, stage, CleanupSide.Destination, relative);
         if (destinationReparse || destinationActual != destinationIdentity)
-            return Note(LockedDeleteResult.ContentChanged, destinationReparse ? "目标是重解析点" : "目标身份不一致", CleanupCodes.DestinationMetadataChanged, 0, stage, "目标", relative);
-        if (!LockedMetadataMatches(handle, expectedZone, expectedAcl, null, "源", path, true, stage, relative))
+            return Note(LockedDeleteResult.ContentChanged, destinationReparse ? L.Get("Zc494960c92") : L.Get("Z66b645a41a"), CleanupCodes.DestinationMetadataChanged, 0, stage, CleanupSide.Destination, relative);
+        if (!LockedMetadataMatches(handle, expectedZone, expectedAcl, null, CleanupSide.Source, path, true, stage, relative))
             return LockedDeleteResult.ContentChanged;
-        if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, "目标", destination, true, stage, relative))
+        if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, CleanupSide.Destination, destination, true, stage, relative))
             return LockedDeleteResult.ContentChanged;
         if (!AncestorsStable(path) || !AncestorsStable(destination))
-            return Note(LockedDeleteResult.ContentChanged, "源或目标路径发生变化", CleanupCodes.SourceIdentityChanged, 0, stage, "源", relative);
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Ze22322d4fb"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         return LockedDeleteResult.Ready;
     }
 
@@ -819,30 +823,30 @@ public static class NativeFileSystem
         string expectedZone,
         string expectedAcl,
         SafeFileHandle? zoneHandle,
-        string side,
+        CleanupSide side,
         string? zonePath = null,
         bool directory = false,
-        string stage = "源清理",
+        string stage = "source-cleanup",
         string relative = "")
     {
         if (string.IsNullOrWhiteSpace(expectedZone) || expectedZone == "?" || string.IsNullOrWhiteSpace(expectedAcl) || expectedAcl == "?")
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, "无法核对ACL或备用数据流", stage, side, relative, 0);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Ze0d82d496f"), stage, side, relative, 0);
             return false;
         }
 
         var acl = GetDaclDigest(handle);
         if (string.IsNullOrEmpty(acl) || !string.Equals(acl, expectedAcl, StringComparison.Ordinal))
         {
-            var code = side == "目标" ? CleanupCodes.DestinationMetadataChanged : CleanupCodes.SourceAccessDenied;
-            DeleteDiagnosis.Set(code, side + "ACL不一致", stage, side, relative, 0);
+            var code = side == CleanupSide.Destination ? CleanupCodes.DestinationMetadataChanged : CleanupCodes.SourceAccessDenied;
+            DeleteDiagnosis.Set(code, L.Format("Cleanup.AclMismatch", L.Get(side == CleanupSide.Destination ? "Side.Destination" : "Side.Source")), stage, side, relative, 0);
             return false;
         }
 
         var read = ReadStreams(handle);
         if (read.Names == null)
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, (directory ? "目录" : "文件") + "备用数据流无法读取：" + read.Reason, stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, (directory ? L.Get("Z41e5243e2d") : L.Get("Z49deaf7da2")) + L.Get("Zdfa1860286") + read.Reason, stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
@@ -857,20 +861,20 @@ public static class NativeFileSystem
                 continue;
             }
 
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, "存在未知备用数据流 " + name, stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Zd61886d9fa") + name, stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
         if (expectedZone == "-")
         {
             if (hasZone)
-                DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, "备用数据流变化", stage, side, relative, 0, read.Status, read.Length);
+                DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Z29ff620ee7"), stage, side, relative, 0, read.Status, read.Length);
             return !hasZone;
         }
 
         if (!hasZone)
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, "备用数据流变化", stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Z29ff620ee7"), stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
@@ -881,7 +885,7 @@ public static class NativeFileSystem
             token = ZoneToken(zonePath);
         if (token == null || token == "?" || !string.Equals(token, expectedZone, StringComparison.Ordinal))
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, "备用数据流变化", stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Z29ff620ee7"), stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
@@ -948,17 +952,17 @@ public static class NativeFileSystem
                     if (next <= capacity)
                         next = capacity * 2;
                     if (next > 1024 * 1024)
-                        return new StreamRead(null, status, length, "缓冲区不足");
+                        return new StreamRead(null, status, length, L.Get("Z57817e2232"));
                     capacity = next;
                     continue;
                 }
 
                 if (status != 0)
-                    return new StreamRead(null, status, length, "NtQueryInformationFile失败");
+                    return new StreamRead(null, status, length, L.Get("Z831d96602b"));
                 if (length <= 0)
-                    return new StreamRead(new List<string>(), status, 0, "没有命名备用数据流");
+                    return new StreamRead(new List<string>(), status, 0, L.Get("Zbe866cdc7f"));
                 if (length > capacity)
-                    return new StreamRead(null, status, length, "返回长度超出缓冲区");
+                    return new StreamRead(null, status, length, L.Get("Z74814b8e9b"));
 
                 var names = new List<string>();
                 var offset = 0;
@@ -968,7 +972,7 @@ public static class NativeFileSystem
                     var next = Marshal.ReadInt32(buffer, offset);
                     var nameLength = Marshal.ReadInt32(buffer, offset + 4);
                     if (nameLength < 0 || nameLength > 2048 || offset + 24 + nameLength > limit)
-                        return new StreamRead(null, status, length, "返回数据无法解析");
+                        return new StreamRead(null, status, length, L.Get("Zc623f1d9f9"));
                     if (nameLength > 0)
                     {
                         var name = Marshal.PtrToStringUni(IntPtr.Add(buffer, offset + 24), nameLength / 2);
@@ -977,13 +981,13 @@ public static class NativeFileSystem
                     }
 
                     if (next == 0)
-                        return new StreamRead(names, status, length, names.Count == 0 ? "没有命名备用数据流" : "已读取命名流");
+                        return new StreamRead(names, status, length, names.Count == 0 ? L.Get("Zbe866cdc7f") : L.Get("Z54e51835bc"));
                     if (next < 24)
-                        return new StreamRead(null, status, length, "返回数据无法解析");
+                        return new StreamRead(null, status, length, L.Get("Zc623f1d9f9"));
                     offset += next;
                 }
 
-                return new StreamRead(null, status, length, "返回数据无法解析");
+                return new StreamRead(null, status, length, L.Get("Zc623f1d9f9"));
             }
             finally
             {
@@ -991,7 +995,7 @@ public static class NativeFileSystem
             }
         }
 
-        return new StreamRead(null, unchecked((int)0xC0000004), 0, "缓冲区不足");
+        return new StreamRead(null, unchecked((int)0xC0000004), 0, L.Get("Z57817e2232"));
     }
 
     private static SafeFileHandle OpenNoWriteShare(string path, uint access, bool directory)
@@ -1003,7 +1007,7 @@ public static class NativeFileSystem
         return CreateFile(path, access, share, IntPtr.Zero, OpenExisting, flags, IntPtr.Zero);
     }
 
-    private static LockedDeleteResult Note(LockedDeleteResult result, string text, string? code = null, int win32 = 0, string stage = "源清理", string side = "", string relative = "", int ntStatus = 0, long length = -1)
+    private static LockedDeleteResult Note(LockedDeleteResult result, string text, string? code = null, int win32 = 0, string stage = "source-cleanup", CleanupSide side = CleanupSide.None, string relative = "", int ntStatus = 0, long length = -1)
     {
         DeleteDiagnosis.Set(string.IsNullOrWhiteSpace(code) ? DeleteDiagnosis.Map(text) : code, text, stage, side, relative, win32, ntStatus, length);
         return result;
@@ -1019,16 +1023,17 @@ public static class NativeFileSystem
         _ => CleanupCodes.UnknownCleanupFailure
     };
 
-    private static LockedDeleteResult OpenFailure(string side, string stage = "源清理", string relative = "")
+    private static LockedDeleteResult OpenFailure(CleanupSide side, string stage = "source-cleanup", string relative = "")
     {
         var error = Marshal.GetLastWin32Error();
+        var name = side == CleanupSide.Destination ? L.Get("Side.Destination") : L.Get("Side.Source");
         if (error is 2 or 3)
-            return Note(LockedDeleteResult.ContentChanged, side + "已不存在 win32=" + error, CleanupCodes.SourceIdentityChanged, error, stage, side, relative);
+            return Note(LockedDeleteResult.ContentChanged, L.Format("Cleanup.Missing", name, error), CleanupCodes.SourceIdentityChanged, error, stage, side, relative);
         if (error is 32 or 33)
-            return Note(LockedDeleteResult.Unavailable, (side == "源" ? "目录被占用" : "目标被占用") + " win32=" + error, CleanupCodes.SourceDirectoryBusy, error, stage, side, relative);
+            return Note(LockedDeleteResult.Unavailable, L.Format(side == CleanupSide.Destination ? "Cleanup.DestinationBusy" : "Cleanup.SourceBusy", error), CleanupCodes.SourceDirectoryBusy, error, stage, side, relative);
         if (error == 5)
-            return Note(LockedDeleteResult.Unavailable, side + "拒绝访问 win32=5", CleanupCodes.SourceAccessDenied, error, stage, side, relative);
-        return Note(LockedDeleteResult.Unavailable, "其他原生Windows错误 win32=" + error, CleanupCodes.UnknownCleanupFailure, error, stage, side, relative);
+            return Note(LockedDeleteResult.Unavailable, L.Format("Cleanup.AccessDenied", name), CleanupCodes.SourceAccessDenied, error, stage, side, relative);
+        return Note(LockedDeleteResult.Unavailable, L.Format("Cleanup.OtherWin32", error), CleanupCodes.UnknownCleanupFailure, error, stage, side, relative);
     }
 
     private static bool HashMatches(SafeFileHandle handle, string expectedHash, CancellationToken cancellationToken)
@@ -1108,8 +1113,8 @@ public static class NativeFileSystem
         public int ClassicWin32 { get; init; }
 
         public string Describe()
-            => "FileDispositionInfoEx " + (ExtendedCalled ? (ExtendedOk ? "成功 win32=0" : "失败 win32=" + ExtendedWin32) : "未调用")
-               + "；FileDispositionInfo " + (ClassicCalled ? (ClassicOk ? "成功 win32=0" : "失败 win32=" + ClassicWin32) : "未调用");
+            => "FileDispositionInfoEx " + (ExtendedCalled ? (ExtendedOk ? L.Get("Z5941f6e7eb") : L.Get("Z23b108c0c6") + ExtendedWin32) : L.Get("Zf7dffa1724"))
+               + L.Get("Z1191203f87") + (ClassicCalled ? (ClassicOk ? L.Get("Z5941f6e7eb") : L.Get("Z23b108c0c6") + ClassicWin32) : L.Get("Zf7dffa1724"));
     }
 
     private static MarkOutcome MarkDelete(SafeFileHandle handle)

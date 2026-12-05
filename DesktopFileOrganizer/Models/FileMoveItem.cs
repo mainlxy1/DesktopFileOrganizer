@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 namespace DesktopFileOrganizer.Models;
 
 /// <summary>
-/// 预览与执行项。业务判断使用枚举，界面通过 *Text 属性显示中文。
+///  *Text 
 /// </summary>
 public sealed class FileMoveItem : INotifyPropertyChanged
 {
@@ -29,6 +29,10 @@ public sealed class FileMoveItem : INotifyPropertyChanged
     public ItemKind Kind { get; set; } = ItemKind.File;
 
     public string Extension { get; set; } = string.Empty;
+
+    public string CategoryKey { get; set; } = string.Empty;
+
+    public string ArchiveSegment { get; set; } = string.Empty;
 
     public string CategoryName { get; set; } = string.Empty;
 
@@ -112,7 +116,7 @@ public sealed class FileMoveItem : INotifyPropertyChanged
 
     public string StatusText => ItemStatusText.ToText(StatusCode);
 
-    public string SizeText => SizeBytes < 0 ? "未知" : ByteSize.Format(SizeBytes);
+    public string SizeText => SizeBytes < 0 ? L.Get("Size.Unknown") : ByteSize.Format(SizeBytes);
 
     public string ModifiedText => ModifiedAtUtc.HasValue
         ? ModifiedAtUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
@@ -133,6 +137,8 @@ public sealed class FileMoveItem : INotifyPropertyChanged
             Name = Name,
             Kind = Kind,
             Extension = Extension,
+            CategoryKey = CategoryKey,
+            ArchiveSegment = ArchiveSegment,
             CategoryName = CategoryName,
             SourcePath = SourcePath,
             TargetPath = TargetPath,
@@ -194,7 +200,7 @@ public static class ByteSize
     public static string Format(long bytes)
     {
         if (bytes < 0)
-            return "未知";
+            return L.Get("Size.Unknown");
         if (bytes < 1024)
             return bytes + " B";
 
