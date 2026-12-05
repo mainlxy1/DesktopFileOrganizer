@@ -1,0 +1,34 @@
+start=2026-11-27 01:10:18 pid=17092 warmup-ws=53387264 warmup-handles=327
+00:01:00 ws=53338112 private=14385152 cpu-ms=0 handles=326
+00:02:00 ws=53317632 private=14327808 cpu-ms=0 handles=322
+00:03:00 ws=53932032 private=14331904 cpu-ms=0 handles=322
+00:04:00 ws=53932032 private=14331904 cpu-ms=0 handles=322
+00:05:00 ws=54083584 private=14401536 cpu-ms=16 handles=322
+00:06:00 ws=54247424 private=14454784 cpu-ms=16 handles=326
+00:07:00 ws=54210560 private=14389248 cpu-ms=16 handles=326
+00:08:00 ws=53645312 private=14331904 cpu-ms=16 handles=322
+00:09:00 ws=53645312 private=14331904 cpu-ms=16 handles=322
+00:10:00 ws=53686272 private=14426112 cpu-ms=16 handles=322
+00:11:00 ws=53653504 private=14364672 cpu-ms=16 handles=322
+00:12:00 ws=53637120 private=14331904 cpu-ms=16 handles=322
+00:13:00 ws=53673984 private=14331904 cpu-ms=16 handles=322
+00:14:00 ws=53493760 private=14331904 cpu-ms=16 handles=322
+00:15:00 ws=53538816 private=14389248 cpu-ms=16 handles=322
+00:16:00 ws=53538816 private=14389248 cpu-ms=16 handles=322
+00:17:00 ws=53514240 private=14331904 cpu-ms=16 handles=322
+00:18:00 ws=53514240 private=14331904 cpu-ms=16 handles=322
+00:19:00 ws=53514240 private=14331904 cpu-ms=16 handles=322
+00:20:00 ws=53514240 private=14331904 cpu-ms=16 handles=322
+00:21:00 ws=53514240 private=14331904 cpu-ms=16 handles=322
+00:22:00 ws=53514240 private=14331904 cpu-ms=16 handles=322
+00:23:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+00:24:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+00:25:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+00:26:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+00:27:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+00:28:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+00:29:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+00:30:00 ws=53501952 private=14331904 cpu-ms=16 handles=322
+stopped-after-sample
+profile-exists=False
+done

@@ -1,0 +1,4 @@
+﻿start 
+blur saved
+detail
+ERROR missing 

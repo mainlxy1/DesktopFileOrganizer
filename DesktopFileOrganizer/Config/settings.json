@@ -1,0 +1,13 @@
+{
+  "ConfigVersion": 2,
+  "ArchiveRootPath": "",
+  "EnableAutoClean": false,
+  "AutoCleanIntervalMinutes": 120,
+  "EnableAutoStart": false,
+  "IgnoreRecentModifiedMinutes": 30,
+  "EnableAutoCleanFolders": false,
+  "WhiteListNames": [
+    "常用资料",
+    "工作中"
+  ]
+}

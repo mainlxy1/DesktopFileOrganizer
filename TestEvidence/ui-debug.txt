@@ -1,0 +1,5 @@
+start
+created
+shown
+before-click
+after-click 正在扫描 | 正在扫描桌面

@@ -1,0 +1,17 @@
+DPI=96
+来源=C:\Users\Administrator\AppData\Local\Temp\dfo-tests\c9880d3eb2364d14a6111fb6cd64b164\desktop
+SIZE 1200x800 OK
+SIZE 1600x900 OK
+SIZE 1024x720 OK
+预览有效=True
+归档目录存在=False
+a.pdf | 待移动 | 选中=True | 
+b.png | 待移动 | 选中=True | 
+c.xlsx | 待移动 | 选中=True | 
+d.txt | 待移动 | 选中=True | 
+launch.lnk | 已保护 | 选中=False | 快捷方式受保护，不允许移动
+MerchandiseManagementSystem.appref-ms | 已保护 | 选中=False | 快捷方式受保护，不允许移动
+PAGE.URL | 已保护 | 选中=False | 快捷方式受保护，不允许移动
+tool.exe | 待确认 | 选中=False | 应用程序或安装包默认不自动整理，确认后可手动归档
+docs | 待移动 | 选中=True | 
+proj | 已保护 | 选中=False | 识别为开发项目或开发环境目录（app.csproj），已保护

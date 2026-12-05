@@ -1,0 +1,11 @@
+﻿start 开始整理（31）
+resize-right 1280 -> 1280
+resize-bottom 820 -> 820
+detail
+zoom True
+restored False
+progress missing
+after-min visible=False iconic=False
+tray missing
+killed
+gallery done

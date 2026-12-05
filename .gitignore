@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.zip
+TestEvidence/**/*.png
+TestEvidence/**/*.trx
+TestEvidence/clean_*.json
+TestEvidence/settings-debug-backup.json

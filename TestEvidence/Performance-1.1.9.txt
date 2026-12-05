@@ -1,0 +1,30 @@
+DesktopFileOrganizer 1.1.9 UI heartbeat
+来源：发布目录 v1.1.9，隔离数据，DFO_UI_HEARTBEAT=1，间隔 100ms。
+
+普通使用（打开预览、搜索、设置、历史、确认、详情）
+样本 117
+P95 25.0 ms
+最大 337.0 ms
+
+连续 MoveWindow 缩放
+样本 57
+P95 25.0 ms
+最大 41.0 ms
+
+64MB 跨卷整理过程（阶段 clean）
+样本 105
+P95 10.0 ms
+最大 150.0 ms
+
+整理过程结束时进程资源（单次会话，不是泄漏结论）
+GDI 66
+USER 114
+句柄 443
+工作集约 75 MB
+
+边缘命中测试（SendMessage WM_NCHITTEST）
+右边 11
+下边 15
+左边 10
+标题栏 2
+标题栏按钮 1

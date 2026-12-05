@@ -1,0 +1,18 @@
+﻿start-gdi 50 user 101 handles 365 ws 55709696
+start-button 开始整理（30）
+search saved
+combo saved
+detail saved
+alt-f4 confirm still=False
+drag 40,24,1440 -> 200,76,1440
+double-click zoomed=True
+restore zoomed=False
+resize 1456 -> 1456
+resize-loop done
+progress not seen
+alt-space captured
+tray-hidden visible-window=True iconic=False
+tray-found 自动整理未启用
+tray-restore visible=True
+end-gdi 85 user 114 handles 447 ws 138612736 cpu 8421.875
+closed exit 0

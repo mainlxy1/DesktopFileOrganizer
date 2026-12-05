@@ -1,0 +1,3 @@
+normal 样本 117 P95 25.0 ms 最大 337.0 ms
+resize 样本 57 P95 25.0 ms 最大 41.0 ms
+clean 样本 99 P95 25.0 ms 最大 25.0 ms

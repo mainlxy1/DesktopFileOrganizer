@@ -1,0 +1,10 @@
+T67 阶段 native，源存在=False，Verified / 源已不在且目标存在，日志未记完成，已保留目标，请人工确认 / 可删临时=False，归档=C:\Users\Administrator\AppData\Local\Temp\dfo-tests\d069a278424e4d5c9795d1ed41d37f22\archive
+T63 阶段 before-commit，源存在=True，Verified / 发现未提交的临时副本，源文件仍在，可以清理临时目录 / 可删临时=True，归档=D:\_dfo_tests\1914b6f5e1444c4ebf38f1429f086b8f\archive
+T64 阶段 after-commit，源存在=True，Verified / 源和目标同时存在，状态不确定，已保留双方 / 可删临时=False，归档=D:\_dfo_tests\26ef966dd4ea463b86a98f749fc35ab3\archive
+T66 阶段 after-delete，源存在=False，SourceDeleting / 源文件已删除，但完成状态尚未写入。已保留目标，请人工确认 / 可删临时=False，归档=D:\_dfo_tests\896857d7311b4dafb3db2cb6c8cdc606\archive
+T65 阶段 during-delete，源存在=True，SourceDeleting / 源文件只清理了一部分。已停止自动删除，请人工确认 / 可删临时=False，归档=D:\_dfo_tests\fa56d9605f1440fd878a1712eeb19470\archive
+T67 阶段 native，源存在=False，Verified / 源已不在且目标存在，日志未记完成，已保留目标，请人工确认 / 可删临时=False，归档=C:\Users\Administrator\AppData\Local\Temp\dfo-tests\7b7cd307c4604338a2f1b5e3b6730cd7\archive
+T63 阶段 before-commit，源存在=True，Verified / 发现未提交的临时副本。源和临时副本都与校验一致，可以清理临时目录 / 可删临时=True，归档=D:\_dfo_tests\6e29d03156e64439ac2bd95734dd0d0a\archive
+T64 阶段 after-commit，源存在=True，Verified / 源和目标同时存在，状态不确定，已保留双方 / 可删临时=False，归档=D:\_dfo_tests\cca82a1def9c4faaab12293c01a6498d\archive
+T66 阶段 after-delete，源存在=False，SourceDeleting / 源文件已删除，但完成状态尚未写入。已保留目标，请人工确认 / 可删临时=False，归档=D:\_dfo_tests\b1b170f3a2e143c29291b78f4d5bea84\archive
+T65 阶段 during-delete，源存在=True，SourceDeleting / 源文件只清理了一部分。已停止自动删除，请人工确认 / 可删临时=False，归档=D:\_dfo_tests\b2059c713f784364b7c3bed693d3f4b6\archive
