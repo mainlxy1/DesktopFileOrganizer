@@ -154,7 +154,10 @@ public sealed class MigrationIndex
         var depth = 0;
         var inString = false;
         var escape = false;
-        foreach (var raw in File.ReadLines(journalPath))
+        // Share the journal with a writer. File.ReadLines uses FileShare.Read and makes an organize or undo append fail.
+        using var stream = new FileStream(journalPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        while (reader.ReadLine() is { } raw)
         {
             if (pending.Length == 0 && string.IsNullOrWhiteSpace(raw))
                 continue;

@@ -32,7 +32,11 @@
 - Copy fallback uses HRESULT `0x80070011` (`HRESULT_FROM_WIN32(ERROR_NOT_SAME_DEVICE)`), not the low 16 bits and not the exception text.
 - Progress, filters, recovery, and scheduled-clean results branch on codes.
 - Startup lists open journal stages and does not hash. Hashing stays in the recovery view, on a worker thread.
-- Undo and the needs-attention check run on a worker. The window awaits that work, so the UI thread keeps processing messages. A content-changed question uses `Invoke` only while the UI thread is free, and Cancel can be clicked. The main window undoes only the newest organize run, and the confirmation names its time and finished-item count.
+- Undo and the needs-attention check run on a worker. The window awaits that work, so the UI thread keeps processing messages. A content-changed question uses `Invoke` only while the UI thread is free, and Cancel can be clicked. The main window undoes only the newest organize run. The confirmation counts items that can actually be moved back.
+- History locks its buttons during undo and refuses a user close until that undo finishes. Closing the main window still cancels the undo. When the history window is already gone, the scheduler returns to the activity it had before History opened. It is not left on "user prompt".
+- Dismiss takes the same execution gate as organize and undo. A dismissed item stays listed while its temporary copy is still on disk, and the question names that location. A leftover folder that an older version marked as handled stays in Needs attention.
+- The Needs attention number is the count of open records plus leftover folders. It does not hash file contents. That count is cancelled when History closes. Journal readers open with `FileShare.ReadWrite`, so a reader does not block a journal append.
+- Esc no longer clears the preview. Esc in the search box clears the search text. The list has a Clear list command on its right-click menu. The Scan desktop button has a tooltip. Closing the main window during Undo last organize closes the program after the undo stops, and the toolbar does not show a second Cancel.
 - A history write failure while recording an already-open move, or a cancellation, is caught. `Execute` still finishes the batch record instead of leaving the method with the batch stuck in `Running`.
 - Names that start with `.dfo-write-probe-` are protected. An undo staging directory created under a source root is hidden and is not deleted.
 - A preview fails when the program directory is the source root.
@@ -48,5 +52,5 @@
 ## Verification
 
 - `dotnet build` Debug and Release of the product project succeed with warnings treated as errors.
-- The test project builds in Debug against that output. This host has no .NET 8 Windows Desktop runtime, so the xUnit process still cannot start here (`Microsoft.WindowsDesktop.App` 8.0.0 is not installed, and that runtime is not published for linux-x64). `VerificationFollowUpTests` covers the exact device HRESULT, a cancelled item whose history write fails, and the absence of `GetResult` in the undo windows. Those tests have not been executed on this machine.
+- The test project builds in Debug against that output. This host has no .NET 8 Windows Desktop runtime, so the xUnit process still cannot start here (`Microsoft.WindowsDesktop.App` 8.0.0 is not installed, and that runtime is not published for linux-x64). See `TestEvidence/TEST-REPORT-1.2.0.md`. The new visibility, STA undo, and journal-share tests have not been executed on this machine.
 - `dotnet publish` with `SingleFile-win-x64` writes one file: `DesktopFileOrganizer.exe`, a PE32+ x64 GUI executable. The embedded icon resource name is present in that file. The probe that starts the executable runs in `SingleFilePublishTest` on Windows, with an isolated data directory, and is skipped when the process is not Windows.

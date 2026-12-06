@@ -6,14 +6,17 @@ namespace DesktopFileOrganizer.Forms;
 public sealed class FrmAttention : Form
 {
     private readonly CleanHistoryService _history;
+    private readonly CleanExecutionHost _host;
     private readonly IReadOnlyList<string> _whitelist;
     private readonly ListView _list = new();
     private readonly Label _hint = new();
     private List<AttentionRow> _rows = new();
+    private CancellationTokenSource _loadCancel = new();
 
-    public FrmAttention(CleanHistoryService history, IEnumerable<string>? whitelist)
+    public FrmAttention(CleanHistoryService history, CleanExecutionHost host, IEnumerable<string>? whitelist)
     {
         _history = history;
+        _host = host;
         _whitelist = whitelist?.ToList() ?? new List<string>();
         Text = L.Get("Attention.Title");
         Font = UiTheme.Ui;
@@ -34,7 +37,7 @@ public sealed class FrmAttention : Form
         _hint.Dock = DockStyle.Fill;
         _hint.ForeColor = UiTheme.Muted;
         _hint.Text = L.Get("Attention.Loading");
-        var host = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(8), BackColor = Color.White };
+        var listHost = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(8), BackColor = Color.White };
         _list.Dock = DockStyle.Fill;
         _list.View = View.Details;
         _list.FullRowSelect = true;
@@ -43,7 +46,7 @@ public sealed class FrmAttention : Form
         _list.MultiSelect = false;
         _list.Columns.Add(L.Get("Attention.Item"), 180);
         _list.Columns.Add(L.Get("Attention.What"), 560);
-        host.Controls.Add(_list);
+        listHost.Controls.Add(_list);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = true, BackColor = UiTheme.AppBack, Padding = new Padding(0, 8, 0, 0) };
         var close = UiTheme.LightButton(L.Get("Common.Close"));
@@ -67,23 +70,29 @@ public sealed class FrmAttention : Form
         buttons.Controls.Add(archive);
         buttons.Controls.Add(original);
         root.Controls.Add(_hint, 0, 0);
-        root.Controls.Add(host, 0, 1);
+        root.Controls.Add(listHost, 0, 1);
         root.Controls.Add(buttons, 0, 2);
         Controls.Add(root);
         CancelButton = close;
         Load += async (_, _) => await ReloadAsync();
     }
 
-    public static int Count(CleanHistoryService history, IEnumerable<string>? whitelist)
-        => LoadRows(history, whitelist).Count;
-
     private async Task ReloadAsync()
     {
+        _loadCancel.Cancel();
+        _loadCancel.Dispose();
+        _loadCancel = new CancellationTokenSource();
+        var token = _loadCancel.Token;
         _hint.Text = L.Get("Attention.Loading");
         List<AttentionRow> rows;
         try
         {
-            rows = await Task.Run(() => LoadRows(_history, _whitelist));
+            rows = await Task.Run(() => LoadRows(_history, _whitelist, token), token).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
+        {
+            _ = ex.Message;
+            return;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -104,14 +113,14 @@ public sealed class FrmAttention : Form
             _list.Items.Add(item);
         }
 
-        _hint.Text = rows.Count == 0 ? L.Get("Attention.Empty") : L.Format("Attention.Count", rows.Count);
+        _hint.Text = rows.Count == 0 ? L.Get("Attention.Empty") : L.Count(rows.Count, "Attention.CountOne", "Attention.Count");
     }
 
-    private static List<AttentionRow> LoadRows(CleanHistoryService history, IEnumerable<string>? whitelist)
+    private static List<AttentionRow> LoadRows(CleanHistoryService history, IEnumerable<string>? whitelist, CancellationToken cancellationToken)
     {
         var rows = new List<AttentionRow>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var finding in history.InspectRecovery())
+        foreach (var finding in history.InspectRecovery(cancellationToken))
         {
             var key = finding.BatchId + "|" + finding.ItemId;
             if (!seen.Add(key))
@@ -123,12 +132,12 @@ public sealed class FrmAttention : Form
                 OriginalFolder = Folder(finding.Source),
                 ArchiveFolder = Folder(finding.Target),
                 TemporaryCopy = finding.Staging ?? string.Empty,
-                BatchFile = BatchFile(history, finding.BatchId),
+                BatchFile = BatchFile(finding.JournalPath),
                 ItemId = finding.ItemId
             });
         }
 
-        foreach (var finding in history.InspectResidualDirectories(whitelist))
+        foreach (var finding in history.InspectResidualDirectories(whitelist, cancellationToken))
         {
             var key = finding.BatchId + "|" + finding.ItemId;
             if (!seen.Add(key))
@@ -156,12 +165,21 @@ public sealed class FrmAttention : Form
             return;
         }
 
-        var answer = MessageBox.Show(this, L.Format("Attention.DismissExplain", row.Name), L.Get("Attention.Dismiss"), MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+        var explain = string.IsNullOrWhiteSpace(row.TemporaryCopy)
+            ? L.Format("Attention.DismissExplain", row.Name)
+            : L.Format("Attention.DismissExplainCopy", row.Name, row.TemporaryCopy);
+        var answer = MessageBox.Show(this, explain, L.Get("Attention.Dismiss"), MessageBoxButtons.YesNo, MessageBoxIcon.Information);
         if (answer != DialogResult.Yes)
             return;
         if (string.IsNullOrWhiteSpace(row.BatchFile) || string.IsNullOrWhiteSpace(row.ItemId))
         {
             MessageBox.Show(this, L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        if (!_host.TryBegin(CleanTrigger.Manual))
+        {
+            MessageBox.Show(this, L.Get("Zb921e3730b"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -177,6 +195,10 @@ public sealed class FrmAttention : Form
         {
             MessageBox.Show(this, ex.Message, L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
+        }
+        finally
+        {
+            _host.End();
         }
 
         _ = ReloadAsync();
@@ -217,17 +239,18 @@ public sealed class FrmAttention : Form
         return Path.GetDirectoryName(path) ?? path;
     }
 
-    private static string BatchFile(CleanHistoryService history, string batchId)
+    private static string BatchFile(string journalPath)
     {
-        if (string.IsNullOrWhiteSpace(batchId))
+        const string suffix = ".journal.jsonl";
+        if (string.IsNullOrWhiteSpace(journalPath) || !journalPath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
             return string.Empty;
-        foreach (var entry in history.List())
-        {
-            if (string.Equals(entry.Id, batchId, StringComparison.Ordinal))
-                return entry.FilePath;
-        }
+        return string.Concat(journalPath.AsSpan(0, journalPath.Length - suffix.Length), ".json");
+    }
 
-        return string.Empty;
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        _loadCancel.Cancel();
+        base.OnFormClosed(e);
     }
 
     private sealed class AttentionRow

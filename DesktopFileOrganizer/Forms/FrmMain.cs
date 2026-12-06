@@ -77,6 +77,7 @@ public partial class FrmMain : Form
     private bool _savedProgressShot;
 #endif
     private Button _btnPreview = null!;
+    private readonly ToolTip _tips = new();
     private Button _btnScan = null!;
     private Button _btnStart = null!;
     private Button _btnUndo = null!;
@@ -378,6 +379,7 @@ public partial class FrmMain : Form
         _btnScan.Name = "fullScan";
         _btnPreview = UiTheme.PrimaryButton(L.Get("Zed8d91c17e"));
         _btnPreview.Name = "preview";
+        _tips.SetToolTip(_btnPreview, L.Get("Main.ScanTip"));
         _btnStart = UiTheme.SuccessButton(L.Get("Z8c9f57885d"));
         _btnStart.Name = "start";
         _btnUndo = UiTheme.LightButton(L.Get("Main.UndoLast"));
@@ -426,7 +428,7 @@ public partial class FrmMain : Form
             }
         };
         bar.Controls.AddRange(new Control[] { _btnPreview, _btnStart, _btnUndo, _btnArchive, _btnHistory, _btnSettings, _btnCancel });
-        _scanNoticeText = new Label { AutoSize = true, ForeColor = UiTheme.Text, Margin = new Padding(0, 8, 12, 0), Text = L.Get("Main.ScanNotice") };
+        _scanNoticeText = new Label { AutoSize = true, ForeColor = UiTheme.Text, Margin = new Padding(0, 8, 12, 0), Text = L.Count(0, "Main.ScanNoticeOne", "Main.ScanNotice") };
         var notice = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Visible = false, Margin = new Padding(0, 0, 0, 4), BackColor = UiTheme.AppBack };
         notice.Controls.Add(_scanNoticeText);
         notice.Controls.Add(_btnScan);
@@ -437,21 +439,18 @@ public partial class FrmMain : Form
         return stack;
     }
 
-    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-    {
-        if (keyData == Keys.Escape && !_host.IsRunning && !_scanning && !_preparing && _items.Count > 0)
-        {
-            ClearPreview();
-            return true;
-        }
-
-        return base.ProcessCmdKey(ref msg, keyData);
-    }
-
     private Control BuildFilter()
     {
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
         _txtSearch = new TextBox { Name = "search", PlaceholderText = L.Get("Z4b37c321a2"), Width = 200 };
+        _txtSearch.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Escape || _txtSearch.TextLength == 0)
+                return;
+            _txtSearch.Clear();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        };
         var searchHost = new RoundedHost { Width = 236, ShowSearchIcon = true };
         searchHost.Place(_txtSearch);
         _cboCategory = new ComboBox { Name = "categoryFilter", DropDownStyle = ComboBoxStyle.DropDownList, Width = 112 };
@@ -639,6 +638,14 @@ public partial class FrmMain : Form
         menu.Items.Add(L.Get("Ze0c29eaeb3"), null, (_, _) => CopyPath());
         menu.Items.Add(L.Get("Z10181905a0"), null, (_, _) => AddWhitelist());
         menu.Items.Add(L.Get("Zfaea8c1db9"), null, (_, _) => ShowDetail());
+        menu.Items.Add(new ToolStripSeparator());
+        var clearList = menu.Items.Add(L.Get("Main.ClearList"), null, (_, _) =>
+        {
+            if (_host.IsRunning || _scanning || _preparing)
+                return;
+            ClearPreview();
+        });
+        clearList.Name = "clearList";
         _grid.ContextMenuStrip = menu;
         var host = new RoundedPanel { Dock = DockStyle.Fill, BackColor = UiTheme.Card, Padding = new Padding(6), CornerRadius = 12 };
         host.Controls.Add(_grid);
@@ -817,7 +824,8 @@ public partial class FrmMain : Form
                     var protectedCount = result.Items.Count(x => x.StatusCode == ItemStatus.Protected);
                     var confirmCount = result.Items.Count(x => x.StatusCode == ItemStatus.PendingConfirm);
                     var scanCount = result.Items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
-                    finalStatus = L.Format("Scan.PreviewDone", result.Items.Count, pending, protectedCount, confirmCount, scanCount, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
+                    var previewKey = result.Items.Count == 1 ? "Scan.PreviewDoneOne" : "Scan.PreviewDone";
+                    finalStatus = L.Format(previewKey, result.Items.Count, pending, protectedCount, confirmCount, scanCount, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
                     Log(finalStatus.Replace(L.Get("Zf64438187a"), " | ", StringComparison.Ordinal));
                 }
             }
@@ -1268,7 +1276,7 @@ public partial class FrmMain : Form
             return;
         }
 
-        var count = latest.SuccessCount + latest.PartialCount;
+        var count = _history.CountUndoCandidates(latest.FilePath);
         if (!Confirm(L.Get("Main.UndoLast"), L.Format("Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7"), "confirm-undo.png"))
             return;
 
@@ -1280,7 +1288,8 @@ public partial class FrmMain : Form
 
         _scheduler.SetActivity(AppActivity.RecoveryOrUndo);
         _runCts = new CancellationTokenSource();
-        ShowWorking(true);
+        ShowWorking(false);
+        RefreshChrome();
         UndoResult result;
         try
         {
@@ -1299,6 +1308,12 @@ public partial class FrmMain : Form
             _host.End();
             _scheduler.SetActivity(_previewValid ? AppActivity.ViewingPreview : AppActivity.Idle);
             RefreshChrome();
+        }
+
+        if (_closeAfterCancel && !IsDisposed)
+        {
+            Close();
+            return;
         }
 
         if (IsDisposed)
@@ -1328,12 +1343,23 @@ public partial class FrmMain : Form
         _scheduler.SetActivity(AppActivity.UserPrompt);
         try
         {
-            using var dialog = new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames);
+            using var dialog = new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames, stillOpen =>
+            {
+                if (stillOpen)
+                    _scheduler.SetActivity(AppActivity.UserPrompt);
+                else if (_scheduler.Activity is AppActivity.RecoveryOrUndo or AppActivity.UserPrompt)
+                    _scheduler.SetActivity(previous == AppActivity.UserPrompt ? AppActivity.Idle : previous);
+                if (!IsDisposed)
+                    RefreshChrome();
+            });
             dialog.ShowDialog(this);
         }
         finally
         {
-            _scheduler.SetActivity(previous == AppActivity.UserPrompt ? AppActivity.Idle : previous);
+            if (_scheduler.Activity is AppActivity.UserPrompt or AppActivity.RecoveryOrUndo)
+                _scheduler.SetActivity(previous == AppActivity.UserPrompt ? AppActivity.Idle : previous);
+            if (!IsDisposed)
+                RefreshChrome();
         }
     }
 
@@ -1815,7 +1841,7 @@ public partial class FrmMain : Form
         var needsScan = _items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
         var showScan = needsScan > 0 && !_host.IsRunning && !_scanning && !_preparing;
         _scanNotice.Visible = showScan;
-        _scanNoticeText.Text = L.Format("Main.ScanNotice", needsScan);
+        _scanNoticeText.Text = L.Count(needsScan, "Main.ScanNoticeOne", "Main.ScanNotice");
         _btnScan.Enabled = showScan;
         _btnSettings.Enabled = !_host.IsRunning;
         _btnUndo.Enabled = !_host.IsRunning;
@@ -2068,6 +2094,7 @@ public partial class FrmMain : Form
             _moveTimer?.Dispose();
             _searchTimer?.Stop();
             _searchTimer?.Dispose();
+            _tips.Dispose();
             _scheduler.Dispose();
             DisposeTray();
             return;
@@ -2669,7 +2696,7 @@ public partial class FrmMain : Form
             File.AppendAllText(log, L.Get("Zd70a2fe879") + _items.Count(x => x.StatusCode == ItemStatus.Success) + L.Get("Z2eb84543e5") + _items.Count(x => x.StatusCode == ItemStatus.Failed) + Environment.NewLine);
             SaveFormImage(this, Path.Combine(directory, "after-clean.png"));
             OpenChild(new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames), Path.Combine(directory, "history.png"), clickText: null);
-            OpenChild(new FrmResidual(_history, _applied.WhiteListNames), Path.Combine(directory, "residual.png"), clickText: "close");
+            OpenChild(new FrmAttention(_history, _host, _applied.WhiteListNames), Path.Combine(directory, "attention.png"), clickText: "close");
         }
 
         if (_options.ExerciseSave)

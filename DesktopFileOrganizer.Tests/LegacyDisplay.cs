@@ -44,13 +44,23 @@ internal static class LegacyDisplay
                 continue;
             if (actual.Contains(current, StringComparison.Ordinal))
                 return true;
-            var brace = current.IndexOf('{');
-            var head = (brace > 0 ? current[..brace] : current).Trim();
-            if (head.Length > 0 && actual.Contains(head, StringComparison.Ordinal))
-                return true;
         }
 
         return false;
+    }
+
+    public static bool Shows(string? actual, string key)
+    {
+        if (string.IsNullOrEmpty(actual))
+            return false;
+        var template = L.Get(key);
+        if (actual.Contains(template, StringComparison.Ordinal))
+            return true;
+        var brace = template.IndexOf('{');
+        if (brace <= 0)
+            return false;
+        var head = template[..brace];
+        return head.Length > 0 && actual.Contains(head, StringComparison.Ordinal);
     }
 
     private static ResourceSet Chinese()

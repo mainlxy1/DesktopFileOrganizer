@@ -14,14 +14,20 @@ public sealed class FrmHistory : Form
     private readonly SplitContainer _split = new();
     private readonly Label _empty = new();
     private readonly IReadOnlyList<string> _whitelist;
+    private readonly Action<bool>? _onSettled;
+    private readonly List<Button> _lockButtons = new();
     private List<HistoryEntry> _entries = new();
+    private bool _undoing;
+    private CancellationTokenSource? _undoCancel;
+    private CancellationTokenSource _countCancel = new();
 
-    public FrmHistory(CleanHistoryService history, CleanExecutionHost host, AutoCleanScheduler? scheduler = null, IEnumerable<string>? whitelist = null)
+    public FrmHistory(CleanHistoryService history, CleanExecutionHost host, AutoCleanScheduler? scheduler = null, IEnumerable<string>? whitelist = null, Action<bool>? onSettled = null)
     {
         _history = history;
         _host = host;
         _scheduler = scheduler;
         _whitelist = whitelist?.ToList() ?? new List<string>();
+        _onSettled = onSettled;
         Build();
         Reload();
     }
@@ -65,7 +71,9 @@ public sealed class FrmHistory : Form
         open.Click += (_, _) => OpenSelected();
         _attention.Click += (_, _) => ShowAttention();
         close.Click += (_, _) => Close();
+        _lockButtons.AddRange(new[] { undo, open, _attention, close });
         buttons.Controls.AddRange(new Control[] { undo, open, _attention, close });
+        FormClosing += OnClosing;
 
         _list.Dock = DockStyle.Fill;
         _list.View = View.Details;
@@ -248,7 +256,7 @@ public sealed class FrmHistory : Form
         }
 
         var when = entry.Time.ToString("yyyy-MM-dd HH:mm");
-        var count = entry.SuccessCount + entry.PartialCount;
+        var count = _history.CountUndoCandidates(entry.FilePath);
         using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format("Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7")))
         {
             if (confirm.ShowDialog(this) != DialogResult.OK)
@@ -257,7 +265,9 @@ public sealed class FrmHistory : Form
 
         if (!EnterExclusive())
             return;
+        SetLocked(true);
         using var cancel = new CancellationTokenSource();
+        _undoCancel = cancel;
         UndoResult result;
         try
         {
@@ -273,6 +283,8 @@ public sealed class FrmHistory : Form
         }
         finally
         {
+            _undoCancel = null;
+            SetLocked(false);
             LeaveExclusive();
         }
 
@@ -307,31 +319,35 @@ public sealed class FrmHistory : Form
 
     private void ShowAttention()
     {
-        using var dialog = new FrmAttention(_history, _whitelist);
+        using var dialog = new FrmAttention(_history, _host, _whitelist);
         dialog.ShowDialog(this);
         Reload();
     }
 
     private void RefreshAttentionCount()
     {
+        _countCancel.Cancel();
+        _countCancel.Dispose();
+        _countCancel = new CancellationTokenSource();
+        var token = _countCancel.Token;
         _attention.Text = L.Get("History.NeedsAttentionPending");
-        _ = CountAttentionAsync();
+        _ = CountAttentionAsync(token);
     }
 
-    private async Task CountAttentionAsync()
+    private async Task CountAttentionAsync(CancellationToken token)
     {
         int count;
         try
         {
-            count = await Task.Run(() => FrmAttention.Count(_history, _whitelist));
+            count = await Task.Run(() => _history.CountNeedsAttention(_whitelist, token), token).ConfigureAwait(true);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or ObjectDisposedException)
         {
             _ = ex.Message;
             return;
         }
 
-        if (IsDisposed)
+        if (IsDisposed || token.IsCancellationRequested)
             return;
         _attention.Text = L.Format("History.NeedsAttention", count);
     }
@@ -348,10 +364,46 @@ public sealed class FrmHistory : Form
         return true;
     }
 
+    private void OnClosing(object? sender, FormClosingEventArgs e)
+    {
+        if (!_undoing)
+            return;
+        if (e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        _undoCancel?.Cancel();
+    }
+
+    private void SetLocked(bool locked)
+    {
+        _undoing = locked;
+        if (IsDisposed)
+            return;
+        foreach (var button in _lockButtons)
+            button.Enabled = !locked;
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        _countCancel.Cancel();
+        base.OnFormClosed(e);
+    }
+
     private void LeaveExclusive()
     {
         _host?.End();
-        _scheduler?.SetActivity(AppActivity.UserPrompt);
+        var stillOpen = !IsDisposed && Visible;
+        try
+        {
+            _onSettled?.Invoke(stillOpen);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+        {
+            _ = ex.Message;
+        }
     }
 }
 

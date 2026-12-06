@@ -207,7 +207,7 @@ public class Round8Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => LegacyDisplay.Matches(Find<Label>(form, "status").Text, "预览完成"), 20000);
+                PumpUntil(() => LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne"), 20000);
                 var until = Environment.TickCount64 + 1500;
                 while (Environment.TickCount64 < until)
                 {
@@ -217,7 +217,7 @@ public class Round8Tests
 
                 var status = Find<Label>(form, "status").Text;
                 LegacyDisplay.DoesNotContain(status, "预览空闲超时");
-                LegacyDisplay.Contains(status, "预览完成");
+                Assert.True(LegacyDisplay.Shows(status, "Scan.PreviewDone") || LegacyDisplay.Shows(status, "Scan.PreviewDoneOne"));
                 Assert.True(Find<Button>(form, "start").Enabled);
                 return status;
             });

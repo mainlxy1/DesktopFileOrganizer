@@ -273,13 +273,19 @@ public class OrganizerPlatformTests
                 Assert.True(process.ExitCode == 0, "退出码 " + process.ExitCode + Environment.NewLine + error + Environment.NewLine + report);
                 LegacyDisplay.Contains(report, "预览有效=True");
                 LegacyDisplay.Contains(report, "归档目录存在=False");
-                LegacyDisplay.Contains(report, "launch.lnk | 已保护 | 选中=False");
-                LegacyDisplay.Contains(report, "PAGE.URL | 已保护 | 选中=False");
-                LegacyDisplay.Contains(report, "MerchandiseManagementSystem.appref-ms | 已保护 | 选中=False");
-                LegacyDisplay.Contains(report, "tool.exe | 待确认 | 选中=False");
-                LegacyDisplay.Contains(report, "proj | 已保护");
-                LegacyDisplay.Contains(report, "a.pdf | 待移动 | 选中=True");
-                LegacyDisplay.Contains(report, "docs | 待移动 | 选中=True");
+                void Expect(string name, string zhStatus, string enStatus, string selected)
+                {
+                    var zh = name + " | " + zhStatus + " | 选中=" + selected;
+                    var en = name + " | " + enStatus + " | selected=" + selected;
+                    Assert.True(report.Contains(zh, StringComparison.Ordinal) || report.Contains(en, StringComparison.Ordinal), name + Environment.NewLine + report);
+                }
+                Expect("launch.lnk", "留在原处", "Leave in place", "False");
+                Expect("PAGE.URL", "留在原处", "Leave in place", "False");
+                Expect("MerchandiseManagementSystem.appref-ms", "留在原处", "Leave in place", "False");
+                Expect("tool.exe", "需要你确认", "Needs your OK", "False");
+                Expect("proj", "留在原处", "Leave in place", "False");
+                Expect("a.pdf", "可以整理", "Ready to organize", "True");
+                Expect("docs", "可以整理", "Ready to organize", "True");
                 Assert.Contains("SIZE 1200x800 OK", report);
                 Assert.Contains("SIZE 1600x900 OK", report);
                 Assert.Contains("SIZE 1024x720 OK", report);

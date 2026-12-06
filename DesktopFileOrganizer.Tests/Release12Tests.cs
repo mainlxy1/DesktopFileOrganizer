@@ -580,4 +580,109 @@ public class VerificationFollowUpTests
         Assert.True(File.Exists(cancelledItem.SourcePath));
         _ = second;
     }
+
+    [Fact]
+    public void Acknowledged_temporary_copy_stays_listed()
+    {
+        using var area = WorkArea.Create();
+        var batches = Path.Combine(area.Logs, "batches");
+        Directory.CreateDirectory(batches);
+        var staging = Path.Combine(area.Archive, "kept.txt");
+        Directory.CreateDirectory(area.Archive);
+        File.WriteAllText(staging, "kept");
+        var source = WorkArea.WriteFile(area.Source, "kept.txt", "kept");
+        var line = new JournalLine
+        {
+            Time = DateTime.Now,
+            ItemId = "kept",
+            Stage = MoveStages.Acknowledged,
+            Source = source,
+            Target = Path.Combine(area.Archive, "final.txt"),
+            Staging = staging
+        };
+        File.WriteAllText(Path.Combine(batches, "kept.journal.jsonl"), JsonHelper.Serialize(line) + Environment.NewLine);
+        var found = area.History.InspectRecovery();
+        Assert.Contains(found, x => string.Equals(x.Staging, staging, StringComparison.OrdinalIgnoreCase));
+
+        File.Delete(staging);
+        var hidden = area.History.InspectRecovery();
+        Assert.DoesNotContain(hidden, x => string.Equals(x.Staging, staging, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Acknowledged_leftover_folder_stays_listed()
+    {
+        using var area = WorkArea.Create();
+        WorkArea.WriteFile(area.Source, "note.txt", "hello");
+        var result = area.Execute(area.Preview());
+        Assert.True(result.Started, result.BlockReason);
+        var record = area.History.LoadBatch(result.BatchFilePath);
+        Assert.NotNull(record);
+        var item = record!.Items.Single(x => x.Name == "note.txt");
+        var folder = Directory.CreateDirectory(Path.Combine(area.Source, "left-folder")).FullName;
+        item.Name = "left-folder";
+        item.KindCode = nameof(ItemKind.Directory);
+        item.Kind = LegacyHistoryTokens.EncodeKind(ItemKind.Directory);
+        item.StatusCode = nameof(ItemStatus.PartialComplete);
+        item.Status = LegacyHistoryTokens.EncodeStatus(ItemStatus.PartialComplete);
+        item.Stage = MoveStages.Acknowledged;
+        item.ResidualCleaned = false;
+        item.SourcePath = folder;
+        File.WriteAllText(result.BatchFilePath, JsonHelper.Serialize(record));
+        var findings = area.History.InspectResidualDirectories(null);
+        Assert.Contains(findings, x => string.Equals(x.Source, folder, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Changed_file_undo_asks_on_an_sta_thread()
+    {
+        Exception? error = null;
+        var done = new ManualResetEventSlim(false);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var area = WorkArea.Create();
+                WorkArea.WriteFile(area.Source, "changed.txt", "old");
+                var result = area.Execute(area.Preview());
+                Assert.True(result.Started, result.BlockReason);
+                var record = area.History.LoadBatch(result.BatchFilePath);
+                Assert.NotNull(record);
+                var target = record!.Items.Single().ActualTargetPath;
+                File.WriteAllText(target, "edited");
+                var asked = 0;
+                var outcome = area.History.Undo(result.BatchFilePath, _ =>
+                {
+                    asked++;
+                    Assert.Equal(ApartmentState.STA, Thread.CurrentThread.GetApartmentState());
+                    return false;
+                }, CancellationToken.None);
+                Assert.Equal(1, asked);
+                Assert.Equal(ItemStatus.Skipped, Assert.Single(outcome.Items).Status);
+                Assert.Equal("edited", File.ReadAllText(target));
+                Assert.False(File.Exists(record.Items.Single().SourcePath));
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+            }
+            finally
+            {
+                done.Set();
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(done.Wait(TimeSpan.FromSeconds(60)), "STA undo did not finish");
+        Assert.True(error == null, error?.ToString());
+    }
+
+    [Fact]
+    public void Journal_reader_shares_the_file_with_a_writer()
+    {
+        var root = ResourceCompletenessTests.RepoRoot();
+        var source = File.ReadAllText(Path.Combine(root, "DesktopFileOrganizer", "Services", "MigrationIndex.cs"));
+        Assert.Contains("FileShare.ReadWrite", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("File.ReadLines", source, StringComparison.Ordinal);
+    }
 }

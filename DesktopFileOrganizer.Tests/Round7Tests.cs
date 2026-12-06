@@ -33,9 +33,9 @@ public class Round7Tests
                 preview.PerformClick();
                 Assert.Equal(L.Get("Z422ab5f85e"), preview.Text);
                 Assert.False(start.Enabled);
-                PumpUntil(() => preview.Text == L.Get("Zed8d91c17e") && preview.Enabled && LegacyDisplay.Matches(Find<Label>(form, "status").Text, "预览完成"), 15000);
+                PumpUntil(() => preview.Text == L.Get("Zed8d91c17e") && preview.Enabled && (LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne")), 15000);
                 Assert.Equal(L.Get("Filter.AllStatuses"), status.SelectedItem!.ToString());
-                LegacyDisplay.Contains(Find<Label>(form, "status").Text, "预览完成");
+                Assert.True(LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne"));
                 Assert.True(grid.Rows.Count >= 5);
                 Assert.False(Item(grid, "keep.lnk").IsSelected);
                 Assert.False(Item(grid, "setup.exe").IsSelected);
@@ -73,9 +73,9 @@ public class Round7Tests
                 Assert.Contains("setup.exe", Rows(grid).Select(x => x.Name));
                 ClickStat(form, "NeedsFullScan");
                 ClickStat(form, "Success");
-                LegacyDisplay.Contains(Find<Label>(form, "emptyText").Text, "没有成功项目");
+                Assert.Equal(L.Format("Filter.NoneOfStatus", L.Status(ItemStatus.Success)), Find<Label>(form, "emptyText").Text);
                 ClickStat(form, "PartialComplete");
-                LegacyDisplay.Contains(Find<Label>(form, "emptyText").Text, "没有部分完成项目");
+                Assert.Equal(L.Format("Filter.NoneOfStatus", L.Status(ItemStatus.PartialComplete)), Find<Label>(form, "emptyText").Text);
                 ClickStat(form, "All");
                 Assert.Equal(before, Snap(all));
                 Shot(form, "preview-complete.png");
@@ -163,8 +163,8 @@ public class Round7Tests
                 PumpUntil(() => Find<Label>(form, "status").Text.Contains("album", StringComparison.OrdinalIgnoreCase)
                     || Find<Label>(form, "current").Text.Contains("album", StringComparison.OrdinalIgnoreCase), 20000);
                 Shot(form, "full-scan.png");
-                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Zed8d91c17e") && LegacyDisplay.Matches(Find<Label>(form, "status").Text, "完整扫描完成"), 60000);
-                LegacyDisplay.Contains(Find<Label>(form, "status").Text, "完整扫描完成");
+                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Zed8d91c17e") && LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.FullDone"), 60000);
+                Assert.True(LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.FullDone"));
                 Assert.False(progress.Visible);
                 Assert.NotEqual(ItemStatus.NeedsFullScan, Item(grid, "album").StatusCode);
                 return Find<Label>(form, "status").Text;

@@ -68,17 +68,11 @@
   <data name="Filter.AllCategories" xml:space="preserve"><value>全部分类</value></data>
   <data name="Filter.AllStatuses" xml:space="preserve"><value>全部状态</value></data>
   <data name="Filter.NoneOfStatus" xml:space="preserve"><value>当前筛选条件下没有{0}项目</value></data>
-  <data name="History.AckDone" xml:space="preserve"><value>已更新 {0} 条恢复记录。没有删除任何文件。</value></data>
-  <data name="History.AckFailed" xml:space="preserve"><value>无法更新记录</value></data>
-  <data name="History.AckPrompt" xml:space="preserve"><value>确认后只把这条记录标成已人工处理，不删除源文件和目标文件。之后新建的同名文件可以再次整理。</value></data>
-  <data name="History.AckTitle" xml:space="preserve"><value>标记为已人工处理</value></data>
   <data name="History.ContentChanged" xml:space="preserve"><value>{0} 在归档后内容已变化。仍然移回原位置？</value></data>
   <data name="History.ContentChangedTitle" xml:space="preserve"><value>内容已变化</value></data>
   <data name="History.LegacyUndoBlocked" xml:space="preserve"><value>旧版本日志缺少校验、阶段和实际目标信息，不能自动撤销</value></data>
-  <data name="History.RecoveryTitle" xml:space="preserve"><value>恢复检查</value></data>
   <data name="History.RestoreAnyway" xml:space="preserve"><value>仍然移回</value></data>
   <data name="History.Skip" xml:space="preserve"><value>跳过</value></data>
-  <data name="History.StagingTitle" xml:space="preserve"><value>临时副本</value></data>
   <data name="History.UndoCancelled" xml:space="preserve"><value>撤销已取消</value></data>
   <data name="History.UndoResult" xml:space="preserve"><value>撤销结果</value></data>
   <data name="History.UndoRunning" xml:space="preserve"><value>正在撤销</value></data>
@@ -143,12 +137,12 @@
   <data name="Status.Cancelled" xml:space="preserve"><value>已取消</value></data>
   <data name="Status.Failed" xml:space="preserve"><value>失败</value></data>
   <data name="Status.NeedsFullScan" xml:space="preserve"><value>大文件夹，尚未检查</value></data>
-  <data name="Status.PartialComplete" xml:space="preserve"><value>部分完成</value></data>
-  <data name="Status.PendingConfirm" xml:space="preserve"><value>待确认</value></data>
-  <data name="Status.PendingMove" xml:space="preserve"><value>待移动</value></data>
-  <data name="Status.Protected" xml:space="preserve"><value>已保护</value></data>
+  <data name="Status.PartialComplete" xml:space="preserve"><value>未完成</value></data>
+  <data name="Status.PendingConfirm" xml:space="preserve"><value>需要你确认</value></data>
+  <data name="Status.PendingMove" xml:space="preserve"><value>可以整理</value></data>
+  <data name="Status.Protected" xml:space="preserve"><value>留在原处</value></data>
   <data name="Status.Skipped" xml:space="preserve"><value>已跳过</value></data>
-  <data name="Status.Success" xml:space="preserve"><value>成功</value></data>
+  <data name="Status.Success" xml:space="preserve"><value>已整理</value></data>
   <data name="Whitelist.Default1" xml:space="preserve"><value>常用资料</value></data>
   <data name="Whitelist.Default2" xml:space="preserve"><value>工作中</value></data>
   <data name="Z0020d602ff" xml:space="preserve"><value>保存后重新读取配置失败：</value></data>
@@ -185,7 +179,6 @@
   <data name="Z0d2692c8e2" xml:space="preserve"><value> 秒后继续。下次：</value></data>
   <data name="Z0d42701cce" xml:space="preserve"><value>正在等待用户确认</value></data>
   <data name="Z0db1008864" xml:space="preserve"><value>已校验</value></data>
-  <data name="Z0dece36d1f" xml:space="preserve"><value>人工处理</value></data>
   <data name="Z0e35cb3ba1" xml:space="preserve"><value>最小化时隐藏到系统托盘</value></data>
   <data name="Z0fe03ca712" xml:space="preserve"><value>发现其他正在运行的桌面文件整理进程，但无法读取其程序路径。请先正常退出。本程序不会强制结束它。</value></data>
   <data name="Z10181905a0" xml:space="preserve"><value>加入白名单</value></data>
@@ -225,7 +218,6 @@
   <data name="Z1be7ae4fc2" xml:space="preserve"><value>名称</value></data>
   <data name="Z1c1898e891" xml:space="preserve"><value>归档位置尚不存在。</value></data>
   <data name="Z1c979fe1b3" xml:space="preserve"><value>已恢复自动整理。调度状态保存失败</value></data>
-  <data name="Z1ccbf57440" xml:space="preserve"><value>，未恢复 </value></data>
   <data name="Z1d468866b7" xml:space="preserve"><value>硬链接无法无损迁移，已保护</value></data>
   <data name="Z1d6fe4b8df" xml:space="preserve"><value>没有可迁移的旧配置</value></data>
   <data name="Z1d7782c5b0" xml:space="preserve"><value>测试模式必须提供隔离来源，不会使用真实桌面</value></data>
@@ -241,7 +233,6 @@
   <data name="Z22342d6634" xml:space="preserve"><value>已跳过自动整理：正在编辑设置</value></data>
   <data name="Z230631f205" xml:space="preserve"><value>无需整理</value></data>
   <data name="Z2323778aae" xml:space="preserve"><value>正在完整扫描</value></data>
-  <data name="Z2328c5203b" xml:space="preserve"><value>请先选择一条历史记录。</value></data>
   <data name="Z2336a55804" xml:space="preserve"><value>），已保护</value></data>
   <data name="Z2353f5d9ad" xml:space="preserve"><value>目录下载标记与历史记录不一致</value></data>
   <data name="Z23579efd66" xml:space="preserve"><value>成功：</value></data>
@@ -258,13 +249,11 @@
   <data name="Z264cdd234a" xml:space="preserve"><value>测试模式不执行自动整理</value></data>
   <data name="Z265129eaf0" xml:space="preserve"><value>，文件版本 </value></data>
   <data name="Z26670dda42" xml:space="preserve"><value>说明</value></data>
-  <data name="Z27d046c40d" xml:space="preserve"><value>完整扫描</value></data>
   <data name="Z28597c949c" xml:space="preserve"><value>无法保留访问权限，已中止：</value></data>
   <data name="Z2883b2113d" xml:space="preserve"><value>配置损坏</value></data>
   <data name="Z28c9a05def" xml:space="preserve"><value>正在查看预览，自动整理将在空闲 </value></data>
   <data name="Z292397c802" xml:space="preserve"><value>分类：</value></data>
   <data name="Z2951399b0d" xml:space="preserve"><value>无法写入目标访问控制列表，错误 </value></data>
-  <data name="Z29b39209d6" xml:space="preserve"><value>已用时间：</value></data>
   <data name="Z29ff620ee7" xml:space="preserve"><value>备用数据流变化</value></data>
   <data name="Z2a1de7bbcb" xml:space="preserve"><value>需要重新预览</value></data>
   <data name="Z2a44d0fb91" xml:space="preserve"><value>无法确认目标磁盘可用空间，已保留源文件</value></data>
@@ -304,7 +293,6 @@
   <data name="Z3740bd9f73" xml:space="preserve"><value>仅显示已选</value></data>
   <data name="Z3755f56f2f" xml:space="preserve"><value>删除</value></data>
   <data name="Z3765e640b1" xml:space="preserve"><value>路径类型已变化，已保护</value></data>
-  <data name="Z38108eaa1d" xml:space="preserve"><value>刷新</value></data>
   <data name="Z3853538d3f" xml:space="preserve"><value>历史日志在结尾不是完整记录</value></data>
   <data name="Z385a5144ac" xml:space="preserve"><value>用户取消，未移动</value></data>
   <data name="Z389c335ba8" xml:space="preserve"><value>。请先正常退出后再整理。本程序不会强制结束可能正在移动文件的程序。</value></data>
@@ -315,7 +303,6 @@
   <data name="Z3ab496bafa" xml:space="preserve"><value>归档目录：</value></data>
   <data name="Z3ad5e153f7" xml:space="preserve"><value>有 </value></data>
   <data name="Z3b6cc718c4" xml:space="preserve"><value>白名单已包含：</value></data>
-  <data name="Z3bbded70f3" xml:space="preserve"><value>开始整理（</value></data>
   <data name="Z3c86bd8773" xml:space="preserve"><value> 无法读取：</value></data>
   <data name="Z3cd62ecee5" xml:space="preserve"><value>开始复制</value></data>
   <data name="Z3e3c8068bb" xml:space="preserve"><value>失败</value></data>
@@ -333,7 +320,6 @@
   <data name="Z41e5243e2d" xml:space="preserve"><value>目录</value></data>
   <data name="Z41f7e5d633" xml:space="preserve"><value>无法识别的启动参数：</value></data>
   <data name="Z422ab5f85e" xml:space="preserve"><value>正在扫描</value></data>
-  <data name="Z432518a865" xml:space="preserve"><value> 个临时副本已保留，没有自动删除。详情已显示在窗口下方。</value></data>
   <data name="Z435c5259e4" xml:space="preserve"><value>分类</value></data>
   <data name="Z43a2e1aba0" xml:space="preserve"><value>错误：</value></data>
   <data name="Z4460d88030" xml:space="preserve"><value>目录被占用 win32=</value></data>
@@ -362,30 +348,25 @@
   <data name="Z4d0b4688c7" xml:space="preserve"><value>取消</value></data>
   <data name="Z4d7d3cbdf7" xml:space="preserve"><value>目录内存在加密文件</value></data>
   <data name="Z4da16e490a" xml:space="preserve"><value>打开归档</value></data>
-  <data name="Z4de0ca50ea" xml:space="preserve"><value>撤销所选批次</value></data>
   <data name="Z4e89573613" xml:space="preserve"><value>设置导出路径无效，已拒绝启动，不会使用正式用户目录</value></data>
   <data name="Z4eb8818410" xml:space="preserve"><value>正在扫描桌面</value></data>
   <data name="Z4eb8f546ba" xml:space="preserve"><value>请先选择一条记录。</value></data>
   <data name="Z4ebef2a94c" xml:space="preserve"><value>正在整理</value></data>
   <data name="Z4f0bd9f6ab" xml:space="preserve"><value>没有可撤销的成功项目</value></data>
   <data name="Z4f8aae8715" xml:space="preserve"><value>原目录不是空目录</value></data>
-  <data name="Z4fb08632a5" xml:space="preserve"><value>标记为已人工处理</value></data>
   <data name="Z4fefb519ef" xml:space="preserve"><value>目录内存在稀疏文件，跨卷无法无损保留</value></data>
   <data name="Z50b61b6a40" xml:space="preserve"><value>正在核对历史记录…</value></data>
-  <data name="Z510acb1758" xml:space="preserve"><value>项被当前筛选条件隐藏</value></data>
   <data name="Z5156684c2b" xml:space="preserve"><value> | 最近修改保护 </value></data>
   <data name="Z5170672444" xml:space="preserve"><value>（</value></data>
   <data name="Z5173998c98" xml:space="preserve"><value>无法解析目标父目录</value></data>
   <data name="Z51991a5d11" xml:space="preserve"><value>成功</value></data>
   <data name="Z51c9571305" xml:space="preserve"><value>已有整理任务</value></data>
-  <data name="Z5337eb8450" xml:space="preserve"><value>项｜待完整扫描</value></data>
   <data name="Z53677aa52e" xml:space="preserve"><value>｜总体 </value></data>
   <data name="Z5395180221" xml:space="preserve"><value>部分完成</value></data>
   <data name="Z53c5939b6a" xml:space="preserve"><value>    隔离测试模式    来源：</value></data>
   <data name="Z545de16817" xml:space="preserve"><value>即将整理 </value></data>
   <data name="Z547cab2f88" xml:space="preserve"><value>旧版日志</value></data>
   <data name="Z549b9cc8e2" xml:space="preserve"><value>按下</value></data>
-  <data name="Z54bc3cb5f2" xml:space="preserve"><value>项｜耗时</value></data>
   <data name="Z54d8f903db" xml:space="preserve"><value>清理代码：</value></data>
   <data name="Z54e51835bc" xml:space="preserve"><value>已读取命名流</value></data>
   <data name="Z5505d9fb68" xml:space="preserve"><value>安全保护</value></data>
@@ -413,7 +394,6 @@
   <data name="Z5b08164f1a" xml:space="preserve"><value>无法判断文件是否为硬链接</value></data>
   <data name="Z5b0acd185d" xml:space="preserve"><value> 分钟</value></data>
   <data name="Z5b212936a1" xml:space="preserve"><value>本程序运行所依赖的文件受保护，不允许移动</value></data>
-  <data name="Z5bb254a6ea" xml:space="preserve"><value> 在归档后已被修改，仍要移回吗？</value></data>
   <data name="Z5bd4024e68" xml:space="preserve"><value>恢复自动整理</value></data>
   <data name="Z5c1094496d" xml:space="preserve"><value>无法重新核对归档内容：</value></data>
   <data name="Z5c5ff4c34b" xml:space="preserve"><value>残留目录只读核对，不自动删除</value></data>
@@ -436,16 +416,13 @@
   <data name="Z617b6aa638" xml:space="preserve"><value>名称列过窄</value></data>
   <data name="Z61adf4706a" xml:space="preserve"><value>正在检查未完成迁移</value></data>
   <data name="Z61b0c4bde2" xml:space="preserve"><value>源和目标同时存在，状态不确定，已保留双方</value></data>
-  <data name="Z61fbc09dcb" xml:space="preserve"><value>检查未完成迁移</value></data>
   <data name="Z6247055458" xml:space="preserve"><value>预览已失效，请重新预览</value></data>
   <data name="Z626af76a0c" xml:space="preserve"><value>加密文件无法无损迁移，已保护</value></data>
   <data name="Z629b530776" xml:space="preserve"><value>已计划</value></data>
   <data name="Z62e951a692" xml:space="preserve"><value>状态</value></data>
   <data name="Z6470544c58" xml:space="preserve"><value>目标：</value></data>
-  <data name="Z64728a7727" xml:space="preserve"><value>项</value></data>
   <data name="Z64b29508c9" xml:space="preserve"><value>测试模式必须提供隔离数据目录，不会使用正式用户目录</value></data>
   <data name="Z64c54bf68d" xml:space="preserve"><value>正在准备整理</value></data>
-  <data name="Z651d04bd34" xml:space="preserve"><value>临时副本</value></data>
   <data name="Z657319af8a" xml:space="preserve"><value>来源目录不能位于目标目录内部</value></data>
   <data name="Z65df48c57a" xml:space="preserve"><value>无法读取历史记录：</value></data>
   <data name="Z65dfad3387" xml:space="preserve"><value> 不可见</value></data>
@@ -459,7 +436,6 @@
   <data name="Z674f2c2a40" xml:space="preserve"><value>目标路径是符号链接或联接点，已拒绝写入</value></data>
   <data name="Z67c021fe9a" xml:space="preserve"><value>｜部分完成 </value></data>
   <data name="Z67dae160c2" xml:space="preserve"><value>无单独字节进度</value></data>
-  <data name="Z67fef6e214" xml:space="preserve"><value>恢复检查</value></data>
   <data name="Z68736af286" xml:space="preserve"><value>无法确认目标身份，已停止删除源文件</value></data>
   <data name="Z69bac43b8d" xml:space="preserve"><value>没有找到部分完成的文件夹记录。</value></data>
   <data name="Z69ce397b52" xml:space="preserve"><value> | 跳过 </value></data>
@@ -469,7 +445,6 @@
   <data name="Z6b09b9fd24" xml:space="preserve"><value>选择归档目录</value></data>
   <data name="Z6c14bd7f6f" xml:space="preserve"><value>关闭</value></data>
   <data name="Z6c45f5487e" xml:space="preserve"><value>源目录在删除确认后仍然存在或无法确认已消失</value></data>
-  <data name="Z6c51a20393" xml:space="preserve"><value>，失败 </value></data>
   <data name="Z6c742d5353" xml:space="preserve"><value>    来源：当前用户桌面</value></data>
   <data name="Z6c7f21d273" xml:space="preserve"><value>间隔（分钟）</value></data>
   <data name="Z6ca7728fe5" xml:space="preserve"><value>程序不自动删除这些目录。请打开原目录和归档目录，确认后再人工处理。</value></data>
@@ -485,13 +460,11 @@
   <data name="Z6fd15f4012" xml:space="preserve"><value>预览后内容已变化，请重新预览</value></data>
   <data name="Z7006ec18e2" xml:space="preserve"><value> 尺寸过小 </value></data>
   <data name="Z701dccbdbb" xml:space="preserve"><value>整理正在进行，将在当前文件的安全点取消，完成后再关闭。</value></data>
-  <data name="Z703b71f5dd" xml:space="preserve"><value>项，其中</value></data>
   <data name="Z707f69c90f" xml:space="preserve"><value>不是部分完成的文件夹记录</value></data>
   <data name="Z70b208202c" xml:space="preserve"><value>选择</value></data>
   <data name="Z71942e06dd" xml:space="preserve"><value>测试路径的上级目录不存在，已拒绝启动</value></data>
   <data name="Z72555863ed" xml:space="preserve"><value>同卷移动前已记录</value></data>
   <data name="Z726b6ec55f" xml:space="preserve"><value>删除确认</value></data>
-  <data name="Z72769728a1" xml:space="preserve"><value>正在完整扫描：</value></data>
   <data name="Z72fd80044c" xml:space="preserve"><value>临时副本与记录的校验不一致，已保留源文件和临时副本</value></data>
   <data name="Z733412fb96" xml:space="preserve"><value>白名单：</value></data>
   <data name="Z733c815c3b" xml:space="preserve"><value>无法读取文件时间，已保护：</value></data>
@@ -499,7 +472,6 @@
   <data name="Z74814b8e9b" xml:space="preserve"><value>返回长度超出缓冲区</value></data>
   <data name="Z74cf502d6b" xml:space="preserve"><value>撤销结果</value></data>
   <data name="Z74de4b4452" xml:space="preserve"><value>原目录存在未知备用数据流</value></data>
-  <data name="Z74f1ad6bbe" xml:space="preserve"><value>，取消 </value></data>
   <data name="Z753cf75d0d" xml:space="preserve"><value> | 间隔 </value></data>
   <data name="Z754d303c47" xml:space="preserve"><value>无法读取源访问控制列表</value></data>
   <data name="Z7578aeeb71" xml:space="preserve"><value> 总计=</value></data>
@@ -516,7 +488,6 @@
   <data name="Z798802a6b4" xml:space="preserve"><value> | 自动整理 </value></data>
   <data name="Z79baf08acc" xml:space="preserve"><value> | 成功 </value></data>
   <data name="Z79cc871ca9" xml:space="preserve"><value>开始</value></data>
-  <data name="Z79d2b79084" xml:space="preserve"><value>已扫描文件 </value></data>
   <data name="Z79f36739e7" xml:space="preserve"><value>打开原目录</value></data>
   <data name="Z7b351fd17f" xml:space="preserve"><value>删除重试</value></data>
   <data name="Z7b85f4b74a" xml:space="preserve"><value>，已保护</value></data>
@@ -562,8 +533,6 @@
   <data name="Z86eeda871f" xml:space="preserve"><value>无法确认目标身份</value></data>
   <data name="Z8703d7ba63" xml:space="preserve"><value>失败：</value></data>
   <data name="Z87c12845b0" xml:space="preserve"><value>不能撤销</value></data>
-  <data name="Z87cf22c13d" xml:space="preserve"><value>项｜待确认</value></data>
-  <data name="Z8844a86963" xml:space="preserve"><value>没有需要人工处理的临时副本。</value></data>
   <data name="Z8872ba182f" xml:space="preserve"><value>正在检查</value></data>
   <data name="Z8875cf9eb0" xml:space="preserve"><value>无法打开 win32=</value></data>
   <data name="Z88b5b1bc13" xml:space="preserve"><value>待移动</value></data>
@@ -597,10 +566,9 @@
   <data name="Z942f7e3f3e" xml:space="preserve"><value>临时副本：</value></data>
   <data name="Z9482b8a0e6" xml:space="preserve"><value>目录中存在新增项目</value></data>
   <data name="Z94c3b2d770" xml:space="preserve"><value>窗口已隐藏到托盘。结束程序请使用托盘菜单中的“退出程序”。</value></data>
-  <data name="Z94e635ff9e" xml:space="preserve"><value>预览完成｜共</value></data>
   <data name="Z94fc5d9621" xml:space="preserve"><value>已有任务正在执行。</value></data>
   <data name="Z955b71a6aa" xml:space="preserve"><value>表格宽度不足：</value></data>
-  <data name="Z9644304368" xml:space="preserve"><value>已人工处理</value></data>
+  <data name="Z9644304368" xml:space="preserve"><value>已忽略</value></data>
   <data name="Z967d1301c1" xml:space="preserve"><value>文件身份不一致</value></data>
   <data name="Z973d15a02e" xml:space="preserve"><value>浅灰背景</value></data>
   <data name="Z9742cd9ffb" xml:space="preserve"><value>数据目录</value></data>
@@ -636,16 +604,13 @@
   <data name="Za3571d2e63" xml:space="preserve"><value>无法保存</value></data>
   <data name="Za3ab7f188d" xml:space="preserve"><value>/秒</value></data>
   <data name="Za4fc791d2f" xml:space="preserve"><value>等待整理</value></data>
-  <data name="Za56870c70a" xml:space="preserve"><value>，部分完成 </value></data>
   <data name="Za5ffdc95ee" xml:space="preserve"><value>已取消</value></data>
   <data name="Za89b2da469" xml:space="preserve"><value>目标在删除源之前发生变化</value></data>
   <data name="Za8ce402665" xml:space="preserve"><value>显示活动</value></data>
   <data name="Za8e9004f39" xml:space="preserve"><value>提交前临时副本发生变化，已保留源文件</value></data>
-  <data name="Za9bc81c46e" xml:space="preserve"><value>撤销最近一次可恢复的整理。原位置已存在的文件不会被覆盖。</value></data>
   <data name="Za9c26f66ab" xml:space="preserve"><value>已用时间：0.0秒</value></data>
   <data name="Zaaa92fade9" xml:space="preserve"><value>无法取得安全句柄</value></data>
   <data name="Zaabc794824" xml:space="preserve"><value>目录包含符号链接或联接点，已保护</value></data>
-  <data name="Zaaee7eed0b" xml:space="preserve"><value>自动删除已关闭。以下临时副本已保留，请打开位置后人工处理。</value></data>
   <data name="Zab3656a956" xml:space="preserve"><value>提示</value></data>
   <data name="Zabbc6b3aab" xml:space="preserve"><value>这两份配置的整理选项相同</value></data>
   <data name="Zac1261d017" xml:space="preserve"><value> 归档：</value></data>
@@ -655,23 +620,18 @@
   <data name="Zad6bf3c638" xml:space="preserve"><value>无法读取文件属性，已保护：</value></data>
   <data name="Zad7751560d" xml:space="preserve"><value>源文件只清理了一部分。已停止自动删除，请人工确认</value></data>
   <data name="Zadcefa13ae" xml:space="preserve"><value>目标提交后的检查中断，已停止清理源文件：</value></data>
-  <data name="Zae05880411" xml:space="preserve"><value>反选</value></data>
   <data name="Zae3939ef5c" xml:space="preserve"><value> | 部分完成 </value></data>
   <data name="Zae41cf87d9" xml:space="preserve"><value>部分完成：</value></data>
   <data name="Zaf71bc5cc4" xml:space="preserve"><value>修改时间</value></data>
   <data name="Zaf7ce0ca55" xml:space="preserve"><value>删除前预检</value></data>
   <data name="Zaf90809619" xml:space="preserve"><value>方式</value></data>
-  <data name="Zb149576d8c" xml:space="preserve"><value>项｜已保护</value></data>
-  <data name="Zb1d48e63d7" xml:space="preserve"><value>撤销完成：恢复 </value></data>
   <data name="Zb201251107" xml:space="preserve"><value>无法解析文件所在目录。</value></data>
   <data name="Zb2771d4327" xml:space="preserve"><value>设置开机自启动失败：</value></data>
   <data name="Zb280d4bdb7" xml:space="preserve"><value>没有需要完整安全扫描的文件夹</value></data>
-  <data name="Zb291c41888" xml:space="preserve"><value>项｜待整理</value></data>
   <data name="Zb2a4082da5" xml:space="preserve"><value>同卷移动</value></data>
   <data name="Zb30c0d9448" xml:space="preserve"><value>。请在整理历史中恢复或人工处理</value></data>
   <data name="Zb31dcc4784" xml:space="preserve"><value>发现符号链接或联接点，已中止：</value></data>
   <data name="Zb34e55f674" xml:space="preserve"><value>预览后类型已变化</value></data>
-  <data name="Zb3e04aa197" xml:space="preserve"><value>%）</value></data>
   <data name="Zb3ed4ef445" xml:space="preserve"><value>启用自动整理</value></data>
   <data name="Zb4bb40bf7d" xml:space="preserve"><value> 自动=</value></data>
   <data name="Zb4ef8d1f20" xml:space="preserve"><value>测试路径不在专用测试工作区，已拒绝启动：</value></data>
@@ -685,7 +645,6 @@
   <data name="Zb83a24ed4d" xml:space="preserve"><value>无法保留目录访问权限，已中止：</value></data>
   <data name="Zb921e3730b" xml:space="preserve"><value>已有整理任务正在执行。</value></data>
   <data name="Zb94e008857" xml:space="preserve"><value>自动整理待命</value></data>
-  <data name="Zb9f70d58fe" xml:space="preserve"><value>｜目录 </value></data>
   <data name="Zb9fa457c95" xml:space="preserve"><value>没有可撤销的已完成项目</value></data>
   <data name="Zba02ad8685" xml:space="preserve"><value>确认整理</value></data>
   <data name="Zba0b65ca5e" xml:space="preserve"><value>已完成复制和校验</value></data>
@@ -695,7 +654,6 @@
   <data name="Zbbb768c18f" xml:space="preserve"><value>。状态不确定，已保留现有数据</value></data>
   <data name="Zbc53a5ec84" xml:space="preserve"><value>自动整理完成</value></data>
   <data name="Zbdb1325015" xml:space="preserve"><value>白名单（按名称，不区分大小写）</value></data>
-  <data name="Zbe449330f4" xml:space="preserve"><value>完整扫描完成｜耗时</value></data>
   <data name="Zbe70be5a2e" xml:space="preserve"><value>禁用</value></data>
   <data name="Zbe80e2b3c0" xml:space="preserve"><value>项目详情</value></data>
   <data name="Zbe866cdc7f" xml:space="preserve"><value>没有命名备用数据流</value></data>
@@ -704,13 +662,11 @@
   <data name="Zbefd15e710" xml:space="preserve"><value> 个已选项目，开始后这些项目也会被整理。</value></data>
   <data name="Zbf0ac89783" xml:space="preserve"><value>状态：</value></data>
   <data name="Zbf275f24b6" xml:space="preserve"><value>目标已提交，但源文件仍在。状态：已复制，源未完全清理</value></data>
-  <data name="Zc067967178" xml:space="preserve"><value>成功 </value></data>
   <data name="Zc06e429c5f" xml:space="preserve"><value>无法读取历史日志：</value></data>
   <data name="Zc12ad4bcc8" xml:space="preserve"><value>无法读取详情：</value></data>
   <data name="Zc12b0872b8" xml:space="preserve"><value>配置文件已保存，但开机自启动写入失败：</value></data>
   <data name="Zc25218c68c" xml:space="preserve"><value>源和目标同时存在，需要人工确认</value></data>
   <data name="Zc29a5acaed" xml:space="preserve"><value>项目目录、快捷方式、程序和白名单仍按原规则保护，本页不改变这些规则。</value></data>
-  <data name="Zc383e5af69" xml:space="preserve"><value>没有发现未完成的迁移记录。</value></data>
   <data name="Zc3bb2b7166" xml:space="preserve"><value>阶段：</value></data>
   <data name="Zc41e35c6f3" xml:space="preserve"><value>。调度状态保存失败</value></data>
   <data name="Zc494960c92" xml:space="preserve"><value>目标是重解析点</value></data>
@@ -727,7 +683,6 @@
   <data name="Zca5b78c46f" xml:space="preserve"><value>表格左侧仍被配置区占用</value></data>
   <data name="Zca8ae5e616" xml:space="preserve"><value>无法读取文件，已保护：</value></data>
   <data name="Zcac368d37d" xml:space="preserve"><value>。调度状态保存失败，自动整理已暂停</value></data>
-  <data name="Zcb36af8d16" xml:space="preserve"><value>检查残留目录</value></data>
   <data name="Zcb84a961b0" xml:space="preserve"><value>设置已保存</value></data>
   <data name="Zcc7ec5ea4e" xml:space="preserve"><value>测试路径的上级目录是重解析点，已拒绝启动</value></data>
   <data name="Zccafb5783f" xml:space="preserve"><value>修改时间：</value></data>
@@ -739,7 +694,6 @@
   <data name="Zceb8acee4d" xml:space="preserve"><value>原位置已存在同名项目，未覆盖</value></data>
   <data name="Zcff4bd77d3" xml:space="preserve"><value> | 开机启动 </value></data>
   <data name="Zd0714aa999" xml:space="preserve"><value>尚未选择。程序不会自动采用任何一份。</value></data>
-  <data name="Zd1d46ad324" xml:space="preserve"><value>位置：</value></data>
   <data name="Zd22ea5d259" xml:space="preserve"><value>隔离示例 A：未启用自动整理</value></data>
   <data name="Zd3f88ada6d" xml:space="preserve"><value>详情窗口</value></data>
   <data name="Zd4419348f0" xml:space="preserve"><value> 间隔=</value></data>
@@ -769,7 +723,6 @@
   <data name="Zdba021c5a4" xml:space="preserve"><value>归档目录是重解析点</value></data>
   <data name="Zdc1b6d27b6" xml:space="preserve"><value>不能把文件夹移动到自身内部</value></data>
   <data name="Zdc7bc38bae" xml:space="preserve"><value>原路径：</value></data>
-  <data name="Zdca834a05c" xml:space="preserve"><value>｜正在检查：</value></data>
   <data name="Zdcc76d8523" xml:space="preserve"><value>无法读取历史日志，本次未移动：</value></data>
   <data name="Zde3ff19271" xml:space="preserve"><value>归档目录尚不存在。执行整理时才会创建。</value></data>
   <data name="Zde47f5b21a" xml:space="preserve"><value>整理完成</value></data>
@@ -780,7 +733,6 @@
   <data name="Zdfb5cc98b6" xml:space="preserve"><value>目标归档目录</value></data>
   <data name="Ze0c29eaeb3" xml:space="preserve"><value>复制路径</value></data>
   <data name="Ze0d82d496f" xml:space="preserve"><value>无法核对ACL或备用数据流</value></data>
-  <data name="Ze1013bb0d2" xml:space="preserve"><value>查看临时副本</value></data>
   <data name="Ze16e4ee10d" xml:space="preserve"><value>无法分配日志文件名</value></data>
   <data name="Ze22322d4fb" xml:space="preserve"><value>源或目标路径发生变化</value></data>
   <data name="Ze2daa0229f" xml:space="preserve"><value>原目录是重解析点</value></data>
@@ -794,7 +746,6 @@
   <data name="Ze6d6ee55d5" xml:space="preserve"><value>测试模式必须提供隔离数据目录，不会创建正式用户目录</value></data>
   <data name="Ze6f9c7a3c9" xml:space="preserve"><value>正在安全取消，完成后关闭</value></data>
   <data name="Ze7057fb565" xml:space="preserve"><value>已保护</value></data>
-  <data name="Ze836e4e014" xml:space="preserve"><value>清除预览</value></data>
   <data name="Ze84cee604e" xml:space="preserve"><value>日志：</value></data>
   <data name="Ze869671373" xml:space="preserve"><value>来源目录无效，已拒绝启动，不会使用正式用户目录</value></data>
   <data name="Ze86aaefdad" xml:space="preserve"><value>未完成迁移</value></data>
@@ -804,14 +755,11 @@
   <data name="Ze94988a57d" xml:space="preserve"><value>源内容与记录不一致，临时副本可能仍有唯一数据，已保留，请人工确认</value></data>
   <data name="Ze98c488e69" xml:space="preserve"><value>待确认项目未确认，已跳过</value></data>
   <data name="Ze99b48a29b" xml:space="preserve"><value>已完成</value></data>
-  <data name="Zea036fbebf" xml:space="preserve"><value>撤销整理</value></data>
   <data name="Zea063c10fc" xml:space="preserve"><value>目录位于系统、程序或本程序目录</value></data>
   <data name="Zeabdac2e95" xml:space="preserve"><value>目录时间异常，已保护</value></data>
   <data name="Zeaf547d443" xml:space="preserve"><value>请先预览整理结果。</value></data>
-  <data name="Zeb6aaba1a1" xml:space="preserve"><value>秒</value></data>
   <data name="Zec0dea6d44" xml:space="preserve"><value>发现旧版配置</value></data>
   <data name="Zec42d2a0f7" xml:space="preserve"><value>测试目录与真实桌面、正式用户目录或正式归档重叠，已拒绝启动</value></data>
-  <data name="Zec77cc2ce6" xml:space="preserve"><value>将按批次记录把文件移回原位置。原位置已有同名项目时不会覆盖。</value></data>
   <data name="Zed7e229adc" xml:space="preserve"><value>这里只核对历史中的残留目录，不自动删除。请打开原目录和归档目录后人工处理。</value></data>
   <data name="Zed890558db" xml:space="preserve"><value>保存设置测试必须使用隔离目录</value></data>
   <data name="Zed8d91c17e" xml:space="preserve"><value>扫描桌面</value></data>
@@ -824,7 +772,6 @@
   <data name="Zf16d04a07a" xml:space="preserve"><value>无法读取目录备用数据流：</value></data>
   <data name="Zf18325f885" xml:space="preserve"><value>清理详情：</value></data>
   <data name="Zf23dbdf9dc" xml:space="preserve"><value>本程序运行目录受保护，不允许移动</value></data>
-  <data name="Zf24ddc2bef" xml:space="preserve"><value>已选</value></data>
   <data name="Zf2878ae6e3" xml:space="preserve"><value>操作已取消</value></data>
   <data name="Zf2e762ab3f" xml:space="preserve"><value>删除前检查</value></data>
   <data name="Zf2e889ac2a" xml:space="preserve"><value>仅剩空目录。</value></data>
@@ -834,7 +781,7 @@
   <data name="Zf41bb6914b" xml:space="preserve"><value>无法写入实际目标路径，已保留源文件和临时副本：</value></data>
   <data name="Zf4252a83aa" xml:space="preserve"><value>请先退出旧版本</value></data>
   <data name="Zf46fd16d0a" xml:space="preserve"><value>已迁移配置，并复制 </value></data>
-  <data name="Zf59ee10bb9" xml:space="preserve"><value>自动整理普通文件夹（默认关闭。需要完整扫描的普通目录不会自动整理，项目目录始终排除）</value></data>
+  <data name="Zf59ee10bb9" xml:space="preserve"><value>自动整理普通文件夹（默认关闭。还没检查过的普通文件夹不会自动整理，项目文件夹始终排除）</value></data>
   <data name="Zf5b388df29" xml:space="preserve"><value>隐藏活动</value></data>
   <data name="Zf5d8f7a100" xml:space="preserve"><value>其他原生Windows错误 </value></data>
   <data name="Zf64438187a" xml:space="preserve"><value>｜</value></data>
@@ -892,7 +839,7 @@
   <data name="Attention.Item" xml:space="preserve"><value>项目</value></data>
   <data name="Attention.What" xml:space="preserve"><value>发生了什么</value></data>
   <data name="Attention.Dismiss" xml:space="preserve"><value>忽略</value></data>
-  <data name="Attention.DismissExplain" xml:space="preserve"><value>忽略 {0}？不会删除任何文件。同名项目可以再次整理。</value></data>
+  <data name="Attention.DismissExplain" xml:space="preserve"><value>忽略 {0}？不会删除任何文件。没有留下临时副本。同名项目可以再次整理。</value></data>
   <data name="Attention.OpenOriginal" xml:space="preserve"><value>打开原始文件夹</value></data>
   <data name="Attention.OpenArchive" xml:space="preserve"><value>打开归档文件夹</value></data>
   <data name="Attention.OpenTemporary" xml:space="preserve"><value>打开临时副本</value></data>
@@ -900,4 +847,12 @@
   <data name="Attention.FolderMissing" xml:space="preserve"><value>这个文件夹已经不在了。</value></data>
   <data name="Attention.Unnamed" xml:space="preserve"><value>未命名项目</value></data>
   <data name="Attention.DismissMissed" xml:space="preserve"><value>这一项没能忽略。</value></data>
+  <data name="Main.ScanTip" xml:space="preserve"><value>列出桌面上的项目。在你整理之前不会移动任何文件。</value></data>
+  <data name="Main.ClearList" xml:space="preserve"><value>清空列表</value></data>
+  <data name="Main.ScanNoticeOne" xml:space="preserve"><value>{0} 个大文件夹还没有检查完，所以没有选中。</value></data>
+  <data name="Scan.PreviewDoneOne" xml:space="preserve"><value>预览完成｜共 {0} 项｜待整理 {1}｜已保护 {2}｜待确认 {3}｜待完整扫描 {4}｜耗时 {5} 秒</value></data>
+  <data name="Attention.CountOne" xml:space="preserve"><value>{0} 项需要处理。这里不会替你删除任何文件。</value></data>
+  <data name="Attention.DismissExplainCopy" xml:space="preserve"><value>忽略 {0}？不会删除任何文件。临时副本仍在这里：{1}</value></data>
+  <data name="Attention.NeedsReview" xml:space="preserve"><value>这一项没有完成。请查看原来的文件夹和归档文件夹。不会删除任何文件。</value></data>
+  <data name="Attention.CopyKept" xml:space="preserve"><value>临时副本仍在这里：{0}。没有删除任何文件。</value></data>
 </root>

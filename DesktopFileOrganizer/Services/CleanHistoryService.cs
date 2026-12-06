@@ -230,7 +230,23 @@ public sealed class CleanHistoryService
         return count;
     }
 
-    public IReadOnlyList<ResidualDirectoryFinding> InspectResidualDirectories(IEnumerable<string>? whitelist = null)
+    public int CountNeedsAttention(IEnumerable<string>? whitelist, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var open = ListOpenStages().Count;
+        cancellationToken.ThrowIfCancellationRequested();
+        return open + InspectResidualDirectories(whitelist, cancellationToken).Count;
+    }
+
+    public int CountUndoCandidates(string batchFile)
+    {
+        var record = LoadBatch(batchFile);
+        if (record == null)
+            return 0;
+        return record.Items.Count(UndoCandidate);
+    }
+
+    public IReadOnlyList<ResidualDirectoryFinding> InspectResidualDirectories(IEnumerable<string>? whitelist = null, CancellationToken cancellationToken = default)
     {
         var names = WhiteNames(whitelist);
         var findings = new List<ResidualDirectoryFinding>();
@@ -254,9 +270,8 @@ public sealed class CleanHistoryService
                 continue;
             foreach (var item in record.Items)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!IsDirectoryItem(item) || HistoryCodes.Status(item) != ItemStatus.PartialComplete || item.ResidualCleaned)
-                    continue;
-                if (string.Equals(item.Stage, MoveStages.Acknowledged, StringComparison.Ordinal))
                     continue;
                 findings.Add(DescribeResidual(file, record, item, names));
             }
@@ -753,7 +768,7 @@ public sealed class CleanHistoryService
         };
     }
 
-    public IReadOnlyList<RecoveryFinding> InspectRecovery()
+    public IReadOnlyList<RecoveryFinding> InspectRecovery(CancellationToken cancellationToken = default)
     {
         var findings = new List<RecoveryFinding>();
         var batchDir = Path.Combine(_logsDirectory, "batches");
@@ -762,6 +777,7 @@ public sealed class CleanHistoryService
 
         foreach (var journal in Directory.GetFiles(batchDir, "*.journal.jsonl"))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Dictionary<string, JournalLine> last;
             try
             {
@@ -782,7 +798,7 @@ public sealed class CleanHistoryService
                 var sourceExists = !string.IsNullOrWhiteSpace(line.Source) && (File.Exists(line.Source) || Directory.Exists(line.Source));
                 var stagingExists = !string.IsNullOrWhiteSpace(line.Staging) && (File.Exists(line.Staging) || Directory.Exists(line.Staging));
                 var targetExists = !string.IsNullOrWhiteSpace(line.Target) && (File.Exists(line.Target) || Directory.Exists(line.Target));
-                if (line.Stage is MoveStages.Completed or MoveStages.Acknowledged or MoveStages.ResidualCleaned)
+                if (line.Stage == MoveStages.Completed)
                     continue;
                 var unfinished = line.Stage is MoveStages.Verified or MoveStages.Copying or MoveStages.Planned or MoveStages.SourceDeleting or MoveStages.Partial or MoveStages.Committed;
                 if (!unfinished && !stagingExists)
@@ -1080,7 +1096,7 @@ public sealed class CleanHistoryService
         if (stagingExists && sourceExists && !targetExists && sourceHashMatches && stagingHashMatches && !string.IsNullOrWhiteSpace(staging) && Directory.Exists(staging) && !File.Exists(staging))
             return L.Get("Z3f5d1790ab");
         if (stagingExists && sourceExists && !targetExists && sourceHashMatches && stagingHashMatches)
-            return L.Get("Zd99f30c571") + staging;
+            return L.Format("Attention.CopyKept", staging);
         if (stagingExists && sourceExists && !sourceHashMatches)
             return L.Get("Ze94988a57d");
         if (stagingExists && sourceExists && !stagingHashMatches)
@@ -1089,7 +1105,7 @@ public sealed class CleanHistoryService
             return L.Get("Z30aaf5b6c5");
         if (targetExists && sourceExists)
             return L.Get("Zc25218c68c");
-        return L.Get("Z5f86c47fa4") + stage + L.Get("Zbbb768c18f");
+        return L.Get("Attention.NeedsReview");
     }
 
     private static UndoItemOutcome Outcome(CleanBatchItemRecord item, ItemStatus status, string message) => new()

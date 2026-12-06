@@ -21,6 +21,9 @@ public static class L
         return string.Format(CultureInfo.CurrentUICulture, template, args);
     }
 
+    public static string Count(int count, string oneKey, string manyKey)
+        => Format(count == 1 ? oneKey : manyKey, count);
+
     public static string Status(ItemStatus status) => Get("Status." + status);
 
     public static string Kind(ItemKind kind) => Get("Kind." + kind);
