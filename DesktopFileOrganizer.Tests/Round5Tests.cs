@@ -24,7 +24,7 @@ public class Round5Tests
             });
             var item = Probe.One(result, "bundle");
             Assert.NotEqual(ItemStatus.Success, item.StatusCode);
-            Assert.Contains("已保留", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "已保留");
             Assert.True(Directory.Exists(Path.Combine(area.Archive, ".dfo-staging")));
             Assert.True(File.Exists(kept));
             Assert.False(File.Exists(removed));
@@ -54,7 +54,7 @@ public class Round5Tests
             var kept = Directory.EnumerateFiles(area.Archive, "*", SearchOption.AllDirectories)
                 .First(file => file.Contains(".dfo-staging", StringComparison.OrdinalIgnoreCase));
             Assert.Equal("UNIQUE-STAGING-DATA", File.ReadAllText(kept));
-            Assert.Contains("已保留", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "已保留");
             return item.Remark;
         });
     }
@@ -217,7 +217,7 @@ public class Round5Tests
                 var second = area.Execute(area.Preview(), mode: CleanMode.Manual);
                 var again = Probe.One(second, "again.txt");
                 Assert.Equal(ItemStatus.Protected, again.StatusCode);
-                Assert.Contains("未完成迁移", again.Remark);
+                Assert.True(LegacyDisplay.Shows(again.Remark, "Organize.StillOpenTarget") || LegacyDisplay.Shows(again.Remark, "Organize.StillOpenCopy"), again.Remark);
                 Assert.Contains(Probe.One(first, "again.txt").TargetPath, again.Remark);
                 Assert.Equal(1, Directory.EnumerateFiles(area.Archive, "again.txt", SearchOption.AllDirectories)
                     .Count(file => !file.Contains(".dfo-staging", StringComparison.OrdinalIgnoreCase)));
@@ -289,7 +289,7 @@ public class Round5Tests
             Assert.Equal("CancelledPartial", entry.Summary);
             var classified = Classify(result);
             Assert.NotEqual(AutoRunKind.Success, classified.Kind);
-            Assert.Contains("已取消，部分项目已经完成", classified.Detail);
+            LegacyDisplay.Contains(classified.Detail, "已取消，部分项目已经完成");
             return entry.Summary + " " + classified.Detail;
         });
     }
@@ -317,8 +317,8 @@ public class Round5Tests
             });
             var item = Probe.One(result, "pack");
             Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
-            Assert.Contains("清理过程中取消", item.Remark);
-            Assert.DoesNotContain("源数据完整保留", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "清理过程中取消");
+            Assert.False(LegacyDisplay.Shows(item.Remark, "Phrase.TheSnapshotWasCheckedAgainThe"), item.Remark);
             Assert.True(Directory.Exists(root));
             var finding = area.History.InspectRecovery().Single(x => x.Source.Equals(root, StringComparison.OrdinalIgnoreCase));
             Assert.Equal(MoveStages.Partial, finding.Stage);

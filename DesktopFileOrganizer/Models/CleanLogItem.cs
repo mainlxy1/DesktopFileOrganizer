@@ -1,8 +1,5 @@
 namespace DesktopFileOrganizer.Models;
 
-/// <summary>
-/// 整理摘要日志。旧版日志只有基础字段，反序列化时新字段保持默认值。
-/// </summary>
 public class CleanLogItem
 {
     public int SchemaVersion { get; set; }
@@ -15,7 +12,13 @@ public class CleanLogItem
 
     public string ItemType { get; set; } = string.Empty;
 
+    public string KindCode { get; set; } = string.Empty;
+
     public string CategoryName { get; set; } = string.Empty;
+
+    public string CategoryKey { get; set; } = string.Empty;
+
+    public string ArchiveSegment { get; set; } = string.Empty;
 
     public string SourcePath { get; set; } = string.Empty;
 
@@ -24,6 +27,8 @@ public class CleanLogItem
     public string ActualTargetPath { get; set; } = string.Empty;
 
     public string Status { get; set; } = string.Empty;
+
+    public string StatusCode { get; set; } = string.Empty;
 
     public string Stage { get; set; } = string.Empty;
 

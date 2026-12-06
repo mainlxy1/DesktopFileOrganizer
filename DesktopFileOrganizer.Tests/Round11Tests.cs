@@ -129,9 +129,9 @@ public class Round11Tests
             Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
             Assert.True(item.FailureCode == CleanupCodes.SourceDirectoryBusy, item.FailureCode + " | " + item.FailureDetail + " | " + item.Remark);
             Assert.Contains("win32=32", item.FailureDetail);
-            Assert.Contains("最终删除", item.FailureDetail);
-            Assert.Contains("源清理状态未确认", item.Remark);
-            Assert.DoesNotContain("仅剩空目录", item.Remark);
+            LegacyDisplay.Contains(item.FailureDetail, "最终删除");
+            LegacyDisplay.Contains(item.Remark, "源清理状态未确认");
+            LegacyDisplay.DoesNotContain(item.Remark, "仅剩空目录");
             Assert.True(Directory.Exists(root));
             Assert.Empty(Directory.EnumerateFileSystemEntries(root));
             Assert.Equal("held", File.ReadAllText(Path.Combine(item.TargetPath, "a.txt")));
@@ -194,9 +194,9 @@ public class Round11Tests
                 Assert.True(query.Readable, query.Reason);
                 Assert.Equal(0, query.NtStatus);
                 Assert.Equal(0, query.ReturnedLength);
-                Assert.Equal("目录", query.ObjectKind);
+                Assert.Equal(L.Get("Phrase.Folder"), query.ObjectKind);
                 Assert.Empty(query.Names);
-                Assert.DoesNotContain("无法", query.Reason);
+                LegacyDisplay.DoesNotContain(query.Reason, "无法");
                 return query.Reason + " len=" + query.ReturnedLength;
             }
             finally
@@ -218,7 +218,7 @@ public class Round11Tests
             Assert.NotEqual(ItemStatus.Success, item.StatusCode);
             Assert.True(File.Exists(child), item.Remark);
             Assert.Equal("stay", File.ReadAllText(child));
-            Assert.True((item.Remark + item.ErrorMessage + item.FailureDetail).Contains("备用数据流", StringComparison.Ordinal) || item.FailureCode == CleanupCodes.DirectoryStreamUnknown, item.Remark + item.FailureDetail);
+            Assert.True(LegacyDisplay.Matches(item.Remark + item.ErrorMessage + item.FailureDetail, "备用数据流") || item.FailureCode == CleanupCodes.DirectoryStreamUnknown, item.Remark + item.FailureDetail);
             return item.Remark + item.FailureDetail;
         });
     }
@@ -232,7 +232,7 @@ public class Round11Tests
             var targetCount = Directory.GetFileSystemEntries(item.TargetPath).Length;
             var cleaned = area.History.CleanResidualDirectory(finding.BatchFile, finding.ItemId, true, null, CancellationToken.None);
             Assert.False(cleaned.Cleaned, cleaned.Message);
-            Assert.Contains("不自动删除", cleaned.Message);
+            LegacyDisplay.Contains(cleaned.Message, "不自动删除");
             Assert.True(Directory.Exists(item.SourcePath));
             Assert.Empty(Directory.EnumerateFileSystemEntries(item.SourcePath));
             Assert.Equal(targetCount, Directory.GetFileSystemEntries(item.TargetPath).Length);
@@ -391,8 +391,8 @@ public class Round11Tests
                 }
             }), "取消夹");
             Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
-            Assert.Contains("取消", item.Remark);
-            Assert.DoesNotContain("仅剩空目录，归档内容已校验", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "取消");
+            LegacyDisplay.DoesNotContain(item.Remark, "仅剩空目录，归档内容已校验");
             Assert.True(File.Exists(child));
             Assert.Equal("stay", File.ReadAllText(child));
             return item.Remark;
@@ -588,8 +588,8 @@ public class Round11Tests
                     }
                 }), "note.txt");
                 Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
-                Assert.DoesNotContain("仅剩空目录", item.Remark);
-                Assert.Contains("源内容未完全清理", item.Remark);
+                LegacyDisplay.DoesNotContain(item.Remark, "仅剩空目录");
+                LegacyDisplay.Contains(item.Remark, "源内容未完全清理");
                 Assert.True(File.Exists(file));
                 Assert.False(string.IsNullOrWhiteSpace(item.FailureCode));
                 return item.FailureCode + " " + item.Remark;
@@ -618,8 +618,8 @@ public class Round11Tests
                 }
             }), "半截");
             Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
-            Assert.DoesNotContain("仅剩空目录", item.Remark);
-            Assert.Contains("源内容未完全清理", item.Remark);
+            LegacyDisplay.DoesNotContain(item.Remark, "仅剩空目录");
+            LegacyDisplay.Contains(item.Remark, "源内容未完全清理");
             Assert.True(File.Exists(child));
             return item.Remark;
         });
@@ -651,7 +651,7 @@ public class Round11Tests
                 Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
                 Assert.True(Directory.Exists(root));
                 Assert.Empty(Directory.EnumerateFileSystemEntries(root));
-                Assert.Contains("仅剩空目录，归档内容已校验", item.Remark);
+                LegacyDisplay.Contains(item.Remark, "仅剩空目录，归档内容已校验");
                 Assert.Equal("gone", File.ReadAllText(Path.Combine(item.TargetPath, "a.txt")));
                 Assert.False(string.IsNullOrWhiteSpace(item.FailureDetail));
                 return item.FailureCode + " " + item.Remark;
@@ -685,8 +685,8 @@ public class Round11Tests
                 }
             }), "目标变");
             Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
-            Assert.DoesNotContain("归档内容已校验", item.Remark);
-            Assert.Contains("源内容未完全清理", item.Remark);
+            LegacyDisplay.DoesNotContain(item.Remark, "归档内容已校验");
+            LegacyDisplay.Contains(item.Remark, "源内容未完全清理");
             Assert.True(File.Exists(Path.Combine(root, "a.txt")));
             return item.FailureCode + " " + item.Remark;
         });
@@ -934,7 +934,7 @@ public class Round11Tests
 
         var finding = area.History.InspectResidualDirectories().Single(x => x.Name == name);
         Assert.False(finding.CanClean, finding.Reason);
-        Assert.Contains("不自动删除", finding.Reason);
+        LegacyDisplay.Contains(finding.Reason, "不自动删除");
         return (new FileMoveItem { Name = name, SourcePath = root, TargetPath = finding.Target }, finding);
     }
 

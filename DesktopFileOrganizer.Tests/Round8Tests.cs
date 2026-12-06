@@ -38,16 +38,16 @@ public class Round8Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => preview.Text == "预览整理" && preview.Enabled, 60000, form);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 60000, form);
                 var start = Find<Button>(form, "start");
                 var status = Find<Label>(form, "status");
                 var watch = Stopwatch.StartNew();
                 start.PerformClick();
                 var seen = status.Text;
                 watch.Stop();
-                Assert.Contains("正在准备", seen);
+                LegacyDisplay.Contains(seen, "正在准备");
                 Find<Button>(form, "cancelScan").PerformClick();
-                PumpUntil(() => status.Text.Contains("已取消", StringComparison.Ordinal) || status.Text.Contains("未移动", StringComparison.Ordinal), 60000, form);
+                PumpUntil(() => LegacyDisplay.Matches(status.Text, "已取消") || LegacyDisplay.Matches(status.Text, "未移动"), 60000, form);
                 Assert.True(File.Exists(Path.Combine(area.Source, "n000.txt")));
                 Assert.False(Directory.Exists(area.Archive) && Directory.EnumerateFiles(area.Archive, "*", SearchOption.AllDirectories).Any());
                 var note = "点击到准备状态 " + watch.ElapsedMilliseconds + " ms";
@@ -182,13 +182,14 @@ public class Round8Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => preview.Enabled && preview.Text == "预览整理", 20000);
-                var pending = Find<Label>(form, "statValue:待移动");
+                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Phrase.ScanDesktop"), 20000);
+                var pending = Find<Label>(form, "statValue:PendingMove");
                 Assert.Equal("2", pending.Text);
                 var grid = Find<DataGridView>(form, "");
                 Item(grid, "a.txt").IsSelected = false;
                 Assert.Equal("2", pending.Text);
-                Assert.Contains("已选1项", Find<LinkLabel>(form, "selectedLink").Text);
+                var selectedText = Find<LinkLabel>(form, "selectedLink").Text;
+                Assert.Contains(L.Format("Main.SelectedOne", 1), selectedText, StringComparison.Ordinal);
                 Assert.False(Find<Button>(form, "start").Enabled == false && pending.Text == "0");
                 return pending.Text + " " + Find<LinkLabel>(form, "selectedLink").Text;
             });
@@ -206,7 +207,7 @@ public class Round8Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => Find<Label>(form, "status").Text.Contains("预览完成", StringComparison.Ordinal), 20000);
+                PumpUntil(() => LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne"), 20000);
                 var until = Environment.TickCount64 + 1500;
                 while (Environment.TickCount64 < until)
                 {
@@ -215,8 +216,9 @@ public class Round8Tests
                 }
 
                 var status = Find<Label>(form, "status").Text;
-                Assert.DoesNotContain("预览空闲超时", status);
-                Assert.Contains("预览完成", status);
+                Assert.False(LegacyDisplay.Shows(status, "Phrase.ThePreviewIsStalePreviewAgain"), status);
+                Assert.False(LegacyDisplay.Shows(status, "Auto.PreviewInvalidated"), status);
+                Assert.True(LegacyDisplay.Shows(status, "Scan.PreviewDone") || LegacyDisplay.Shows(status, "Scan.PreviewDoneOne"));
                 Assert.True(Find<Button>(form, "start").Enabled);
                 return status;
             });
@@ -260,7 +262,7 @@ public class Round8Tests
                 Assert.Equal(ItemStatus.Success, done.StatusCode);
                 var chunks = 32;
                 Assert.True(progress.Items.Count < chunks, "进度回调 " + progress.Items.Count + " 没有少于分片 " + chunks);
-                var copying = progress.Items.Count(info => info.Stage == "正在复制");
+                var copying = progress.Items.Count(info => info.StageCode == MoveStage.Copying);
                 return "分片 " + chunks + "，正在复制回调 " + copying + "，总回调 " + progress.Items.Count;
             }
         });

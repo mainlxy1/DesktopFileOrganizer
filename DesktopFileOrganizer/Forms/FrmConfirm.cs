@@ -28,7 +28,9 @@ public sealed class FrmConfirm : Form
             Font = UiTheme.Ui
         };
         var accept = UiTheme.PrimaryButton(acceptText);
+        accept.Name = "confirmAccept";
         var cancel = UiTheme.LightButton(cancelText);
+        cancel.Name = "confirmCancel";
         accept.DialogResult = DialogResult.OK;
         cancel.DialogResult = DialogResult.Cancel;
         var buttons = new FlowLayoutPanel

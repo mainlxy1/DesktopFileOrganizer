@@ -21,7 +21,7 @@ public sealed class SchedulerState
 }
 
 /// <summary>
-/// 自动整理使用单一活动状态。查看预览只在一段空闲时间内延期，不会一直挡住后续任务。
+/// 
 /// </summary>
 public sealed class AutoCleanScheduler : IDisposable
 {
@@ -126,7 +126,7 @@ public sealed class AutoCleanScheduler : IDisposable
 
     public DateTime? LastRun { get; private set; }
 
-    public string Status { get; private set; } = "自动整理未启用";
+    public string Status { get; private set; } = L.Get("Phrase.AutoCleanIsOff");
 
     public string StateFilePath => _statePath;
 
@@ -142,18 +142,18 @@ public sealed class AutoCleanScheduler : IDisposable
     public string HoldText()
     {
         if (!AutoCleanEnabled)
-            return "自动整理未启用";
+            return L.Get("Phrase.AutoCleanIsOff");
         if (IsPaused)
-            return string.IsNullOrWhiteSpace(Status) ? "自动整理已暂停" : Status;
+            return string.IsNullOrWhiteSpace(Status) ? L.Get("Phrase.AutoCleanIsPaused") : Status;
         if (Activity == AppActivity.ViewingPreview)
         {
             var left = PreviewGraceSecondsLeft();
-            var next = NextRun.HasValue ? NextRun.Value.ToString("yyyy-MM-dd HH:mm") : "待安排";
-            return "正在查看预览，自动整理将在空闲 " + left + " 秒后继续。下次：" + next;
+            var next = NextRun.HasValue ? NextRun.Value.ToString("yyyy-MM-dd HH:mm") : L.Get("Phrase.Scheduled");
+            return L.Format("Phrase.SecondsOfIdleTimeNext", L.Get("Phrase.YouAreViewingThePreviewAuto"), left, next);
         }
 
         if (Activity == AppActivity.UserPrompt)
-            return "正在等待确认，自动整理已暂停";
+            return L.Get("Phrase.WaitingForConfirmationAutoCleanIs");
         return Status;
     }
 
@@ -181,18 +181,18 @@ public sealed class AutoCleanScheduler : IDisposable
             Activity = AppActivity.Idle;
         var saved = SaveState();
         ApplySavedSettings();
-        Update(saved ? "已恢复自动整理" : "已恢复自动整理。调度状态保存失败");
+        Update(saved ? L.Get("Phrase.AutoCleanResumed") : L.Get("Phrase.AutoCleanResumedTheSchedulerState"));
     }
 
     public void PauseByUser(string reason)
     {
-        Pause(string.IsNullOrWhiteSpace(reason) ? "用户已暂停自动整理" : reason);
+        Pause(string.IsNullOrWhiteSpace(reason) ? L.Get("Phrase.AutoCleanWasPausedByYou") : reason);
     }
 
     public async Task<string> RunOnceAsync(CancellationToken cancellationToken = default)
     {
         if (Interlocked.Exchange(ref _running, 1) == 1)
-            return Update("已跳过自动整理：已有整理任务");
+            return Update(L.Get("Phrase.AutoCleanSkippedATaskIs"));
 
         try
         {
@@ -207,7 +207,7 @@ public sealed class AutoCleanScheduler : IDisposable
     private async Task<string> RunCoreAsync(CancellationToken cancellationToken)
     {
         if (Suppress)
-            return Update("测试模式不执行自动整理");
+            return Update(L.Get("Phrase.TestModeDoesNotRunAuto"));
         if (Activity == AppActivity.ViewingPreview)
         {
             var leftMs = PreviewGrace.TotalMilliseconds - (Environment.TickCount64 - _interactionTick);
@@ -218,7 +218,7 @@ public sealed class AutoCleanScheduler : IDisposable
                 _skipFullRearm = true;
                 Arm(left);
                 var next = NextRun.Value.ToString("yyyy-MM-dd HH:mm:ss");
-                return Update("已跳过自动整理：正在查看预览，剩余空闲 " + Math.Max(0, (int)Math.Ceiling(left.TotalSeconds)) + " 秒。下次：" + next);
+                return Update(L.Format("Phrase.AutoCleanSkippedThePreviewIs", Math.Max(0, (int)Math.Ceiling(left.TotalSeconds)), next));
             }
             Activity = AppActivity.Idle;
             try
@@ -232,26 +232,26 @@ public sealed class AutoCleanScheduler : IDisposable
         }
 
         if (Activity == AppActivity.EditingSettings)
-            return Update("已跳过自动整理：正在编辑设置");
+            return Update(L.Get("Phrase.AutoCleanSkippedSettingsAreBeing"));
         if (Activity == AppActivity.UserPrompt)
-            return Update("已跳过自动整理：正在等待确认");
+            return Update(L.Get("Phrase.AutoCleanSkippedWaitingForConfirmation"));
         if (Activity is AppActivity.Scanning or AppActivity.ManualClean or AppActivity.AutoClean or AppActivity.RecoveryOrUndo)
-            return Update("已跳过自动整理：已有整理任务");
+            return Update(L.Get("Phrase.AutoCleanSkippedATaskIs"));
         if (_stateCorrupt)
-            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? "调度状态文件损坏，自动整理保持暂停" : _state.PauseReason);
+            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Phrase.TheSchedulerStateIsDamagedAuto") : _state.PauseReason);
         if (_state.Paused)
-            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? "自动整理已暂停" : _state.PauseReason);
+            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Phrase.AutoCleanIsPaused") : _state.PauseReason);
 
         var load = _settings.Load();
         AutoCleanEnabled = load.Setting.EnableAutoClean;
         if (load.IsCorrupt)
         {
-            Pause("配置文件损坏，自动整理已暂停");
+            Pause(L.Get("Phrase.TheSettingsFileIsDamagedAuto"));
             return Status;
         }
 
         if (!load.Setting.EnableAutoClean)
-            return Update("自动整理未启用");
+            return Update(L.Get("Phrase.AutoCleanIsOff"));
 
         _state.LastAttempt = DateTime.Now;
         Activity = AppActivity.AutoClean;
@@ -264,7 +264,7 @@ public sealed class AutoCleanScheduler : IDisposable
         }
         catch (OperationCanceledException)
         {
-            return Record(AutoRunResult.Cancel("已取消"));
+            return Record(AutoRunResult.Cancel(L.Get("Batch.Cancelled")));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
         {
@@ -292,20 +292,20 @@ public sealed class AutoCleanScheduler : IDisposable
         var saved = SaveState();
         if (failure && _state.ConsecutiveFailures >= 3)
         {
-            Pause("自动整理连续失败已暂停：" + outcome.Detail);
-            return saved ? Status : Update(Status + "。调度状态保存失败");
+            Pause(L.Format("Phrase.AutoCleanPausedAfterRepeatedFailures", outcome.Detail));
+            return saved ? Status : Update(L.Format("Phrase.SchedulerStateNotSaved", Status));
         }
 
         var text = outcome.Kind switch
         {
-            AutoRunKind.Success => "上一次自动整理：" + (LastRun.HasValue ? LastRun.Value.ToString("yyyy-MM-dd HH:mm:ss") : outcome.Detail),
-            AutoRunKind.NothingToDo => "无需整理",
-            AutoRunKind.Partial => "自动整理部分完成：" + outcome.Detail,
-            AutoRunKind.Failed => "自动整理失败：" + outcome.Detail,
-            AutoRunKind.Cancelled => string.IsNullOrWhiteSpace(outcome.Detail) || outcome.Detail == "自动整理已取消"
-                ? "自动整理已取消"
-                : "自动整理已取消：" + outcome.Detail,
-            AutoRunKind.Busy => "已跳过自动整理：" + outcome.Detail,
+            AutoRunKind.Success =>L.Format("Phrase.LastAutoClean", (LastRun.HasValue ? LastRun.Value.ToString("yyyy-MM-dd HH:mm:ss") : outcome.Detail)),
+            AutoRunKind.NothingToDo => L.Get("Phrase.NothingToOrganize"),
+            AutoRunKind.Partial =>L.Format("Phrase.AutoCleanPartiallyComplete", outcome.Detail),
+            AutoRunKind.Failed =>L.Format("Phrase.AutoCleanFailed", outcome.Detail),
+            AutoRunKind.Cancelled => string.IsNullOrWhiteSpace(outcome.Detail)
+                ? L.Get("Auto.Cancelled")
+                : L.Format("Auto.CancelledDetail", outcome.Detail),
+            AutoRunKind.Busy =>L.Format("Phrase.AutoCleanSkipped", outcome.Detail),
             AutoRunKind.Skipped => outcome.Detail,
             AutoRunKind.Deferred => outcome.Detail,
             _ => outcome.Detail
@@ -313,11 +313,11 @@ public sealed class AutoCleanScheduler : IDisposable
         if (!saved)
         {
             _state.Paused = true;
-            _state.PauseReason = "调度状态保存失败，自动整理已暂停";
+            _state.PauseReason = L.Get("Phrase.TheSchedulerStateCouldNotBe");
             Activity = AppActivity.AutoPaused;
             StopTimer();
             NextRun = null;
-            text += "。调度状态保存失败，自动整理已暂停";
+            text = L.Format("Phrase.SchedulerStateNotSavedPaused", text);
         }
         return Update(text);
     }
@@ -351,10 +351,10 @@ public sealed class AutoCleanScheduler : IDisposable
         {
             StopTimer();
             var reason = Suppress
-                ? "测试模式不执行自动整理"
+                ? L.Get("Phrase.TestModeDoesNotRunAuto")
                 : _stateCorrupt || _state.Paused
-                    ? (string.IsNullOrWhiteSpace(_state.PauseReason) ? "自动整理已暂停" : _state.PauseReason)
-                    : load.IsCorrupt ? "配置文件损坏，自动整理已暂停" : "自动整理未启用";
+                    ? (string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Phrase.AutoCleanIsPaused") : _state.PauseReason)
+                    : load.IsCorrupt ? L.Get("Phrase.TheSettingsFileIsDamagedAuto") : L.Get("Phrase.AutoCleanIsOff");
             Update(reason);
             return;
         }
@@ -379,7 +379,7 @@ public sealed class AutoCleanScheduler : IDisposable
         if (due < TimeSpan.Zero)
             due = TimeSpan.Zero;
         Arm(due);
-        Update("自动整理已启用，下次：" + NextRun.Value.ToString("yyyy-MM-dd HH:mm"));
+        Update(L.Format("Phrase.AutoCleanIsOnNext", NextRun.Value.ToString("yyyy-MM-dd HH:mm")));
     }
 
     private void Arm(TimeSpan due)
@@ -431,7 +431,7 @@ public sealed class AutoCleanScheduler : IDisposable
         NextRun = null;
         _state.NextPlanned = null;
         var saved = SaveState();
-        Update(saved ? status : status + "。调度状态保存失败");
+        Update(saved ? status : L.Format("Phrase.SchedulerStateNotSaved", status));
     }
 
     private void LoadState()
@@ -443,20 +443,20 @@ public sealed class AutoCleanScheduler : IDisposable
         {
             var state = JsonHelper.Deserialize<SchedulerState>(File.ReadAllText(_statePath));
             if (state == null)
-                throw new System.Text.Json.JsonException("调度状态为空");
+                throw new System.Text.Json.JsonException(L.Get("Phrase.TheSchedulerStateIsEmpty"));
             _state = state;
             LastRun = state.LastSuccess ?? state.LastAttempt;
             if (state.Paused)
             {
                 Activity = AppActivity.AutoPaused;
-                Status = string.IsNullOrWhiteSpace(state.PauseReason) ? "自动整理已暂停" : state.PauseReason;
+                Status = string.IsNullOrWhiteSpace(state.PauseReason) ? L.Get("Phrase.AutoCleanIsPaused") : state.PauseReason;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             _stateCorrupt = true;
             _state.Paused = true;
-            _state.PauseReason = "调度状态文件损坏，自动整理保持暂停";
+            _state.PauseReason = L.Get("Phrase.TheSchedulerStateIsDamagedAuto");
             Activity = AppActivity.AutoPaused;
             Status = _state.PauseReason;
             _ = ex.Message;
@@ -472,7 +472,7 @@ public sealed class AutoCleanScheduler : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Status = "调度状态保存失败：" + ex.Message;
+            Status = L.Format("Phrase.CouldNotSaveTheSchedulerState", ex.Message);
             if (_ui != null)
                 _ui.Post(_ => StatusChanged?.Invoke(), null);
             else

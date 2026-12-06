@@ -32,7 +32,7 @@ public sealed class SettingService
             var json = File.ReadAllText(_path);
             var setting = JsonHelper.Deserialize<AppSetting>(json);
             if (setting == null)
-                throw new System.Text.Json.JsonException("配置内容为空");
+                throw new System.Text.Json.JsonException(L.Get("Phrase.TheSettingsFileIsEmpty"));
 
             Normalize(setting);
             return new SettingLoadResult { Setting = setting.Clone(), LoadedFromFile = true };
@@ -65,7 +65,7 @@ public sealed class SettingService
 
         var copy = setting.Clone();
         Normalize(copy);
-        copy.ConfigVersion = Math.Max(copy.ConfigVersion, 2);
+        copy.ConfigVersion = Math.Max(copy.ConfigVersion, AppSetting.CurrentConfigVersion);
         AtomicFile.WriteAllText(_path, JsonHelper.Serialize(copy));
     }
 
@@ -73,14 +73,14 @@ public sealed class SettingService
     {
         return new AppSetting
         {
-            ConfigVersion = 2,
+            ConfigVersion = AppSetting.CurrentConfigVersion,
             ArchiveRootPath = string.Empty,
             EnableAutoClean = false,
             AutoCleanIntervalMinutes = 120,
             EnableAutoStart = false,
             IgnoreRecentModifiedMinutes = 30,
             EnableAutoCleanFolders = false,
-            WhiteListNames = new List<string> { "常用资料", "工作中" }
+            WhiteListNames = L.DefaultWhitelist().ToList()
         };
     }
 

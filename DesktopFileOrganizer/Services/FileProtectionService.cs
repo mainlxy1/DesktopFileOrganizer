@@ -28,7 +28,7 @@ public sealed class InspectionLimits
 }
 
 /// <summary>
-/// 文件和目录保护。系统及自身 &gt; 白名单 &gt; 项目或程序 &gt; 最近修改 &gt; 普通分类。
+///  &gt;  &gt;  &gt;  &gt; 
 /// </summary>
 public sealed class FileProtectionService
 {
@@ -132,8 +132,8 @@ public sealed class FileProtectionService
         {
             inspection.ContainsUnsafePayload = true;
             inspection.UnsafeReason = rootStreams == StreamInspection.Unreadable
-                ? "无法读取目录备用数据流"
-                : "目录自身存在备用数据流";
+                ? L.Get("Phrase.FolderAlternateStreamsUnreadable")
+                : L.Get("Phrase.TheFolderItselfHasAlternateData");
         }
         else if (rootStreams == StreamInspection.ZoneOnly)
         {
@@ -187,7 +187,7 @@ public sealed class FileProtectionService
 
                 var entryName = Path.GetFileName(entry);
                 var relative = string.IsNullOrEmpty(relativeDir) ? entryName : Path.Combine(relativeDir, entryName);
-                reporter?.Report("正在检查", relative, inspection.FileCount, inspection.DirectoryCount);
+                reporter?.Report(L.Get("Phrase.Checking"), relative, inspection.FileCount, inspection.DirectoryCount);
                 FileAttributes attributes;
                 try
                 {
@@ -264,7 +264,7 @@ public sealed class FileProtectionService
                     else if (NativeFileSystem.IsEncrypted(entry) || NativeFileSystem.IsCloudPlaceholder(entry))
                     {
                         inspection.ContainsUnsafePayload = true;
-                        inspection.UnsafeReason = NativeFileSystem.IsEncrypted(entry) ? "目录内存在加密文件" : "目录内存在云端占位文件";
+                        inspection.UnsafeReason = NativeFileSystem.IsEncrypted(entry) ? L.Get("Phrase.TheFolderContainsAnEncryptedFile") : L.Get("Phrase.TheFolderContainsACloudPlaceholder");
                     }
                     else
                     {
@@ -272,12 +272,12 @@ public sealed class FileProtectionService
                         if (hardLink == null)
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = "无法判断文件是否为硬链接";
+                            inspection.UnsafeReason = L.Get("Phrase.CouldNotTellWhetherAFile");
                         }
                         else if (hardLink.Value)
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = "目录内存在硬链接";
+                            inspection.UnsafeReason = L.Get("Phrase.TheFolderContainsAHardLink");
                         }
 
                         var streams = NativeFileSystem.InspectStreams(entry);
@@ -285,8 +285,8 @@ public sealed class FileProtectionService
                         {
                             inspection.ContainsUnsafePayload = true;
                             inspection.UnsafeReason = streams == StreamInspection.Unreadable
-                                ? "无法读取备用数据流"
-                                : "目录内存在备用数据流";
+                                ? L.Get("Phrase.AlternateDataStreamsUnreadable")
+                                : L.Get("Phrase.TheFolderContainsAlternateDataStreams");
                         }
                         else if (streams == StreamInspection.ZoneOnly)
                         {
@@ -296,12 +296,12 @@ public sealed class FileProtectionService
                         if (RiskyCopy(entry, archiveRoot) && NativeFileSystem.IsSparse(entry))
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = "目录内存在稀疏文件，跨卷无法无损保留";
+                            inspection.UnsafeReason = L.Get("Phrase.TheFolderContainsASparseFile");
                         }
                         else if (RiskyCopy(entry, archiveRoot) && NativeFileSystem.IsCompressed(entry))
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = "目录内存在压缩文件，跨卷会展开";
+                            inspection.UnsafeReason = L.Get("Phrase.TheFolderContainsACompressedFile");
                         }
                     }
 
@@ -341,71 +341,74 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, "无法读取文件属性，已保护：" + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Format("Phrase.CouldNotReadFileAttributesProtected", ex.Message), -1, null);
         }
 
+        if (name.StartsWith(".dfo-write-probe-", StringComparison.OrdinalIgnoreCase))
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Protect.Probe"), SafeLength(path), SafeWrite(path));
+
         if (attributes.HasFlag(FileAttributes.Directory))
-            return Protect(ProtectionRule.SystemOrSelf, "路径类型已变化，已保护", -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ThePathTypeChangedProtected"), -1, null);
 
         if (attributes.HasFlag(FileAttributes.ReparsePoint))
-            return Protect(ProtectionRule.SystemOrSelf, "符号链接或联接点受保护，不允许移动", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.SymbolicLinksAndJunctionsAreProtected"), SafeLength(path), SafeWrite(path));
 
         if (IsSelfPath(path, context))
-            return Protect(ProtectionRule.SystemOrSelf, "本程序运行所依赖的文件受保护，不允许移动", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.FilesThisProgramNeedsAreProtected"), SafeLength(path), SafeWrite(path));
 
         var extension = Path.GetExtension(name);
         if (ForcedExtensions.Contains(extension))
-            return Protect(ProtectionRule.SystemOrSelf, "快捷方式受保护，不允许移动", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ShortcutsAreProtectedAndWillNot"), SafeLength(path), SafeWrite(path));
 
         if (SystemFileNames.Contains(name) || IsHiddenSystem(attributes))
-            return Protect(ProtectionRule.SystemOrSelf, "系统文件受保护，不允许移动", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.SystemFilesAreProtectedAndWill"), SafeLength(path), SafeWrite(path));
 
         if (IsTempName(name))
-            return Protect(ProtectionRule.SystemOrSelf, "临时文件或未完成下载，已保护", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.TemporaryFilesOrUnfinishedDownloadsAre"), SafeLength(path), SafeWrite(path));
 
         try
         {
             if (NativeFileSystem.IsEncrypted(path))
-                return Protect(ProtectionRule.SystemOrSelf, "加密文件无法无损迁移，已保护", SafeLength(path), SafeWrite(path));
+                return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.EncryptedFilesCannotBeMovedWithout"), SafeLength(path), SafeWrite(path));
             if (NativeFileSystem.IsCloudPlaceholder(path))
-                return Protect(ProtectionRule.SystemOrSelf, "云端占位文件，已保护", SafeLength(path), SafeWrite(path));
+                return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.CloudPlaceholderFileProtected"), SafeLength(path), SafeWrite(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, "无法读取文件属性，已保护：" + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Format("Phrase.CouldNotReadFileAttributesProtected", ex.Message), -1, null);
         }
 
         try
         {
             if (NativeFileSystem.IsExclusivelyLocked(path))
-                return Protect(ProtectionRule.SystemOrSelf, "文件正在被占用，已保护", SafeLength(path), SafeWrite(path));
+                return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFileIsInUseProtected"), SafeLength(path), SafeWrite(path));
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Protect(ProtectionRule.SystemOrSelf, "无法读取文件，已保护：" + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Format("Phrase.CouldNotReadTheFileProtected", ex.Message), -1, null);
         }
 
         var hardLink = NativeFileSystem.HasExtraHardLink(path);
         if (hardLink == null)
-            return Protect(ProtectionRule.SystemOrSelf, "无法判断文件是否为硬链接，已保护", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.HardLinkUnconfirmedProtected"), SafeLength(path), SafeWrite(path));
         if (hardLink.Value)
-            return Protect(ProtectionRule.SystemOrSelf, "硬链接无法无损迁移，已保护", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.HardLinksCannotBeMovedWithout"), SafeLength(path), SafeWrite(path));
 
         var streams = NativeFileSystem.InspectStreams(path);
         if (streams is StreamInspection.Other or StreamInspection.Unreadable)
-            return Protect(ProtectionRule.SystemOrSelf, streams == StreamInspection.Unreadable ? "无法读取备用数据流，已保护" : "包含备用数据流，已保护", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, streams == StreamInspection.Unreadable ? L.Get("Phrase.AlternateDataStreamsProtected") : L.Get("Phrase.ContainsAlternateDataStreamsProtected"), SafeLength(path), SafeWrite(path));
 
         if (RiskyCopy(path, setting.ArchiveRootPath) && NativeFileSystem.IsSparse(path))
-            return Protect(ProtectionRule.SystemOrSelf, "稀疏文件跨卷无法无损保留，已保护", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.SparseAcrossVolumesProtected"), SafeLength(path), SafeWrite(path));
         if (RiskyCopy(path, setting.ArchiveRootPath) && NativeFileSystem.IsCompressed(path))
-            return Protect(ProtectionRule.SystemOrSelf, "压缩文件跨卷会展开，已保护", SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.CompressedAcrossVolumesProtected"), SafeLength(path), SafeWrite(path));
 
         if (IsWhiteListed(name, setting.WhiteListNames))
-            return AllowMetadata(Protect(ProtectionRule.Whitelist, "白名单已排除", SafeLength(path), SafeWrite(path)), path, streams, reporter);
+            return AllowMetadata(Protect(ProtectionRule.Whitelist, L.Get("Phrase.ExcludedByTheWhitelist"), SafeLength(path), SafeWrite(path)), path, streams, reporter);
 
         if (ProgramExtensions.Contains(extension))
         {
-            var decision = Protect(ProtectionRule.ProjectOrProgram, "应用程序或安装包默认不自动整理，确认后可手动归档", SafeLength(path), SafeWrite(path));
+            var decision = Protect(ProtectionRule.ProjectOrProgram, L.Get("Phrase.ApplicationsAndInstallersAreNotAuto"), SafeLength(path), SafeWrite(path));
             decision = new ProtectionDecision
             {
                 Disposition = ProtectionDisposition.Confirm,
@@ -426,20 +429,20 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, "无法读取文件时间，已保护：" + ex.Message, SafeLength(path), null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Format("Phrase.CouldNotReadTheFileTime", ex.Message), SafeLength(path), null);
         }
 
         if (IsFuture(modified.Value))
-            return Protect(ProtectionRule.RecentOrBusy, "文件时间异常，已保护", SafeLength(path), modified);
+            return Protect(ProtectionRule.RecentOrBusy, L.Get("Phrase.TheFileTimeIsInvalidProtected"), SafeLength(path), modified);
 
         if (setting.IgnoreRecentModifiedMinutes > 0 && IsRecent(modified.Value, setting.IgnoreRecentModifiedMinutes))
-            return Protect(ProtectionRule.RecentOrBusy, "最近修改，已保护", SafeLength(path), modified);
+            return Protect(ProtectionRule.RecentOrBusy, L.Get("Phrase.RecentlyModifiedProtected"), SafeLength(path), modified);
 
         var allowed = new ProtectionDecision
         {
             Disposition = ProtectionDisposition.Allow,
             Rule = ProtectionRule.Normal,
-            Reason = streams == StreamInspection.ZoneOnly ? "可整理，跨卷时保留下载标记" : string.Empty,
+            Reason = streams == StreamInspection.ZoneOnly ? L.Get("Phrase.CanBeOrganizedTheDownloadMark") : string.Empty,
             SizeBytes = SafeLength(path),
             ModifiedAtUtc = modified,
             FileCount = 1,
@@ -458,11 +461,11 @@ public sealed class FileProtectionService
         IProgress<int>? progress,
         ScanReporter? reporter)
     {
-        if (name.Equals(".dfo-staging", StringComparison.OrdinalIgnoreCase))
-            return Protect(ProtectionRule.SystemOrSelf, "程序临时目录受保护，不允许移动", -1, null);
+        if (name.Equals(".dfo-staging", StringComparison.OrdinalIgnoreCase) || name.StartsWith(".dfo-write-probe-", StringComparison.OrdinalIgnoreCase))
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Protect.Staging"), -1, null);
 
         if (IsSelfPath(path, context))
-            return Protect(ProtectionRule.SystemOrSelf, "本程序运行目录受保护，不允许移动", -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ThisProgramSFolderIsProtected"), -1, null);
 
         DirectoryInspection inspection;
         try
@@ -475,43 +478,43 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, "无法判断目录是否安全，已保护：" + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Format("Phrase.CouldNotTellWhetherTheFolder", ex.Message), -1, null);
         }
 
         if (inspection.RootIsReparse)
-            return Protect(ProtectionRule.SystemOrSelf, "符号链接或联接点受保护，不允许移动", -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.SymbolicLinksAndJunctionsAreProtected"), -1, null);
         if (inspection.AccessDenied || inspection.TimeUnreadable)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, "目录无法完整读取，已保护", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderCouldNotBeRead"), inspection);
         if (inspection.ContainsReparse)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, "目录包含符号链接或联接点，已保护", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderContainsASymbolicLink"), inspection);
         if (inspection.ContainsUnsafePayload)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, inspection.UnsafeReason + "，已保护", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Format("Phrase.Protected", inspection.UnsafeReason), inspection);
         if (inspection.ContainsBusyOrTemp)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, "目录内存在正在使用或未完成的文件，已保护", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderContainsAFileThat"), inspection);
 
         if (IsWhiteListed(name, setting.WhiteListNames))
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.Whitelist, "白名单已排除", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.Whitelist, L.Get("Phrase.ExcludedByTheWhitelist"), inspection);
 
         if (inspection.ContainsProjectMarker || ProjectDirectoryNames.Contains(name))
         {
             var marker = string.IsNullOrWhiteSpace(inspection.ProjectMarker) ? name : inspection.ProjectMarker;
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.ProjectOrProgram, "识别为开发项目或开发环境目录（" + marker + "），已保护", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.ProjectOrProgram, L.Format("Phrase.RecognizedAsADevelopmentProjectOr", marker), inspection);
         }
 
         if (inspection.Truncated && !limits.FullWalk)
-            return FromInspection(ProtectionDisposition.ScanRequired, ProtectionRule.Normal, "需要完整安全扫描。自动整理不会移动尚未完成完整扫描的普通文件夹", inspection);
+            return FromInspection(ProtectionDisposition.ScanRequired, ProtectionRule.Normal, L.Get("Phrase.ThisLargeFolderHasNotBeen"), inspection);
         if (inspection.Truncated)
-            return Protect(ProtectionRule.SystemOrSelf, "目录过大或过深，无法完成安全验证，已保留原位", inspection.TotalBytes, inspection.NewestWriteUtc);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderIsTooLargeOr"), inspection.TotalBytes, inspection.NewestWriteUtc);
 
         if (inspection.ContainsProgramFile)
-            return FromInspection(ProtectionDisposition.Confirm, ProtectionRule.ProjectOrProgram, "可能是程序目录，确认后可手动归档", inspection);
+            return FromInspection(ProtectionDisposition.Confirm, ProtectionRule.ProjectOrProgram, L.Get("Phrase.ThisMayBeAProgramFolder"), inspection);
 
         if (inspection.FutureTimestamp)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, "目录时间异常，已保护", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, L.Get("Phrase.TheFolderTimeIsInvalidProtected"), inspection);
         if (inspection.ContainsRecent)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, "目录内存在最近修改的内容，已保护", inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, L.Get("Phrase.TheFolderContainsRecentlyModifiedContent"), inspection);
 
-        return FromInspection(ProtectionDisposition.Allow, ProtectionRule.Normal, inspection.HadZoneIdentifier ? "可整理，跨卷时保留下载标记" : string.Empty, inspection);
+        return FromInspection(ProtectionDisposition.Allow, ProtectionRule.Normal, inspection.HadZoneIdentifier ? L.Get("Phrase.CanBeOrganizedTheDownloadMark") : string.Empty, inspection);
     }
 
     private static ProtectionDecision FromInspection(ProtectionDisposition disposition, ProtectionRule rule, string reason, DirectoryInspection inspection)
@@ -565,7 +568,7 @@ public sealed class FileProtectionService
     {
         try
         {
-            reporter?.Report("正在计算哈希", Path.GetFileName(path), 1, 0);
+            reporter?.Report(L.Get("Phrase.ComputingHash"), Path.GetFileName(path), 1, 0);
             var info = new FileInfo(path);
             return new ProtectionDecision
             {
@@ -585,7 +588,7 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, "无法读取文件内容特征，已保护：" + ex.Message, decision.SizeBytes, decision.ModifiedAtUtc);
+            return Protect(ProtectionRule.SystemOrSelf, L.Format("Phrase.CouldNotReadTheFileContent", ex.Message), decision.SizeBytes, decision.ModifiedAtUtc);
         }
     }
 

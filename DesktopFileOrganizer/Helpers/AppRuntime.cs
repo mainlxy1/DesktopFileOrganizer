@@ -3,7 +3,7 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Helpers;
 
 /// <summary>
-/// 正式运行使用 LocalAppData。测试必须显式给出绝对隔离目录，无效参数不会退回正式目录。
+///  LocalAppData
 /// </summary>
 public static class AppRuntime
 {
@@ -85,19 +85,19 @@ public static class AppRuntime
         Automation = options.Automation;
         if (options.Automation && string.IsNullOrWhiteSpace(options.DataDirectory)
             && (string.IsNullOrWhiteSpace(options.ConfigDirectory) || string.IsNullOrWhiteSpace(options.LogsDirectory)))
-            throw new InvalidOperationException("测试模式必须提供隔离数据目录，不会创建正式用户目录");
+            throw new InvalidOperationException(L.Get("Phrase.TestModeWillNotCreateUserDirectory"));
 
         if (!string.IsNullOrWhiteSpace(options.DataDirectory))
         {
-            ApplyRoot(RequireAbsolute(options.DataDirectory, "数据目录"));
+            ApplyRoot(RequireAbsolute(options.DataDirectory, L.Get("Phrase.DataDirectory")));
             Isolated = true;
         }
         else if (!string.IsNullOrWhiteSpace(options.ConfigDirectory) || !string.IsNullOrWhiteSpace(options.LogsDirectory))
         {
             if (string.IsNullOrWhiteSpace(options.ConfigDirectory) || string.IsNullOrWhiteSpace(options.LogsDirectory))
-                throw new InvalidOperationException("隔离启动必须同时提供配置目录和日志目录");
-            ConfigDirectory = RequireAbsolute(options.ConfigDirectory, "配置目录");
-            LogsDirectory = RequireAbsolute(options.LogsDirectory, "日志目录");
+                throw new InvalidOperationException(L.Get("Phrase.AnIsolatedLaunchMustProvideBoth"));
+            ConfigDirectory = RequireAbsolute(options.ConfigDirectory, L.Get("Phrase.ConfigDirectory"));
+            LogsDirectory = RequireAbsolute(options.LogsDirectory, L.Get("Phrase.LogDirectory"));
             var root = Path.GetDirectoryName(ConfigDirectory) ?? ConfigDirectory;
             DataRoot = root;
             StateDirectory = Path.Combine(root, "State");
@@ -149,7 +149,7 @@ public static class AppRuntime
     private static string RequireAbsolute(string path, string name)
     {
         if (!IsAbsolute(path))
-            throw new InvalidOperationException(name + "不是绝对路径，已拒绝使用正式用户目录");
+            throw new InvalidOperationException(L.Format("Phrase.IsNotAnAbsolutePathThe", name));
         return Path.GetFullPath(path);
     }
 }

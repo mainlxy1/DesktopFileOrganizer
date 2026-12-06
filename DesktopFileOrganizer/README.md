@@ -1,20 +1,20 @@
 # DesktopFileOrganizer（桌面文件整理）
 
-版本 1.1.11。继续使用 .NET 8 WinForms。整理来源固定为当前用户桌面，目标归档目录在设置中指定。
+版本 1.2.0。继续使用 .NET 8 WinForms。整理来源固定为当前用户桌面，目标归档目录在设置中指定。界面语言可以跟随 Windows，也可以在设置里选 English 或简体中文，保存后下次启动生效。
 
 ## 运行环境
 
 - Windows 10 / Windows 11
-- .NET 8 Desktop Runtime
+- .NET 8 Desktop Runtime x64（单文件发布是框架依赖，不是自包含）
 - 开发：.NET 8 Windows 目标框架
 
 ## 正式启动路径
 
 请运行：
 
-`DesktopFileOrganizer\bin\Publish\v1.1.11\DesktopFileOrganizer.exe`
+`DesktopFileOrganizer\bin\Publish\v1.2.0-single\DesktopFileOrganizer.exe`
 
-这是 1.1.11 的独立发布目录，框架依赖，不包含用户配置。1.0.0 到 1.1.10 的发布目录都还在，本轮没有覆盖。桌面快捷方式目前仍指向 1.1.6，确认后再切换。
+这是 1.2.0 的单文件发布，框架依赖，需要 .NET 8 Desktop Runtime x64，不包含用户配置。1.0.0 到 1.1.11 的发布目录都还在，本轮没有覆盖。本轮没有修改桌面快捷方式，也没有修改开机启动项。
 
 不要把 `bin\Debug\net8.0-windows` 当成新安装目录。那里仍保留本机原有的调试配置和历史日志。
 
@@ -43,8 +43,8 @@ Debug、Release 和 Publish 在不带测试参数时使用同一套正式目录�
 - 预览不创建归档目录，也不移动文件。
 - 手动整理前会再次检查保护和文件是否变化。设置变化、清除预览或自动整理执行后，旧预览失效，不能拿过期勾选继续执行。
 - 只查看预览不会永久挡住自动整理。宽限从最后一次搜索、筛选、勾选或查看详情计算，默认 120 秒。鼠标移动不会延长。确认框、设置、历史或撤销窗口打开时不执行自动整理。超时后预览失效。界面提供“清除预览”。
-- 普通文件按扩展名进入 `归档根\yyyy-MM-dd\分类\文件名`。
-- 普通文件夹整体进入 `归档根\yyyy-MM-dd\文件夹\原文件夹名`，不拆散内部文件。快速预览只覆盖有限深度和清单；超出时状态是“需要完整安全扫描”，点“完整扫描”后才能整理。扫描可取消。无法在上限内验证的目录保持原位。自动整理文件夹默认关闭。
+- 普通文件按扩展名进入 `归档根\yyyy-MM-dd\分类\文件名`。日期目录使用公历。分类目录名跟随当前界面语言；已经存在的归档目录不会被重命名、合并或移动。
+- 普通文件夹整体进入同一天的文件夹分类，不拆散内部文件。快速预览只覆盖有限深度和清单；超出时状态是“需要完整安全扫描”，点“完整扫描”后才能整理。扫描可取消。无法在上限内验证的目录保持原位。自动整理文件夹默认关闭。
 - 重名使用 `_1`、`_2`、`_3`。不覆盖已有文件，不合并同名文件夹。
 - 同一卷使用系统移动。跨卷先复制到 `.dfo-staging`，对每个文件做完整 SHA256。删除源文件时用同一个不允许其他进程写入的句柄完成身份、长度、全文校验和删除标记，并同时核对目标副本。文件夹会在删除子项之前检查目录身份、权限、重解析点和备用数据流；确认内容已经清空后才删除目录本身。临时占用会在后台有限重试，失败则保留目录并记录具体原因。句柄拿不到、内容变化或目标被替换时停止清理并保留源文件。不会强行关闭其他程序的句柄。
 - 可以撤销具备校验信息的 1.1.x 批次。旧版日志可以查看，但不能自动撤销。
@@ -98,11 +98,11 @@ Debug、Release 和 Publish 在不带测试参数时使用同一套正式目录�
 dotnet build DesktopFileOrganizer\DesktopFileOrganizer.csproj -c Debug -warnaserror
 dotnet build DesktopFileOrganizer\DesktopFileOrganizer.csproj -c Release -warnaserror
 dotnet test DesktopFileOrganizer.Tests\DesktopFileOrganizer.Tests.csproj -c Debug
-dotnet publish DesktopFileOrganizer\DesktopFileOrganizer.csproj -c Release -o DesktopFileOrganizer\bin\Publish\v1.1.2 --self-contained false
+dotnet publish DesktopFileOrganizer/DesktopFileOrganizer.csproj -p:PublishProfile=SingleFile-win-x64
 ```
 
 测试只使用临时目录。正式桌面、`D:\桌面归档` 和历史日志不参与移动测试。
 
 ## 版本
 
-见 `VERSION.txt`。当前版本：1.1.11。升级步骤见 `UPGRADE-1.1.11.md`。
+见 `VERSION.txt`。当前版本：1.2.0。升级步骤见 `UPGRADE-1.2.0.md`。

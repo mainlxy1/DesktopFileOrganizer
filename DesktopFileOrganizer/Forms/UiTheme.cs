@@ -19,6 +19,8 @@ public static class UiTheme
     public static readonly Color Scan = ColorTranslator.FromHtml("#7C3AED");
     public static readonly Color Partial = ColorTranslator.FromHtml("#EA580C");
 
+    private static readonly FontFamily Family = ResolveFamily();
+
     public static Font Ui { get; } = Create(9.5f, FontStyle.Regular);
     public static Font UiBold { get; } = Create(9.5f, FontStyle.Bold);
     public static Font Title { get; } = Create(18f, FontStyle.Bold);
@@ -65,13 +67,20 @@ public static class UiTheme
         return new RoundedPanel { Margin = new Padding(0, 0, 8, 0), Height = 72 };
     }
 
-    private static Font Create(float size, FontStyle style)
+    private static FontFamily ResolveFamily()
     {
-        var name = FontFamily.Families.Any(f => f.Name == "微软雅黑")
-            ? "微软雅黑"
-            : FontFamily.Families.Any(f => f.Name == "Microsoft YaHei UI")
-                ? "Microsoft YaHei UI"
-                : "Segoe UI";
-        return new Font(name, size, style, GraphicsUnit.Point);
+        var name = UiLanguageBoot.EffectiveName() == "zh-Hans" ? "Microsoft YaHei UI" : "Segoe UI";
+        try
+        {
+            return new FontFamily(name);
+        }
+        catch (ArgumentException)
+        {
+            var fallback = SystemFonts.MessageBoxFont;
+            return fallback?.FontFamily ?? FontFamily.GenericSansSerif;
+        }
     }
+
+    private static Font Create(float size, FontStyle style)
+        => new(Family, size, style, GraphicsUnit.Point);
 }

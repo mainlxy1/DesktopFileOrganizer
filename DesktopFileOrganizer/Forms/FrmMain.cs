@@ -73,8 +73,11 @@ public partial class FrmMain : Form
     private int _shownCompleted = -1;
     private string _shownScope = string.Empty;
     private long _lastScanUiTick;
+#if DFO_TEST_DRIVER
     private bool _savedProgressShot;
+#endif
     private Button _btnPreview = null!;
+    private readonly ToolTip _tips = new();
     private Button _btnScan = null!;
     private Button _btnStart = null!;
     private Button _btnUndo = null!;
@@ -82,6 +85,8 @@ public partial class FrmMain : Form
     private Button _btnHistory = null!;
     private Button _btnSettings = null!;
     private Button _btnCancel = null!;
+    private Panel _scanNotice = null!;
+    private Label _scanNoticeText = null!;
     private TextBox _txtSearch = null!;
     private ComboBox _cboCategory = null!;
     private ComboBox _cboStatus = null!;
@@ -94,7 +99,6 @@ public partial class FrmMain : Form
     private TextBox _txtLog = null!;
     private Panel _logHost = null!;
     private Button _btnLog = null!;
-    private Button _btnClear = null!;
     private NotifyIcon? _tray;
     private EventWaitHandle? _showEvent;
     private System.Windows.Forms.Timer? _idleTimer;
@@ -115,7 +119,7 @@ public partial class FrmMain : Form
         if (!options.Automation)
             _sourceRoot = PathHelper.DesktopDirectory;
         else if (string.IsNullOrWhiteSpace(options.SourceRoot))
-            throw new InvalidOperationException("测试模式必须提供隔离来源，不会使用真实桌面");
+            throw new InvalidOperationException(L.Get("Phrase.TestModeRequiresAnIsolatedSource"));
         else
             _sourceRoot = options.SourceRoot;
         _settings = new SettingService();
@@ -150,8 +154,9 @@ public partial class FrmMain : Form
         if (!options.Automation)
             _scheduler.ApplySavedSettings();
         else
-            _lblAuto.Text = "测试模式，未启用自动整理";
+            _lblAuto.Text = L.Get("Phrase.TestModeAutoCleanIsOff");
 
+#if DFO_TEST_DRIVER
         Shown += async (_, _) =>
         {
             if (_options.StayMilliseconds > 0)
@@ -241,11 +246,12 @@ public partial class FrmMain : Form
             }
             Close();
         };
+#endif
     }
 
     private void BuildInterface()
     {
-        Text = "桌面文件整理";
+        Text = L.Get("Phrase.DesktopFileOrganizer");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -254,7 +260,9 @@ public partial class FrmMain : Form
         StartPosition = FormStartPosition.CenterScreen;
         DoubleBuffered = true;
         WindowChrome.Attach(this, 12);
+#if DFO_TEST_DRIVER
         UiLatencyProbe.Attach(this);
+#endif
 
         var root = new TableLayoutPanel
         {
@@ -295,16 +303,15 @@ public partial class FrmMain : Form
         var panel = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Margin = new Padding(0, 0, 0, 8) };
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var title = new Label { Text = "桌面文件整理", Font = UiTheme.Title, ForeColor = UiTheme.Text, AutoSize = true };
+        var title = new Label { Text = L.Get("Phrase.DesktopFileOrganizer"), Font = UiTheme.Title, ForeColor = UiTheme.Text, AutoSize = true };
         var version = AssemblyVersionText();
         var sourceText = _options.Automation
-            ? "版本 " + version + "    隔离测试模式    来源：" + _sourceRoot
-            : "版本 " + version + "    来源：当前用户桌面";
+            ? L.Format("Phrase.VersionIsolatedTestModeSource", version, _sourceRoot): L.Format("Phrase.VersionSourceCurrentUserDesktop", version);
         _lblVersion = new Label { Text = sourceText, ForeColor = UiTheme.Muted, AutoSize = true };
         var left = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         left.Controls.Add(title);
         left.Controls.Add(_lblVersion);
-        _lblAuto = new StatusPill { Text = "自动整理未启用", AutoSize = true, Margin = new Padding(12, 8, 0, 0) };
+        _lblAuto = new StatusPill { Text = L.Get("Phrase.AutoCleanIsOff"), AutoSize = true, Margin = new Padding(12, 8, 0, 0) };
         panel.Controls.Add(left, 0, 0);
         panel.Controls.Add(_lblAuto, 1, 0);
         return panel;
@@ -315,26 +322,26 @@ public partial class FrmMain : Form
         var table = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 8, Margin = new Padding(0, 0, 0, 8), Height = 72, BackColor = UiTheme.AppBack };
         for (var i = 0; i < 8; i++)
             table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 12.5f));
-        _lblTotal = AddStat(table, 0, "桌面项目", "全部状态", UiTheme.Text);
-        _lblPending = AddStat(table, 1, "待整理", "待移动", UiTheme.Primary);
-        _lblProtected = AddStat(table, 2, "已保护", "已保护", UiTheme.Protect);
-        _lblConfirm = AddStat(table, 3, "待确认", "待确认", UiTheme.Warning);
-        _lblScan = AddStat(table, 4, "待完整扫描", "待完整扫描", UiTheme.Scan);
-        _lblSuccess = AddStat(table, 5, "成功", "成功", UiTheme.Success);
-        _lblPartial = AddStat(table, 6, "部分完成", "部分完成", UiTheme.Partial);
-        _lblFailed = AddStat(table, 7, "失败", "失败", UiTheme.Danger);
+        _lblTotal = AddStat(table, 0, L.Get("Stat.Desktop"), null, UiTheme.Text);
+        _lblPending = AddStat(table, 1, L.Get("Stat.Pending"), ItemStatus.PendingMove, UiTheme.Primary);
+        _lblProtected = AddStat(table, 2, L.Status(ItemStatus.Protected), ItemStatus.Protected, UiTheme.Protect);
+        _lblConfirm = AddStat(table, 3, L.Status(ItemStatus.PendingConfirm), ItemStatus.PendingConfirm, UiTheme.Warning);
+        _lblScan = AddStat(table, 4, L.Status(ItemStatus.NeedsFullScan), ItemStatus.NeedsFullScan, UiTheme.Scan);
+        _lblSuccess = AddStat(table, 5, L.Status(ItemStatus.Success), ItemStatus.Success, UiTheme.Success);
+        _lblPartial = AddStat(table, 6, L.Status(ItemStatus.PartialComplete), ItemStatus.PartialComplete, UiTheme.Partial);
+        _lblFailed = AddStat(table, 7, L.Status(ItemStatus.Failed), ItemStatus.Failed, UiTheme.Danger);
         return table;
     }
 
-    private Label AddStat(TableLayoutPanel table, int column, string caption, string status, Color color)
+    private Label AddStat(TableLayoutPanel table, int column, string caption, ItemStatus? status, Color color)
     {
         var card = UiTheme.CardPanel();
-        card.Name = "stat:" + status;
+        card.Name = "stat:" + (status?.ToString() ?? "All");
         card.Dock = DockStyle.Fill;
         card.Margin = new Padding(0, 0, 8, 0);
         card.Cursor = Cursors.Hand;
         card.TabStop = true;
-        var value = new Label { Name = "statValue:" + status, Text = "0", Font = UiTheme.Stat, ForeColor = color, AutoSize = true, Dock = DockStyle.Top, Cursor = Cursors.Hand, BackColor = Color.Transparent };
+        var value = new Label { Name = "statValue:" + (status?.ToString() ?? "All"), Text = "0", Font = UiTheme.Stat, ForeColor = color, AutoSize = true, Dock = DockStyle.Top, Cursor = Cursors.Hand, BackColor = Color.Transparent };
         var label = new Label { Name = "statCaption", Text = caption, ForeColor = UiTheme.Muted, AutoSize = true, Dock = DockStyle.Top, Cursor = Cursors.Hand, BackColor = Color.Transparent };
         card.Controls.Add(label);
         card.Controls.Add(value);
@@ -367,19 +374,23 @@ public partial class FrmMain : Form
     private Control BuildToolbar()
     {
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
-        _btnScan = UiTheme.LightButton("完整扫描");
+        _btnScan = UiTheme.LightButton(L.Get("Main.CheckNow"));
         _btnScan.Name = "fullScan";
-        _btnPreview = UiTheme.PrimaryButton("预览整理");
+        _btnPreview = UiTheme.PrimaryButton(L.Get("Phrase.ScanDesktop"));
         _btnPreview.Name = "preview";
-        _btnStart = UiTheme.SuccessButton("开始整理");
+        _tips.SetToolTip(_btnPreview, L.Get("Main.ScanTip"));
+        _btnStart = UiTheme.SuccessButton(L.Get("Phrase.OrganizeSelected"));
         _btnStart.Name = "start";
-        _btnUndo = UiTheme.LightButton("撤销整理");
-        _btnArchive = UiTheme.LightButton("打开归档");
-        _btnHistory = UiTheme.LightButton("整理历史");
-        _btnSettings = UiTheme.LightButton("设置");
-        _btnCancel = UiTheme.LightButton("取消扫描");
+        _btnUndo = UiTheme.LightButton(L.Get("Main.UndoLast"));
+        _btnUndo.Name = "undo";
+        _btnArchive = UiTheme.LightButton(L.Get("Phrase.OpenArchive"));
+        _btnArchive.Name = "archive";
+        _btnHistory = UiTheme.LightButton(L.Get("Phrase.History"));
+        _btnHistory.Name = "history";
+        _btnSettings = UiTheme.LightButton(L.Get("Phrase.Settings"));
+        _btnSettings.Name = "settings";
+        _btnCancel = UiTheme.LightButton(L.Get("Phrase.CancelScan"));
         _btnCancel.Name = "cancelScan";
-        _btnClear = UiTheme.LightButton("清除预览");
         _btnCancel.Visible = false;
         _btnPreview.Click += async (_, _) => await PreviewAsync();
         _btnScan.Click += async (_, _) => await FullScanAsync();
@@ -394,7 +405,7 @@ public partial class FrmMain : Form
                 _ = ex.Message;
             }
         };
-        _btnUndo.Click += (_, _) => UndoLast();
+        _btnUndo.Click += async (_, _) => await UndoLastAsync();
         _btnArchive.Click += (_, _) => OpenArchive();
         _btnHistory.Click += (_, _) => ShowHistory();
         _btnSettings.Click += (_, _) => EditSettings();
@@ -403,7 +414,7 @@ public partial class FrmMain : Form
             if (!_scanning)
             {
                 StopMoveUi();
-                SetStatus("正在安全取消");
+                SetStatus(L.Get("Phrase.CancellingSafely"));
             }
             try
             {
@@ -415,28 +426,46 @@ public partial class FrmMain : Form
                 _ = string.Empty;
             }
         };
-        _btnClear.Click += (_, _) => ClearPreview();
-        bar.Controls.AddRange(new Control[] { _btnPreview, _btnScan, _btnStart, _btnCancel, _btnClear, _btnUndo, _btnArchive, _btnHistory, _btnSettings });
-        return bar;
+        bar.Controls.AddRange(new Control[] { _btnPreview, _btnStart, _btnUndo, _btnArchive, _btnHistory, _btnSettings, _btnCancel });
+        _scanNoticeText = new Label { AutoSize = true, ForeColor = UiTheme.Text, Margin = new Padding(0, 8, 12, 0), Text = L.Count(0, "Main.ScanNoticeOne", "Main.ScanNotice") };
+        var notice = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Visible = false, Margin = new Padding(0, 0, 0, 4), BackColor = UiTheme.AppBack };
+        notice.Controls.Add(_scanNoticeText);
+        notice.Controls.Add(_btnScan);
+        _scanNotice = notice;
+        var stack = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, RowCount = 2, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
+        stack.Controls.Add(notice, 0, 0);
+        stack.Controls.Add(bar, 0, 1);
+        return stack;
     }
 
     private Control BuildFilter()
     {
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
-        _txtSearch = new TextBox { Name = "search", PlaceholderText = "搜索文件名称", Width = 200 };
+        _txtSearch = new TextBox { Name = "search", PlaceholderText = L.Get("Phrase.SearchByName"), Width = 200 };
+        _txtSearch.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Escape || _txtSearch.TextLength == 0)
+                return;
+            _txtSearch.Clear();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        };
         var searchHost = new RoundedHost { Width = 236, ShowSearchIcon = true };
         searchHost.Place(_txtSearch);
         _cboCategory = new ComboBox { Name = "categoryFilter", DropDownStyle = ComboBoxStyle.DropDownList, Width = 112 };
         _cboStatus = new ComboBox { Name = "statusFilter", DropDownStyle = ComboBoxStyle.DropDownList, Width = 112 };
-        _cboCategory.Items.Add("全部分类");
-        _cboStatus.Items.AddRange(new object[] { "全部状态", "待移动", "已保护", "待确认", "待完整扫描", "需要完整扫描", "成功", "失败", "已跳过", "部分完成", "已取消" });
+        _cboCategory.Items.Add(new CategoryFilter(null));
+        _cboStatus.Items.Add(new StatusFilter(null));
+        foreach (var status in Enum.GetValues<ItemStatus>())
+            _cboStatus.Items.Add(new StatusFilter(status));
         _cboCategory.SelectedIndex = 0;
         _cboStatus.SelectedIndex = 0;
-        var all = UiTheme.LightButton("全选");
-        var none = UiTheme.LightButton("取消全选");
-        var invert = UiTheme.LightButton("反选");
-        _chkSelectedOnly = new CheckBox { Name = "selectedOnly", Text = "仅显示已选", AutoSize = true, Margin = new Padding(0, 8, 8, 0), ForeColor = UiTheme.Text };
-        _lblSelected = new LinkLabel { Name = "selectedLink", Text = "已选0项", AutoSize = true, Margin = new Padding(8, 10, 0, 0), LinkColor = UiTheme.Primary, ActiveLinkColor = UiTheme.Primary };
+        var all = UiTheme.LightButton(L.Get("Phrase.SelectAll"));
+        all.Name = "selectAll";
+        var none = UiTheme.LightButton(L.Get("Phrase.SelectNone"));
+        none.Name = "selectNone";
+        _chkSelectedOnly = new CheckBox { Name = "selectedOnly", Text = L.Get("Phrase.SelectedOnly"), AutoSize = true, Margin = new Padding(0, 8, 8, 0), ForeColor = UiTheme.Text };
+        _lblSelected = new LinkLabel { Name = "selectedLink", Text = L.Get("Phrase.P0Selected"), AutoSize = true, Margin = new Padding(8, 10, 0, 0), LinkColor = UiTheme.Primary, ActiveLinkColor = UiTheme.Primary };
         _searchTimer = new System.Windows.Forms.Timer { Interval = 200 };
         _searchTimer.Tick += (_, _) =>
         {
@@ -486,13 +515,11 @@ public partial class FrmMain : Form
         };
         all.Click += (_, _) => BatchSelection(items => SelectionPolicy.SelectAllEligible(items));
         none.Click += (_, _) => BatchSelection(items => SelectionPolicy.ClearSelection(items));
-        invert.Click += (_, _) => BatchSelection(items => SelectionPolicy.InvertEligible(items));
         var categoryHost = new RoundedHost { Width = 128 };
         categoryHost.Place(_cboCategory);
         var statusHost = new RoundedHost { Width = 128 };
         statusHost.Place(_cboStatus);
-        bar.Controls.AddRange(new Control[] { searchHost, categoryHost, statusHost, _chkSelectedOnly, all, none, invert, _lblSelected });
-        bar.SetFlowBreak(invert, true);
+        bar.Controls.AddRange(new Control[] { searchHost, categoryHost, statusHost, _chkSelectedOnly, all, none, _lblSelected });
         return bar;
     }
 
@@ -540,13 +567,13 @@ public partial class FrmMain : Form
         _grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
         typeof(DataGridView).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.SetProperty, null, _grid, new object[] { true });
         _grid.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#F8FAFC");
-        _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colSelect", DataPropertyName = "IsSelected", HeaderText = "选择", FillWeight = 6, MinimumWidth = 48 });
-        AddTextColumn("colName", "Name", "名称", 42, 220);
-        AddTextColumn("colCategory", "CategoryName", "分类", 8, 64);
-        AddTextColumn("colSize", "SizeText", "大小", 8, 56);
-        AddTextColumn("colTime", "ModifiedText", "修改时间", 12, 96);
-        AddTextColumn("colStatus", "StatusText", "状态", 12, 88);
-        AddTextColumn("colRemark", "Remark", "说明", 20, 140);
+        _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colSelect", DataPropertyName = "IsSelected", HeaderText = L.Get("Phrase.Select"), FillWeight = 6, MinimumWidth = 48 });
+        AddTextColumn("colName", "Name", L.Get("Column.Name"), 42, 220);
+        AddTextColumn("colCategory", "CategoryName", L.Get("Column.Category"), 8, 64);
+        AddTextColumn("colSize", "SizeText", L.Get("Column.Size"), 8, 56);
+        AddTextColumn("colTime", "ModifiedText", L.Get("Column.Modified"), 12, 96);
+        AddTextColumn("colStatus", "StatusText", L.Get("Column.Status"), 12, 88);
+        AddTextColumn("colRemark", "Remark", L.Get("Column.Details"), 20, 140);
         _binding.DataSource = _view;
         _grid.DataSource = _binding;
         _grid.CellBeginEdit += (_, e) =>
@@ -578,7 +605,7 @@ public partial class FrmMain : Form
         {
             if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not FileMoveItem item)
                 return;
-            e.ToolTipText = item.Name + Environment.NewLine + item.Remark + Environment.NewLine + "原路径：" + item.SourcePath + Environment.NewLine + "目标：" + item.TargetPath;
+            e.ToolTipText = L.Format("Phrase.OriginalPathDestination", item.Name, item.Remark, item.SourcePath, item.TargetPath);
         };
         _grid.DataError += (_, e) => e.ThrowException = false;
         _grid.DataBindingComplete += (_, _) => LockProtectedCheckboxes();
@@ -591,7 +618,7 @@ public partial class FrmMain : Form
             ForeColor = UiTheme.Text,
             Font = UiTheme.Ui
         };
-        _btnClearFilter = UiTheme.LightButton("清除筛选");
+        _btnClearFilter = UiTheme.LightButton(L.Get("Phrase.ClearFilter"));
         _btnClearFilter.Name = "clearFilter";
         _btnClearFilter.Anchor = AnchorStyles.None;
         _btnClearFilter.Click += (_, _) =>
@@ -605,11 +632,19 @@ public partial class FrmMain : Form
         _emptyPanel.Controls.Add(emptyButtons);
         _emptyPanel.Controls.Add(_emptyText);
         var menu = new ContextMenuStrip();
-        menu.Items.Add("打开原位置", null, (_, _) => OpenSource());
-        menu.Items.Add("打开归档位置", null, (_, _) => OpenTarget());
-        menu.Items.Add("复制路径", null, (_, _) => CopyPath());
-        menu.Items.Add("加入白名单", null, (_, _) => AddWhitelist());
-        menu.Items.Add("查看详情", null, (_, _) => ShowDetail());
+        menu.Items.Add(L.Get("Phrase.OpenOriginalLocation"), null, (_, _) => OpenSource());
+        menu.Items.Add(L.Get("Phrase.OpenArchiveLocation"), null, (_, _) => OpenTarget());
+        menu.Items.Add(L.Get("Phrase.CopyPath"), null, (_, _) => CopyPath());
+        menu.Items.Add(L.Get("Phrase.AddToWhitelist"), null, (_, _) => AddWhitelist());
+        menu.Items.Add(L.Get("Phrase.ViewDetails"), null, (_, _) => ShowDetail());
+        menu.Items.Add(new ToolStripSeparator());
+        var clearList = menu.Items.Add(L.Get("Main.ClearList"), null, (_, _) =>
+        {
+            if (_host.IsRunning || _scanning || _preparing)
+                return;
+            ClearPreview();
+        });
+        clearList.Name = "clearList";
         _grid.ContextMenuStrip = menu;
         var host = new RoundedPanel { Dock = DockStyle.Fill, BackColor = UiTheme.Card, Padding = new Padding(6), CornerRadius = 12 };
         host.Controls.Add(_grid);
@@ -645,23 +680,23 @@ public partial class FrmMain : Form
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _lblStatus = new Label { Name = "status", Text = "等待整理", AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = UiTheme.UiBold, ForeColor = UiTheme.Text, BackColor = Color.Transparent };
+        _lblStatus = new Label { Name = "status", Text = L.Get("Phrase.WaitingToOrganize"), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = UiTheme.UiBold, ForeColor = UiTheme.Text, BackColor = Color.Transparent };
         _lblCurrent = new Label { Name = "current", AutoSize = false, Height = 36, Dock = DockStyle.Top, Visible = false, ForeColor = UiTheme.Muted, BackColor = Color.Transparent };
         _progress = new ScanProgressBar { Name = "progress", Dock = DockStyle.Top, Height = 8, Margin = new Padding(0, 4, 0, 0), Visible = false };
         _lblArchive = new LinkLabel { AutoSize = false, AutoEllipsis = true, Size = new Size(360, 28), TextAlign = ContentAlignment.MiddleLeft, LinkColor = UiTheme.Primary, ActiveLinkColor = UiTheme.Primary, BackColor = Color.Transparent };
         _lblArchive.LinkClicked += (_, _) => OpenArchive();
-        _btnLog = UiTheme.LightButton("运行日志");
+        _btnLog = UiTheme.LightButton(L.Get("Phrase.ShowActivity"));
         _btnLog.Click += (_, _) =>
         {
             _logHost.Visible = !_logHost.Visible;
             _logHost.Height = _logHost.Visible ? 120 : 0;
-            _btnLog.Text = _logHost.Visible ? "隐藏日志" : "运行日志";
+            _btnLog.Text = _logHost.Visible ? L.Get("Phrase.HideActivity") : L.Get("Phrase.ShowActivity");
         };
         var statusCard = new RoundedPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(8, 4, 8, 4), CornerRadius = 12, Margin = new Padding(0, 8, 0, 0) };
         var statusRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
         statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 360));
-        statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
+        statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
         statusRow.Controls.Add(_lblStatus, 0, 0);
         statusRow.Controls.Add(_lblArchive, 1, 0);
         statusRow.Controls.Add(_btnLog, 2, 0);
@@ -689,18 +724,22 @@ public partial class FrmMain : Form
         if (loaded.IsCorrupt)
         {
             _previewValid = false;
-            _invalidReason = "配置文件损坏，未覆盖原文件：" + loaded.Error;
+            _invalidReason = L.Format("Phrase.TheSettingsFileIsDamagedAnd", loaded.Error);
             Log(_invalidReason);
             if (!_options.Automation)
-                MessageBox.Show(this, _invalidReason, "配置损坏", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, _invalidReason, L.Get("Phrase.SettingsDamaged"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
-        var findings = _history.InspectRecovery();
-        if (findings.Count > 0)
+        var openStages = _history.ListOpenStages();
+        if (openStages.Count > 0)
         {
-            Log("发现 " + findings.Count + " 条未完成迁移记录，可在整理历史中查看。");
-            if (!_options.Automation && findings.Any(x => x.Message.Contains("源未完全清理", StringComparison.Ordinal)))
-                MessageBox.Show(this, "发现上次迁移可能未完成。源文件已保留，请打开整理历史查看。", "未完成迁移", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            Log(L.Format(openStages.Count == 1 ? "Startup.OpenMigrationsOne" : "Startup.OpenMigrations", openStages.Count));
+            var sourceRemains = openStages.Any(line =>
+                line.Stage is MoveStages.Committed or MoveStages.Partial
+                && !string.IsNullOrWhiteSpace(line.Source)
+                && (File.Exists(line.Source) || Directory.Exists(line.Source)));
+            if (!_options.Automation && sourceRemains)
+                MessageBox.Show(this, L.Get("Startup.SourceRemains"), L.Get("Startup.UnfinishedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         if (!_options.Automation && _applied.StartMinimized)
@@ -714,24 +753,24 @@ public partial class FrmMain : Form
     {
         if (_host.IsRunning)
         {
-            Log("已有任务正在执行。");
+            Log(L.Get("Phrase.ATaskIsAlreadyRunning"));
             return;
         }
 
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Log("已有任务正在执行。");
+            Log(L.Get("Phrase.ATaskIsAlreadyRunning"));
             return;
         }
 
         ResetFilters();
         _previewValid = false;
-        _invalidReason = "正在扫描，完成后才能整理";
+        _invalidReason = L.Get("Phrase.ScanningOrganizingIsAvailableAfterThe");
         _manualPreviewActive = false;
         _scheduler.SetActivity(AppActivity.Scanning);
         _runCts = new CancellationTokenSource();
-        BeginScanChrome("正在扫描桌面");
-        var finalStatus = "扫描失败";
+        BeginScanChrome(L.Get("Phase.Enumerating"));
+        var finalStatus = L.Get("Label.ScanFailed");
         PreviewResult? result = null;
         Exception? error = null;
         try
@@ -751,27 +790,27 @@ public partial class FrmMain : Form
                 if (error is OperationCanceledException)
                 {
                     _previewValid = false;
-                    _invalidReason = "扫描已取消，请重新预览";
+                    _invalidReason = L.Get("Phrase.TheScanWasCancelledPreviewAgain");
                     finalStatus = _invalidReason;
                     Log(finalStatus);
                 }
                 else if (error != null)
                 {
                     _previewValid = false;
-                    _invalidReason = "扫描失败：" + error.Message;
+                    _invalidReason = L.Format("Phrase.ScanFailed", error.Message);
                     finalStatus = _invalidReason;
                     Log(finalStatus);
                 }
                 else if (result == null || !result.Success)
                 {
-                    var message = result?.Error ?? "扫描失败";
-                    var cancelled = message.Contains("取消", StringComparison.Ordinal);
+                    var message = result?.Error ?? L.Get("Label.ScanFailed");
+                    var cancelled = result?.Cancelled == true;
                     _previewValid = false;
-                    _invalidReason = cancelled ? "扫描已取消，请重新预览" : message;
-                    finalStatus = cancelled ? _invalidReason : "扫描失败：" + message;
+                    _invalidReason = cancelled ? L.Get("Phrase.TheScanWasCancelledPreviewAgain") : message;
+                    finalStatus = cancelled ? _invalidReason : L.Format("Phrase.ScanFailed", message);
                     Log(finalStatus);
                     if (!cancelled && !_options.Automation)
-                        MessageBox.Show(this, message, "扫描失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, message, L.Get("Label.ScanFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else
                 {
@@ -784,8 +823,9 @@ public partial class FrmMain : Form
                     var protectedCount = result.Items.Count(x => x.StatusCode == ItemStatus.Protected);
                     var confirmCount = result.Items.Count(x => x.StatusCode == ItemStatus.PendingConfirm);
                     var scanCount = result.Items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
-                    finalStatus = "预览完成｜共" + result.Items.Count + "项｜待整理" + pending + "项｜已保护" + protectedCount + "项｜待确认" + confirmCount + "项｜待完整扫描" + scanCount + "项｜耗时" + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + "秒";
-                    Log(finalStatus.Replace("｜", " | ", StringComparison.Ordinal));
+                    var previewKey = result.Items.Count == 1 ? "Scan.PreviewDoneOne" : "Scan.PreviewDone";
+                    finalStatus = L.Format(previewKey, result.Items.Count, pending, protectedCount, confirmCount, scanCount, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
+                    Log(finalStatus);
                 }
             }
             finally
@@ -835,14 +875,14 @@ public partial class FrmMain : Form
             return;
         if (!_previewValid)
         {
-            MessageBox.Show(this, string.IsNullOrWhiteSpace(_invalidReason) ? "请先预览整理结果。" : _invalidReason, "需要重新预览", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, string.IsNullOrWhiteSpace(_invalidReason) ? L.Get("Phrase.PreviewTheResultsFirst") : _invalidReason, L.Get("Phrase.PreviewAgain"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         _grid.EndEdit();
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Log("已有任务正在执行。");
+            Log(L.Get("Phrase.ATaskIsAlreadyRunning"));
             return;
         }
 
@@ -850,8 +890,10 @@ public partial class FrmMain : Form
         _runCts = new CancellationTokenSource();
         _scheduler.SetActivity(AppActivity.ManualClean);
         ShowPreparing();
+#if DFO_TEST_DRIVER
         if (_options.ExerciseUi && !string.IsNullOrWhiteSpace(_options.ExerciseDirectory))
             SaveFormImage(this, Path.Combine(_options.ExerciseDirectory, "preparing.png"));
+#endif
         var snapshot = _items.Select(x => x.Clone()).ToList();
         var visible = new HashSet<string>(_view.Select(x => x.Id), StringComparer.Ordinal);
         var token = _runCts.Token;
@@ -867,43 +909,50 @@ public partial class FrmMain : Form
             {
                 SetStatus(prepared.Error);
                 Log(prepared.Error);
-                Notice(prepared.Error, "未执行");
+                Notice(prepared.Error, L.Get("Phrase.NotStarted"));
                 return;
             }
 
             if (!string.IsNullOrWhiteSpace(prepared.Legacy))
             {
-                Notice(prepared.Legacy, "请先退出旧版本");
+                Notice(prepared.Legacy, L.Get("Phrase.ExitTheOlderVersionFirst"));
                 SetStatus(prepared.Legacy);
                 return;
             }
 
             ApplyBlocked(prepared);
             if (prepared.BlockedIds.Count > 0)
-                Notice("有 " + prepared.BlockedIds.Count + " 个项目存在未完成迁移，已取消选择。请先恢复或人工处理。", "未完成迁移");
+                Notice(L.Format(prepared.BlockedIds.Count == 1 ? "Organize.BlockedOne" : "Organize.Blocked", prepared.BlockedIds.Count), L.Get("Attention.Title"));
             if (prepared.SelectedCount == 0)
             {
-                SetStatus(prepared.BlockedIds.Count > 0 ? "未完成迁移已取消选择，没有可整理项目" : "没有可整理项目");
+                SetStatus(prepared.BlockedIds.Count > 0 ? L.Get("Phrase.ItemsThatDidNotFinishWere") : L.Get("Phrase.NoItemsCanBeOrganized"));
                 return;
             }
 
-            var message = "即将整理 " + prepared.SelectedCount + " 个项目，其中文件夹 " + prepared.Folders + " 个。"
-                          + Environment.NewLine + "目标：" + _applied.ArchiveRootPath
-                          + Environment.NewLine + "不会覆盖已有文件，也不会合并同名文件夹。";
+            var organizeKey = prepared.SelectedCount == 1
+                ? prepared.Folders == 1 ? "Phrase.AboutToOrganizeOneItemOneFolder" : "Phrase.AboutToOrganizeOneItemFolders"
+                : prepared.Folders == 1 ? "Phrase.AboutToOrganizeItemsOneFolder" : "Phrase.AboutToOrganizeItemsIncludingFolders";
+            var message = L.Format(organizeKey, prepared.SelectedCount, prepared.Folders, _applied.ArchiveRootPath);
             if (prepared.SameVolume != true)
-                message += Environment.NewLine + "目标与来源不在同一卷或无法确认卷，将复制校验后再清理源文件。";
+                message = L.Format("Phrase.TheDestinationIsNotOnThe", message);
             if (prepared.Hidden > 0)
-                message += Environment.NewLine + "当前筛选之外还有 " + prepared.Hidden + " 个已选项目，开始后这些项目也会被整理。";
+                message = L.Format("Phrase.ThereAreAlsoSelectedItemsOutside", message, prepared.Hidden);
+#if DFO_TEST_DRIVER
             if (_options.ExerciseUi)
                 File.AppendAllText(Path.Combine(_options.ExerciseDirectory ?? Path.GetTempPath(), "exercise-log.txt"), message + Environment.NewLine);
-            SetStatus("正在等待用户确认");
+#endif
+            SetStatus(L.Get("Phrase.WaitingForConfirmation"));
             _scheduler.SetActivity(AppActivity.UserPrompt);
-            var accepted = _options.ExitDuringClean || (!_options.DeclineConfirm && Confirm("开始整理", message, "开始整理", "取消", "confirm-clean.png"));
+            var accepted =
+#if DFO_TEST_DRIVER
+                _options.ExitDuringClean ||
+#endif
+                (!_options.DeclineConfirm && Confirm(L.Get("Phrase.OrganizeSelected"), message, L.Get("Phrase.OrganizeSelected"), L.Get("Common.Cancel"), "confirm-clean.png"));
             _scheduler.SetActivity(AppActivity.ManualClean);
             if (!accepted || token.IsCancellationRequested)
             {
-                SetStatus("已取消，未移动任何项目");
-                Log("已取消，未移动任何项目");
+                SetStatus(L.Get("Phrase.CancelledNothingWasMoved"));
+                Log(L.Get("Phrase.CancelledNothingWasMoved"));
                 return;
             }
 
@@ -930,42 +979,44 @@ public partial class FrmMain : Form
                 _pinStatus = false;
                 _previewValid = false;
                 _invalidReason = result.BlockReason;
-                SetStatus(string.IsNullOrWhiteSpace(result.BlockReason) ? "未执行" : result.BlockReason);
+                SetStatus(string.IsNullOrWhiteSpace(result.BlockReason) ? L.Get("Phrase.NotStarted") : result.BlockReason);
                 Log(_lblStatus.Text);
-                MessageBox.Show(this, _lblStatus.Text, "未执行", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, _lblStatus.Text, L.Get("Phrase.NotStarted"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             Merge(result.Items);
             _manualPreviewActive = false;
-            Summarize(result.Items, "整理完成");
+            Summarize(result.Items, L.Get("Phrase.OrganizingFinished"));
             if (!string.IsNullOrWhiteSpace(result.SummaryLogPath))
-                Log("日志：" + result.SummaryLogPath);
+                Log(L.Format("Phrase.Log", result.SummaryLogPath));
+#if DFO_TEST_DRIVER
             if (_options.ExerciseUi && !string.IsNullOrWhiteSpace(_options.ExerciseDirectory))
             {
-                _cboStatus.SelectedItem = "全部状态";
+                SelectStatus(null);
                 ApplyFilter();
                 SaveFormImage(this, Path.Combine(_options.ExerciseDirectory, "clean-done.png"));
                 if (result.Items.Any(x => x.StatusCode == ItemStatus.PartialComplete))
                 {
-                    _cboStatus.SelectedItem = "部分完成";
+                    SelectStatus(ItemStatus.PartialComplete);
                     ApplyFilter();
                     SaveFormImage(this, Path.Combine(_options.ExerciseDirectory, "partial.png"));
-                    _cboStatus.SelectedItem = "全部状态";
+                    SelectStatus(null);
                     ApplyFilter();
                 }
             }
+#endif
         }
         catch (OperationCanceledException)
         {
-            SetStatus("已取消，未移动任何项目");
-            Log("已取消，未移动任何项目");
+            SetStatus(L.Get("Phrase.CancelledNothingWasMoved"));
+            Log(L.Get("Phrase.CancelledNothingWasMoved"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            SetStatus("整理失败");
-            Log("整理失败：" + ex.Message);
-            MessageBox.Show(this, ex.Message, "整理失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus(L.Get("Phrase.OrganizingFailedTitle"));
+            Log(L.Format("Phrase.OrganizingFailed", ex.Message));
+            MessageBox.Show(this, ex.Message, L.Get("Phrase.OrganizingFailedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -986,13 +1037,13 @@ public partial class FrmMain : Form
     private PrepareWork BuildPrepare(List<FileMoveItem> snapshot, HashSet<string> visible, string archive, string source, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        _moveMail.Publish(new MoveProgressInfo { Stage = "正在检查未完成迁移", ItemIndex = 0, ItemCount = snapshot.Count });
+        _moveMail.Publish(new MoveProgressInfo { Stage = L.Get("Phrase.CheckingItemsThatDidNotFinish"), ItemIndex = 0, ItemCount = snapshot.Count });
         var legacy = LegacyProcessGuard.DescribeOther(_sourceRoot);
         token.ThrowIfCancellationRequested();
         _history.InvalidateIndex();
         var index = _history.EnsureIndex();
         if (index.Unreadable)
-            return PrepareWork.Fail("无法读取历史日志，已停止整理，没有移动任何项目：" + index.UnreadableDetail);
+            return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped", index.UnreadableDetail));
 
         var blocked = new List<string>();
         foreach (var item in snapshot)
@@ -1002,15 +1053,15 @@ public partial class FrmMain : Form
                 continue;
             var hit = index.Find(item.SourcePath);
             if (hit.Unreadable)
-                return PrepareWork.Fail("无法读取历史日志，已停止整理，没有移动任何项目：" + hit.Detail);
+                return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped", hit.Detail));
             if (!hit.IsOpen)
                 continue;
             item.IsSelected = false;
             item.StatusCode = ItemStatus.Protected;
-            var shown = string.IsNullOrWhiteSpace(hit.Target) ? "历史中尚未记录实际目标" : hit.Target;
+            var shown = string.IsNullOrWhiteSpace(hit.Target) ? L.Get("Phrase.HistoryDoesNotYetRecordThe") : hit.Target;
             item.Remark = string.IsNullOrWhiteSpace(hit.Staging)
-                ? "已有未完成迁移，请先在历史记录中恢复或人工处理。实际目标：" + shown
-                : "已有未完成迁移，请先在历史记录中恢复或人工处理。临时副本：" + hit.Staging + "。请打开位置后人工处理，程序不会自动删除。";
+                ? L.Format("Organize.StillOpenTarget", shown)
+                : L.Format("Organize.StillOpenCopy", hit.Staging);
             blocked.Add(item.Id);
         }
 
@@ -1058,15 +1109,15 @@ public partial class FrmMain : Form
         _progress.Visible = true;
         _progress.Indeterminate = true;
         _progress.Value = 0;
-        _btnCancel.Text = "取消";
-        _btnCancel.Visible = true;
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(true);
         _btnPreview.Enabled = false;
         _btnScan.Enabled = false;
         _btnStart.Enabled = false;
         _btnSettings.Enabled = false;
         _btnUndo.Enabled = false;
         _btnHistory.Enabled = false;
-        SetStatus("正在准备整理");
+        SetStatus(L.Get("Stage.Preparing"));
         SetCurrent(string.Empty);
         _moveMail.Reset();
         _moveEpoch = _moveMail.Epoch;
@@ -1079,27 +1130,28 @@ public partial class FrmMain : Form
     private async Task<AutoRunResult> RunScheduledCleanAsync(AppSetting saved, CancellationToken cancellationToken)
     {
         if (!saved.EnableAutoClean)
-            return AutoRunResult.Skip("自动整理未启用");
+            return AutoRunResult.Skip(L.Get("Phrase.AutoCleanIsOff"));
         if (_scheduler.IsPaused)
-            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(_scheduler.Status) ? "自动整理已暂停" : _scheduler.Status);
+            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(_scheduler.Status) ? L.Get("Phrase.AutoCleanIsPaused") : _scheduler.Status);
         var legacy = LegacyProcessGuard.DescribeOther(_sourceRoot);
         if (legacy != null)
             return AutoRunResult.Fail(legacy);
         if (_host.IsRunning)
-            return AutoRunResult.Busy("已有整理任务");
+            return AutoRunResult.Busy(L.Get("Auto.Busy"));
 
-        var outcome = AutoRunResult.Fail("自动整理没有返回结果");
+        var outcome = AutoRunResult.Fail(L.Get("Phrase.AutoCleanDidNotReturnA"));
         await UiAsync(async () =>
         {
-            _manualPreviewActive = false;
-            _previewValid = false;
-            _invalidReason = "自动整理已执行，原预览已失效";
             if (!_host.TryBegin(CleanTrigger.Auto))
             {
-                outcome = AutoRunResult.Busy("已有整理任务");
-                Log("自动整理未执行：已有整理任务");
+                outcome = AutoRunResult.Busy(L.Get("Auto.Busy"));
+                Log(L.Get("Auto.NotRunBusy"));
                 return;
             }
+
+            _manualPreviewActive = false;
+            _previewValid = false;
+            _invalidReason = L.Get("Auto.PreviewInvalidated");
 
             _scheduler.SetActivity(AppActivity.AutoClean);
             SetBusy(true);
@@ -1109,7 +1161,7 @@ public partial class FrmMain : Form
             {
                 if (!saved.EnableAutoClean || _scheduler.IsPaused)
                 {
-                    outcome = AutoRunResult.Skip(!saved.EnableAutoClean ? "自动整理未启用" : _scheduler.Status);
+                    outcome = AutoRunResult.Skip(!saved.EnableAutoClean ? L.Get("Phrase.AutoCleanIsOff") : _scheduler.Status);
                     return;
                 }
 
@@ -1140,11 +1192,11 @@ public partial class FrmMain : Form
                 _previewValid = false;
                 outcome = ClassifyAuto(result);
                 Log(outcome.Detail);
-                Summarize(result.Items, outcome.Kind == AutoRunKind.Success ? "自动整理完成" : outcome.Detail);
+                Summarize(result.Items, outcome.Kind == AutoRunKind.Success ? L.Get("Phrase.AutoCleanFinished") : outcome.Detail);
             }
             catch (OperationCanceledException)
             {
-                outcome = AutoRunResult.Cancel("自动整理已取消");
+                outcome = AutoRunResult.Cancel(L.Get("Auto.Cancelled"));
             }
             finally
             {
@@ -1161,16 +1213,16 @@ public partial class FrmMain : Form
     private static AutoRunResult ClassifyAuto(ExecuteResult result)
     {
         if (!result.Started)
-            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(result.BlockReason) ? "未执行" : result.BlockReason);
+            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(result.BlockReason) ? L.Get("Phrase.NotStarted") : result.BlockReason);
         var success = result.Items.Count(x => x.StatusCode == ItemStatus.Success);
         var failed = result.Items.Count(x => x.StatusCode == ItemStatus.Failed);
         var partial = result.Items.Count(x => x.StatusCode == ItemStatus.PartialComplete);
         var cancelled = result.Items.Count(x => x.StatusCode == ItemStatus.Cancelled);
-        var detail = "成功 " + success + "，失败 " + failed + "，部分完成 " + partial + "，取消 " + cancelled;
+        var detail = L.Format("Auto.Counts", success, failed, partial, cancelled);
         if (partial > 0 || (failed > 0 && success > 0))
             return AutoRunResult.Part(detail);
         if (cancelled > 0 && success > 0)
-            return AutoRunResult.Cancel("已取消，部分项目已经完成。" + detail);
+            return AutoRunResult.Cancel(L.Format("Phrase.CancelledSomeItemsWereAlreadyFinished", detail));
         if (cancelled > 0 && failed == 0)
             return AutoRunResult.Cancel(detail);
         if (failed > 0)
@@ -1191,11 +1243,11 @@ public partial class FrmMain : Form
             if (dialog.ShowDialog(this) == DialogResult.OK && dialog.SavedSetting != null)
             {
                 _applied = dialog.SavedSetting;
-                InvalidatePreview("设置已保存，请重新预览");
+                InvalidatePreview(L.Get("Phrase.SettingsSavedPreviewAgain"));
                 if (!_options.Automation)
                     _scheduler.ApplySavedSettings();
-                Log("设置已保存");
-                _lblStatus.Text = "设置已保存";
+                Log(L.Get("Phrase.SettingsSaved"));
+                _lblStatus.Text = L.Get("Phrase.SettingsSaved");
             }
         }
         finally
@@ -1206,44 +1258,73 @@ public partial class FrmMain : Form
         }
     }
 
-    private void UndoLast()
+    private async Task UndoLastAsync()
     {
         if (_host.IsRunning)
             return;
-        var entry = _history.List().FirstOrDefault(x => x.CanUndo);
-        if (entry == null)
+        var latest = _history.List().FirstOrDefault();
+        if (latest == null)
         {
-            var blocked = _history.List().FirstOrDefault();
-            Notice(blocked == null ? "没有整理历史。" : blocked.UndoBlockReason, "不能撤销");
+            Notice(L.Get("Phrase.ThereIsNoHistory"), L.Get("Phrase.CannotUndo"));
             return;
         }
 
-        if (!Confirm("撤销整理", "撤销最近一次可恢复的整理。原位置已存在的文件不会被覆盖。", "撤销", "取消", "confirm-undo.png"))
+        var when = latest.Time.ToString("yyyy-MM-dd HH:mm");
+        if (!latest.CanUndo)
+        {
+            Notice(L.Format("Undo.BlockedRun", when, latest.UndoBlockReason), L.Get("Phrase.CannotUndo"));
+            return;
+        }
+
+        var count = _history.CountUndoCandidates(latest.FilePath);
+        if (!Confirm(L.Get("Main.UndoLast"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Common.Cancel"), "confirm-undo.png"))
             return;
 
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Notice("已有整理任务正在执行。", "不能撤销");
+            Notice(L.Get("Phrase.OrganizeTaskAlreadyRunning"), L.Get("Phrase.CannotUndo"));
             return;
         }
 
         _scheduler.SetActivity(AppActivity.RecoveryOrUndo);
+        _runCts = new CancellationTokenSource();
+        ShowWorking(false);
+        RefreshChrome();
         UndoResult result;
         try
         {
-            result = _history.Undo(entry.FilePath, item => Confirm("内容已变化", item.Name + " 在归档后已被修改，仍要移回吗？", "仍然移回", "跳过", "confirm-undo-changed.png"), CancellationToken.None);
+            result = await UiUndo.RunAsync(this, _history, latest.FilePath, item =>
+                Confirm(L.Get("History.ContentChangedTitle"), L.Format("Undo.ChangedBody", item.Name), L.Get("History.RestoreAnyway"), L.Get("History.Skip"), "confirm-undo-changed.png"), _runCts);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            result = new UndoResult { Message = ex.Message };
         }
         finally
         {
+            ShowWorking(false);
+            _runCts.Dispose();
+            _runCts = null;
             _host.End();
             _scheduler.SetActivity(_previewValid ? AppActivity.ViewingPreview : AppActivity.Idle);
+            RefreshChrome();
         }
+
+        if (_closeAfterCancel && !IsDisposed)
+        {
+            Close();
+            return;
+        }
+
+        if (IsDisposed)
+            return;
         Log(result.Message);
-        Notice(result.Message, "撤销结果");
+        Notice(result.Message, L.Get("History.UndoResult"));
     }
 
     private void Notice(string message, string title)
     {
+#if DFO_TEST_DRIVER
         if (_options.ExerciseUi)
         {
             var directory = _options.ExerciseDirectory ?? Path.GetTempPath();
@@ -1251,6 +1332,7 @@ public partial class FrmMain : Form
             File.AppendAllText(Path.Combine(directory, "exercise-log.txt"), title + "=" + message + Environment.NewLine);
             return;
         }
+#endif
 
         MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
@@ -1261,12 +1343,23 @@ public partial class FrmMain : Form
         _scheduler.SetActivity(AppActivity.UserPrompt);
         try
         {
-            using var dialog = new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames);
+            using var dialog = new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames, stillOpen =>
+            {
+                if (stillOpen)
+                    _scheduler.SetActivity(AppActivity.UserPrompt);
+                else if (_scheduler.Activity is AppActivity.RecoveryOrUndo or AppActivity.UserPrompt)
+                    _scheduler.SetActivity(previous == AppActivity.UserPrompt ? AppActivity.Idle : previous);
+                if (!IsDisposed)
+                    RefreshChrome();
+            });
             dialog.ShowDialog(this);
         }
         finally
         {
-            _scheduler.SetActivity(previous == AppActivity.UserPrompt ? AppActivity.Idle : previous);
+            if (_scheduler.Activity is AppActivity.UserPrompt or AppActivity.RecoveryOrUndo)
+                _scheduler.SetActivity(previous == AppActivity.UserPrompt ? AppActivity.Idle : previous);
+            if (!IsDisposed)
+                RefreshChrome();
         }
     }
 
@@ -1277,7 +1370,7 @@ public partial class FrmMain : Form
         var targets = _items.Where(x => x.StatusCode == ItemStatus.NeedsFullScan).ToList();
         if (targets.Count == 0)
         {
-            _lblStatus.Text = "没有需要完整安全扫描的文件夹";
+            _lblStatus.Text = L.Get("Phrase.NoLargeFolderNeedsToBe");
             return;
         }
 
@@ -1285,24 +1378,28 @@ public partial class FrmMain : Form
             return;
         _scheduler.SetActivity(AppActivity.Scanning);
         _runCts = new CancellationTokenSource();
-        BeginScanChrome("正在完整扫描");
-        var finalStatus = "完整扫描结束";
+        var scanToken = _runCts.Token;
+        BeginScanChrome(L.Get("Phase.FullScan"));
+        var finalStatus = L.Get("Phrase.CheckFinished");
         var reporter = new ScanReporter(_scanMail);
         Exception? error = null;
         try
         {
             foreach (var item in targets)
             {
-                _runCts.Token.ThrowIfCancellationRequested();
-                await Task.Run(() => _clean.ApplyFullScan(item, _applied, _runCts.Token, null, reporter)).ConfigureAwait(false);
+                scanToken.ThrowIfCancellationRequested();
+                ProtectionDecision? decision = null;
+                await Task.Run(() => decision = _clean.EvaluateFullScan(item, _applied, scanToken, null, reporter)).ConfigureAwait(false);
                 RunOnUi(() =>
                 {
-                    Log(item.Name + "：" + item.StatusText + " " + item.Remark);
+                    if (decision != null)
+                        _clean.ApplyFullScanDecision(item, decision);
+                    Log(L.Format("Log.NameStatusDetail", item.Name, item.StatusText, item.Remark));
                     ApplyFilter();
                 });
             }
 
-            finalStatus = "完整扫描完成｜耗时" + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + "秒";
+            finalStatus = L.Format("Scan.FullDone", _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -1313,12 +1410,12 @@ public partial class FrmMain : Form
         {
             if (error is OperationCanceledException)
             {
-                finalStatus = "扫描已取消。未完成的文件夹仍需完整扫描，不能当作已通过";
+                finalStatus = L.Get("Phrase.TheScanWasCancelledFoldersThat");
                 Log(finalStatus);
             }
             else if (error != null)
             {
-                finalStatus = "扫描失败：" + error.Message;
+                finalStatus = L.Format("Phrase.ScanFailed", error.Message);
                 Log(finalStatus);
             }
 
@@ -1335,6 +1432,7 @@ public partial class FrmMain : Form
     private bool Confirm(string title, string message, string accept, string cancel, string? screenshotName)
     {
         using var dialog = new FrmConfirm(title, message, accept, cancel);
+#if DFO_TEST_DRIVER
         if (_options.ExerciseUi && !string.IsNullOrWhiteSpace(screenshotName) && !string.IsNullOrWhiteSpace(_options.ExerciseDirectory))
         {
             var image = Path.Combine(_options.ExerciseDirectory, screenshotName);
@@ -1345,6 +1443,9 @@ public partial class FrmMain : Form
                 dialog.Close();
             };
         }
+#else
+        _ = screenshotName;
+#endif
 
         var previous = _scheduler.Activity;
         _scheduler.SetActivity(AppActivity.UserPrompt);
@@ -1363,7 +1464,7 @@ public partial class FrmMain : Form
         var path = _applied.ArchiveRootPath;
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
         {
-            MessageBox.Show(this, "归档目录尚不存在。执行整理时才会创建。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.ArchiveFolderCreatedWhenOrganizing"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1387,7 +1488,7 @@ public partial class FrmMain : Form
 
         if (item.StatusCode == ItemStatus.PendingConfirm && item.IsSelected && !item.UserConfirmed)
         {
-            var answer = MessageBox.Show(this, "该项目默认不整理，确认后才会加入本次手动整理：" + Environment.NewLine + item.Remark, "需要确认", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            var answer = MessageBox.Show(this, L.Format("Phrase.ThisItemIsSkippedByDefault", item.Remark), L.Get("Phrase.ConfirmationNeeded"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (answer != DialogResult.Yes)
             {
                 item.IsSelected = false;
@@ -1445,14 +1546,14 @@ public partial class FrmMain : Form
     private void ApplyFilter()
     {
         var text = _txtSearch.Text.Trim();
-        var category = _cboCategory.SelectedItem as string ?? "全部分类";
-        var status = _cboStatus.SelectedItem as string ?? "全部状态";
+        var category = _cboCategory.SelectedItem as CategoryFilter;
+        var status = _cboStatus.SelectedItem as StatusFilter;
         var selectedOnly = _chkSelectedOnly.Checked;
         var filtered = _items.Where(item =>
             (!selectedOnly || item.IsSelected)
             && (text.Length == 0 || item.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || item.Remark.Contains(text, StringComparison.OrdinalIgnoreCase))
-            && (category == "全部分类" || item.CategoryName == category)
-            && (status == "全部状态" || item.StatusText == status || (status == "待完整扫描" && item.StatusCode == ItemStatus.NeedsFullScan))).ToList();
+            && (category == null || category.Key == null || item.CategoryKey == category.Key)
+            && (status == null || status.Status == null || item.StatusCode == status.Status)).ToList();
         _view.RaiseListChangedEvents = false;
         _view.Clear();
         foreach (var item in filtered)
@@ -1464,7 +1565,7 @@ public partial class FrmMain : Form
         RefreshChrome();
     }
 
-    private void ShowEmptyState(string status, string category, string text, bool selectedOnly)
+    private void ShowEmptyState(StatusFilter? status, CategoryFilter? category, string text, bool selectedOnly)
     {
         if (_view.Count > 0 || _emptyPanel == null)
         {
@@ -1478,15 +1579,19 @@ public partial class FrmMain : Form
 
         string message;
         if (_items.Count == 0)
-            message = "还没有预览结果。请先点击预览整理。";
+            message = L.Get("Phrase.ThereIsNoPreviewYetClick");
         else if (selectedOnly)
-            message = "当前没有已选项目";
-        else if (status != "全部状态")
-            message = "当前筛选条件下没有" + status + "项目";
-        else if (text.Length > 0 || category != "全部分类")
-            message = "当前筛选条件下没有匹配项目";
+            message = L.Get("Phrase.NothingIsSelected");
+        else if (status?.Status != null)
+        {
+            var named = status.ToString();
+            var ofStatus = _items.Count(item => item.StatusCode == status.Status);
+            message = L.Format(ofStatus == 1 ? "Filter.NoneOfStatusOne" : "Filter.NoneOfStatus", named);
+        }
+        else if (text.Length > 0 || category?.Key != null)
+            message = L.Get("Phrase.NothingMatchesTheCurrentFilter");
         else
-            message = "当前筛选条件下没有匹配项目";
+            message = L.Get("Phrase.NothingMatchesTheCurrentFilter");
         _emptyText.Text = message;
         _emptyPanel.Visible = true;
         _emptyPanel.BringToFront();
@@ -1516,7 +1621,7 @@ public partial class FrmMain : Form
         _filterMute = false;
     }
 
-    private void ApplyStatFilter(string status)
+    private void ApplyStatFilter(ItemStatus? status)
     {
         if (_scanning)
             return;
@@ -1526,9 +1631,21 @@ public partial class FrmMain : Form
         _txtSearch.Text = string.Empty;
         if (_cboCategory.Items.Count > 0)
             _cboCategory.SelectedIndex = 0;
-        _cboStatus.SelectedItem = status;
+        SelectStatus(status);
         _filterMute = false;
         ApplyFilter();
+    }
+
+    private void SelectStatus(ItemStatus? status)
+    {
+        foreach (var item in _cboStatus.Items)
+        {
+            if (item is StatusFilter filter && filter.Status == status)
+            {
+                _cboStatus.SelectedItem = filter;
+                return;
+            }
+        }
     }
 
     private void ReplaceItems(List<FileMoveItem> items)
@@ -1539,12 +1656,18 @@ public partial class FrmMain : Form
         _items.AddRange(items);
         foreach (var item in _items)
             item.PropertyChanged += ItemChanged;
-        var selectedCategory = _cboCategory.SelectedItem as string;
+        var selectedCategory = (_cboCategory.SelectedItem as CategoryFilter)?.Key;
         _cboCategory.Items.Clear();
-        _cboCategory.Items.Add("全部分类");
-        foreach (var name in _items.Select(x => x.CategoryName).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x))
-            _cboCategory.Items.Add(name);
-        _cboCategory.SelectedItem = selectedCategory != null && _cboCategory.Items.Contains(selectedCategory) ? selectedCategory : "全部分类";
+        _cboCategory.Items.Add(new CategoryFilter(null));
+        foreach (var key in _items.Select(x => x.CategoryKey).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x, StringComparer.Ordinal))
+            _cboCategory.Items.Add(new CategoryFilter(key));
+        CategoryFilter? match = null;
+        foreach (var item in _cboCategory.Items)
+        {
+            if (item is CategoryFilter filter && filter.Key == selectedCategory)
+                match = filter;
+        }
+        _cboCategory.SelectedItem = match ?? _cboCategory.Items[0];
         ApplyFilter();
     }
 
@@ -1604,6 +1727,12 @@ public partial class FrmMain : Form
 
     private void ItemChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => ItemChanged(sender, e));
+            return;
+        }
+
         if (_chromeSuspend > 0)
             return;
         if (e.PropertyName is nameof(FileMoveItem.IsSelected) or nameof(FileMoveItem.StatusCode))
@@ -1696,15 +1825,13 @@ public partial class FrmMain : Form
         SetLabel(_lblSuccess, success.ToString());
         SetLabel(_lblPartial, partial.ToString());
         SetLabel(_lblFailed, failed.ToString());
-        var selectedText = hidden > 0
-            ? "已选" + executable + "项，其中" + hidden + "项被当前筛选条件隐藏"
-            : "已选" + executable + "项";
+        var selectedText = SelectedSummary(executable, hidden);
         if (_lblSelected.Text != selectedText)
         {
             _lblSelected.Text = selectedText;
             _lblSelected.Parent?.PerformLayout();
         }
-        var startText = executable > 0 ? "开始整理（" + executable + "）" : "开始整理";
+        var startText = executable > 0 ? L.Format("Main.OrganizeCount", executable) : L.Get("Phrase.OrganizeSelected");
         if (_btnStart.Text != startText)
             _btnStart.Text = startText;
         var canStart = !_host.IsRunning && !_preparing && _previewValid && executable > 0;
@@ -1713,18 +1840,22 @@ public partial class FrmMain : Form
         if (_btnStart is RoundedButton startButton)
             startButton.Tone = canStart ? ButtonTone.Success : ButtonTone.Neutral;
         _btnPreview.Enabled = !_host.IsRunning;
-        _btnScan.Enabled = !_host.IsRunning && _items.Any(x => x.StatusCode == ItemStatus.NeedsFullScan);
+        var needsScan = _items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
+        var showScan = needsScan > 0 && !_host.IsRunning && !_scanning && !_preparing;
+        _scanNotice.Visible = showScan;
+        _scanNoticeText.Text = L.Count(needsScan, "Main.ScanNoticeOne", "Main.ScanNotice");
+        _btnScan.Enabled = showScan;
         _btnSettings.Enabled = !_host.IsRunning;
         _btnUndo.Enabled = !_host.IsRunning;
         _btnHistory.Enabled = !_host.IsRunning;
-        _lblArchive.Text = "归档：" + (string.IsNullOrWhiteSpace(_applied.ArchiveRootPath) ? "未设置" : _applied.ArchiveRootPath);
+        _lblArchive.Text = L.Format("Phrase.Archive", (string.IsNullOrWhiteSpace(_applied.ArchiveRootPath) ? L.Get("Phrase.NotSet") : _applied.ArchiveRootPath));
         if (!_host.IsRunning)
         {
             string reason;
             if (!_applied.EnableAutoClean)
-                reason = "自动整理未启用";
+                reason = L.Get("Phrase.AutoCleanIsOff");
             else if (_scheduler.IsPaused)
-                reason = string.IsNullOrWhiteSpace(_scheduler.Status) ? "自动整理已暂停" : _scheduler.Status;
+                reason = string.IsNullOrWhiteSpace(_scheduler.Status) ? L.Get("Phrase.AutoCleanIsPaused") : _scheduler.Status;
             else if (_scheduler.Activity is AppActivity.ViewingPreview or AppActivity.UserPrompt)
                 reason = _scheduler.HoldText();
             else
@@ -1733,7 +1864,21 @@ public partial class FrmMain : Form
         }
         UpdateTray();
         if (!_pinStatus && !_previewValid && _items.Count > 0 && !_host.IsRunning && !_preparing && !_scanning)
-            SetStatus(string.IsNullOrWhiteSpace(_invalidReason) ? "预览已失效，请重新预览" : _invalidReason);
+            SetStatus(string.IsNullOrWhiteSpace(_invalidReason) ? L.Get("Phrase.ThePreviewIsStalePreviewAgain") : _invalidReason);
+    }
+
+    private static string SelectedSummary(int executable, int hidden)
+    {
+        if (hidden <= 0)
+            return L.Format(executable == 1 ? "Main.SelectedOne" : "Main.Selected", executable);
+        var key = (executable == 1, hidden == 1) switch
+        {
+            (true, true) => "Main.SelectedHiddenOneOne",
+            (true, false) => "Main.SelectedHiddenOne",
+            (false, true) => "Main.SelectedHiddenManyOne",
+            _ => "Main.SelectedHidden"
+        };
+        return L.Format(key, executable, hidden);
     }
 
     private static void SetLabel(Label label, string text)
@@ -1767,13 +1912,26 @@ public partial class FrmMain : Form
             _lblCurrent.Visible = show;
     }
 
+    private void ShowWorking(bool working)
+    {
+        _btnPreview.Visible = !working;
+        _btnStart.Visible = !working;
+        _btnUndo.Visible = !working;
+        _btnArchive.Visible = !working;
+        _btnHistory.Visible = !working;
+        _btnSettings.Visible = !working;
+        _btnCancel.Visible = working;
+        if (working && _scanNotice != null)
+            _scanNotice.Visible = false;
+    }
+
     private void SetBusy(bool busy)
     {
         _progress.Visible = busy;
         if (!busy)
             SetCurrent(string.Empty);
-        _btnCancel.Text = "取消";
-        _btnCancel.Visible = busy;
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(busy);
         _btnPreview.Enabled = !busy;
         _btnScan.Enabled = !busy && _items.Any(x => x.StatusCode == ItemStatus.NeedsFullScan);
         _btnStart.Enabled = !busy && _previewValid;
@@ -1800,7 +1958,7 @@ public partial class FrmMain : Form
         _progress.Visible = true;
         _progress.Indeterminate = true;
         _btnCancel.Visible = true;
-        _btnCancel.Text = "取消";
+        _btnCancel.Text = L.Get("Common.Cancel");
     }
 
     private void StopMoveUi()
@@ -1839,8 +1997,9 @@ public partial class FrmMain : Form
 
     private void ApplyMove(MoveProgressInfo info)
     {
-        var stage = string.IsNullOrWhiteSpace(info.Stage) ? "正在整理" : info.Stage;
-        var copying = stage.Contains("复制", StringComparison.Ordinal);
+        var stageCode = info.StageCode;
+        var stage = L.Stage(stageCode);
+        var copying = stageCode == MoveStage.Copying;
         var bytesKnown = copying && info.BytesTotal > 0;
         _progress.Visible = true;
         if (!bytesKnown)
@@ -1885,28 +2044,42 @@ public partial class FrmMain : Form
 
         var planned = Math.Max(info.ItemCount, _plannedCount);
         var doneItems = Math.Max(0, info.ItemIndex);
-        if (stage is "整理完成" or "正在保存整理记录")
+        if (stageCode is MoveStage.Done or MoveStage.SavingRecord)
             doneItems = planned;
-        SetStatus(stage + "｜总体 " + doneItems + "/" + Math.Max(planned, 1));
-        var speed = bytesKnown && _smoothSpeed > 1 ? "｜" + ByteSize.Format((long)_smoothSpeed) + "/秒" : string.Empty;
-        var bytes = bytesKnown ? ByteSize.Format(info.BytesDone) + "/" + ByteSize.Format(info.BytesTotal) : "无单独字节进度";
+        SetStatus(L.Format("Phrase.Overall", stage, doneItems, Math.Max(planned, 1)));
+        var rate = bytesKnown && _smoothSpeed > 1 ? ByteSize.Format((long)_smoothSpeed) : string.Empty;
+        var bytes = bytesKnown ? ByteSize.Format(info.BytesDone) + "/" + ByteSize.Format(info.BytesTotal) : L.Get("Phrase.NoSeparateByteProgress");
         var current = string.IsNullOrWhiteSpace(info.ItemName) ? stage : info.ItemName;
         var file = string.IsNullOrWhiteSpace(info.CurrentFile) ? string.Empty : Path.GetFileName(info.CurrentFile);
-        SetCurrent("当前：" + current + (planned > 0 ? "（" + (Math.Min(info.ItemIndex + 1, Math.Max(planned, 1))) + "/" + Math.Max(planned, 1) + "）" : string.Empty)
-            + "｜" + bytes + speed);
+        var index = Math.Min(info.ItemIndex + 1, Math.Max(planned, 1));
+        var plannedTotal = Math.Max(planned, 1);
+        string line;
+        if (planned > 0 && rate.Length > 0)
+            line = L.Format("Format.CurrentFull", current, index, plannedTotal, bytes, rate);
+        else if (planned > 0)
+            line = L.Format("Format.CurrentIndexed", current, index, plannedTotal, bytes);
+        else if (rate.Length > 0)
+            line = L.Format("Format.CurrentRate", current, bytes, rate);
+        else
+            line = L.Format("Format.Current", current, bytes);
+        SetCurrent(line);
         if (!string.IsNullOrWhiteSpace(file))
-            SetCurrent(_lblCurrent.Text + "｜" + file);
-        if (_options.ExitDuringClean && !_closeAfterCancel && stage.Contains("复制", StringComparison.Ordinal))
+            SetCurrent(L.Format("Format.Append", _lblCurrent.Text, file));
+#if DFO_TEST_DRIVER
+        if (_options.ExitDuringClean && !_closeAfterCancel && stageCode == MoveStage.Copying)
         {
             _exitRequested = true;
             BeginInvoke(new Action(Close));
         }
+#endif
 
-        if (_options.ExerciseUi && !_savedProgressShot && !string.IsNullOrWhiteSpace(_options.ExerciseDirectory) && stage is not "正在执行安全复核" and not "正在准备整理")
+#if DFO_TEST_DRIVER
+        if (_options.ExerciseUi && !_savedProgressShot && !string.IsNullOrWhiteSpace(_options.ExerciseDirectory) && stageCode is not MoveStage.Rechecking and not MoveStage.Preparing)
         {
             _savedProgressShot = true;
-            SaveFormImage(this, Path.Combine(_options.ExerciseDirectory, stage.Contains("复制", StringComparison.Ordinal) ? "cross-volume.png" : "progress.png"));
+            SaveFormImage(this, Path.Combine(_options.ExerciseDirectory, stageCode == MoveStage.Copying ? "cross-volume.png" : "progress.png"));
         }
+#endif
     }
 
     private void Summarize(IReadOnlyList<FileMoveItem> items, string title)
@@ -1916,11 +2089,11 @@ public partial class FrmMain : Form
         var skipped = items.Count(x => x.StatusCode == ItemStatus.Skipped);
         var cancelled = items.Count(x => x.StatusCode == ItemStatus.Cancelled);
         var partial = items.Count(x => x.StatusCode == ItemStatus.PartialComplete);
-        SetStatus(title + "｜成功 " + success + "｜失败 " + failed + "｜跳过 " + skipped + "｜取消 " + cancelled + "｜部分完成 " + partial);
-        Log(title + " | 成功 " + success + " | 失败 " + failed + " | 跳过 " + skipped + " | 取消 " + cancelled + " | 部分完成 " + partial);
+        SetStatus(L.Format("Phrase.SucceededFailedSkippedCancelledPartially", title, success, failed, skipped, cancelled, partial));
+        Log(L.Format("Phrase.SucceededFailedSkippedCancelledPartially", title, success, failed, skipped, cancelled, partial));
         if (failed > 0)
         {
-            _cboStatus.SelectedItem = "失败";
+            SelectStatus(ItemStatus.Failed);
             ApplyFilter();
         }
     }
@@ -1947,6 +2120,7 @@ public partial class FrmMain : Form
             _moveTimer?.Dispose();
             _searchTimer?.Stop();
             _searchTimer?.Dispose();
+            _tips.Dispose();
             _scheduler.Dispose();
             DisposeTray();
             return;
@@ -1957,12 +2131,12 @@ public partial class FrmMain : Form
             return;
         var answer = _options.Automation
             ? DialogResult.Yes
-            : MessageBox.Show(this, "整理正在进行，将在当前文件的安全点取消，完成后再关闭。", "正在整理", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            : MessageBox.Show(this, L.Get("Phrase.OrganizingIsInProgressItWill"), L.Get("Phrase.Organizing"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         if (answer != DialogResult.Yes)
             return;
         _closeAfterCancel = true;
         _runCts?.Cancel();
-        _lblStatus.Text = "正在安全取消，完成后关闭";
+        _lblStatus.Text = L.Get("Phrase.CancellingSafelyThenClosing");
     }
 
     private void Log(string message)
@@ -1991,7 +2165,7 @@ public partial class FrmMain : Form
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or Win32Exception)
         {
-            MessageBox.Show(this, ex.Message, "无法打开", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, L.Get("Phrase.CouldNotOpen"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -2004,7 +2178,7 @@ public partial class FrmMain : Form
         var folder = File.Exists(path) ? Path.GetDirectoryName(path) : path;
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
         {
-            MessageBox.Show(this, "归档位置尚不存在。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.TheArchiveLocationDoesNotExist"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -2017,7 +2191,7 @@ public partial class FrmMain : Form
         if (item == null)
             return;
         Clipboard.SetText(item.SourcePath + Environment.NewLine + item.TargetPath);
-        Log("已复制路径：" + item.Name);
+        Log(L.Format("Phrase.PathCopied", item.Name));
     }
 
     private void AddWhitelist()
@@ -2027,7 +2201,7 @@ public partial class FrmMain : Form
             return;
         if (_applied.WhiteListNames.Any(x => string.Equals(x, item.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            Log("白名单已包含：" + item.Name);
+            Log(L.Format("Phrase.TheWhitelistAlreadyContains", item.Name));
             return;
         }
 
@@ -2036,12 +2210,12 @@ public partial class FrmMain : Form
         {
             _settings.Save(_applied);
             _applied = _settings.Load().Setting;
-            InvalidatePreview("已加入白名单，请重新预览");
+            InvalidatePreview(L.Get("Phrase.AddedToTheWhitelistPreviewAgain"));
             RefreshChrome();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, "保存白名单失败：" + ex.Message, "保存失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, L.Format("Phrase.CouldNotSaveTheWhitelist", ex.Message), L.Get("Phrase.SaveFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -2060,43 +2234,44 @@ public partial class FrmMain : Form
         {
             if (!control.Visible)
             {
-                issues.Add(name + " 不可见");
+                issues.Add(L.Format("Phrase.IsNotVisible", name));
                 return;
             }
 
             var bounds = RectangleToClient(control.RectangleToScreen(control.ClientRectangle));
             if (bounds.Width < 8 || bounds.Height < 8)
-                issues.Add(name + " 尺寸过小 " + bounds.Width + "x" + bounds.Height);
+                issues.Add(L.Format("Phrase.SizeIsTooSmallX", name, bounds.Width, bounds.Height));
             if (bounds.Left < -2 || bounds.Top < -2 || bounds.Right > client.Width + 4 || bounds.Bottom > client.Height + 4)
-                issues.Add(name + " 超出窗口 " + bounds);
+                issues.Add(L.Format("Phrase.IsOutsideTheWindow", name, bounds));
         }
 
-        Check(_btnPreview, "预览");
-        Check(_btnStart, "开始");
-        Check(_btnSettings, "设置");
-        Check(_grid, "表格");
-        Check(_lblStatus, "状态");
+        Check(_btnPreview, L.Get("Phrase.Preview"));
+        Check(_btnStart, L.Get("Phrase.Start"));
+        Check(_btnSettings, L.Get("Phrase.Settings"));
+        Check(_grid, L.Get("Phrase.Grid"));
+        Check(_lblStatus, L.Get("Column.Status"));
         if (_grid.Width < client.Width * 0.75)
-            issues.Add("表格宽度不足：" + _grid.Width + "/" + client.Width);
+            issues.Add(L.Format("Phrase.TheGridIsNotWideEnough", _grid.Width, client.Width));
         if (RectangleToClient(_grid.RectangleToScreen(_grid.ClientRectangle)).Left > 80)
-            issues.Add("表格左侧仍被配置区占用");
+            issues.Add(L.Get("Phrase.TheGridSLeftSideIs"));
         var nameColumn = _grid.Columns["colName"];
         var statusColumn = _grid.Columns["colStatus"];
         var remarkColumn = _grid.Columns["colRemark"];
         if (nameColumn != null && nameColumn.Width < 80)
-            issues.Add("名称列过窄");
+            issues.Add(L.Get("Phrase.TheNameColumnIsTooNarrow"));
         if (statusColumn != null && statusColumn.Width < 48)
-            issues.Add("状态列过窄");
+            issues.Add(L.Get("Phrase.TheStatusColumnIsTooNarrow"));
         if (remarkColumn != null && remarkColumn.Width < 80)
-            issues.Add("说明列过窄");
+            issues.Add(L.Get("Phrase.TheDetailsColumnIsTooNarrow"));
         return issues;
     }
 
+#if DFO_TEST_DRIVER
     public void SaveUiEvidence(string directory)
     {
         Directory.CreateDirectory(directory);
         var sizes = new[] { new Size(1200, 800), new Size(1600, 900), new Size(1024, 720) };
-        var report = new List<string> { "DPI=" + DeviceDpi, "来源=" + _sourceRoot };
+        var report = new List<string> { "DPI=" + DeviceDpi, L.Format("Phrase.Source", _sourceRoot)};
         foreach (var size in sizes)
         {
             ClientSize = size;
@@ -2122,14 +2297,15 @@ public partial class FrmMain : Form
             settings.Close();
         }
 
-        report.Add("预览有效=" + _previewValid);
-        report.Add("归档目录存在=" + Directory.Exists(_applied.ArchiveRootPath));
+        report.Add(L.Format("Phrase.PreviewValid", _previewValid));
+        report.Add(L.Format("Phrase.ArchiveFolderExists", Directory.Exists(_applied.ArchiveRootPath)));
         foreach (var item in _items)
-            report.Add(item.Name + " | " + item.StatusText + " | 选中=" + item.IsSelected + " | " + item.Remark);
+            report.Add(L.Format("Phrase.Selected", item.Name, item.StatusText, item.IsSelected, item.Remark));
         File.WriteAllLines(Path.Combine(directory, "layout-report.txt"), report);
         if (report.Any(x => x.Contains("ISSUES", StringComparison.Ordinal) || x.StartsWith("  ", StringComparison.Ordinal)))
             Environment.ExitCode = 3;
     }
+#endif
 
     private Task UiAsync(Func<Task> action)
     {
@@ -2167,11 +2343,11 @@ public partial class FrmMain : Form
         _view.Clear();
         _binding.ResetBindings(false);
         _previewValid = false;
-        _invalidReason = "预览已清除";
+        _invalidReason = L.Get("Phrase.PreviewCleared");
         _manualPreviewActive = false;
         _scheduler.SetActivity(AppActivity.Idle);
-        _lblStatus.Text = "预览已清除";
-        Log("预览已清除，自动整理不再因为这次预览而延期");
+        _lblStatus.Text = L.Get("Phrase.PreviewCleared");
+        Log(L.Get("Phrase.ThePreviewWasClearedAutoClean"));
         RefreshChrome();
     }
 
@@ -2196,7 +2372,7 @@ public partial class FrmMain : Form
 
         using var dialog = new Form
         {
-            Text = "发现旧版配置",
+            Text = L.Get("Phrase.OlderSettingsWereFound"),
             ClientSize = new Size(760, 460),
             StartPosition = FormStartPosition.CenterParent,
             Font = UiTheme.Ui,
@@ -2215,16 +2391,18 @@ public partial class FrmMain : Form
         {
             if (list.SelectedItem is not ConfigCandidate selected)
             {
-                detail.Text = "尚未选择。程序不会自动采用任何一份，包括发布模板。";
+                detail.Text = L.Get("Phrase.NothingSelectedIgnoresPublishedTemplate");
                 return;
             }
 
             var other = plan.Candidates.FirstOrDefault(x => !ReferenceEquals(x, selected));
-            detail.Text = selected.Summary + (other == null ? string.Empty : Environment.NewLine + "与另一份的差异：" + Environment.NewLine + ConfigMigrationService.Compare(selected, other));
+            detail.Text = other == null
+                ? selected.Summary
+                : L.Format("Format.SummaryAndDiff", selected.Summary, ConfigMigrationService.Compare(selected, other));
         };
-        detail.Text = "尚未选择。程序不会自动采用任何一份，包括发布模板。";
-        var skip = UiTheme.LightButton("暂不迁移");
-        var use = UiTheme.PrimaryButton("使用所选配置");
+        detail.Text = L.Get("Phrase.NothingSelectedIgnoresPublishedTemplate");
+        var skip = UiTheme.LightButton(L.Get("Phrase.NotNow"));
+        var use = UiTheme.PrimaryButton(L.Get("Phrase.UseSelectedSettings"));
         skip.DialogResult = DialogResult.Cancel;
         use.DialogResult = DialogResult.OK;
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 44 };
@@ -2232,7 +2410,7 @@ public partial class FrmMain : Form
         buttons.Controls.Add(use);
         dialog.Controls.Add(detail);
         dialog.Controls.Add(list);
-        dialog.Controls.Add(new Label { Dock = DockStyle.Top, Height = 48, Text = plan.Message + "。迁移不会移动桌面或归档文件，也不会自动开启整理。" });
+        dialog.Controls.Add(new Label { Dock = DockStyle.Top, Height = 48, Text = L.Format("Phrase.CarryingSettingsOverDoesNotMove", plan.Message)});
         dialog.Controls.Add(buttons);
         dialog.CancelButton = skip;
         if (dialog.ShowDialog(this) != DialogResult.OK || list.SelectedItem is not ConfigCandidate chosen)
@@ -2242,7 +2420,7 @@ public partial class FrmMain : Form
         var legacyRoot = string.IsNullOrWhiteSpace(configDirectory) ? null : Directory.GetParent(configDirectory)?.FullName;
         var legacyLogs = string.IsNullOrWhiteSpace(legacyRoot) ? null : Path.Combine(legacyRoot, "Logs");
         var result = ConfigMigrationService.Apply(PathHelper.ConfigFilePath, chosen, AppRuntime.BackupDirectory, legacyLogs, AppRuntime.LogsDirectory, confirmAutoClean: false);
-        MessageBox.Show(this, result, "配置迁移", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(this, result, L.Get("Phrase.CarrySettingsOver"), MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void CreateTray()
@@ -2252,33 +2430,44 @@ public partial class FrmMain : Form
         _iconPaused = AppIcon.CreateTrayIcon(TrayGlyph.Paused);
         _iconError = AppIcon.CreateTrayIcon(TrayGlyph.Error);
         var menu = new ContextMenuStrip();
-        menu.Items.Add("打开主界面", null, (_, _) => RestoreFromTray());
-        menu.Items.Add("预览整理", null, async (_, _) =>
+        menu.Items.Add(new ToolStripMenuItem(L.Get("Phrase.OpenMainWindow")) { Name = "trayOpen" });
+        menu.Items[0].Click += (_, _) => RestoreFromTray();
+        var trayPreview = new ToolStripMenuItem(L.Get("Phrase.ScanDesktop")) { Name = "trayPreview" };
+        trayPreview.Click += async (_, _) =>
         {
             RestoreFromTray();
             await PreviewAsync();
-        });
-        menu.Items.Add("暂停自动整理", null, (_, _) =>
+        };
+        menu.Items.Add(trayPreview);
+        var trayPause = new ToolStripMenuItem(L.Get("Phrase.PauseAutoClean")) { Name = "trayPause" };
+        trayPause.Click += (_, _) =>
         {
-            _scheduler.PauseByUser("用户已暂停自动整理");
+            _scheduler.PauseByUser(L.Get("Phrase.AutoCleanWasPausedByYou"));
             RefreshChrome();
-        });
-        menu.Items.Add("恢复自动整理", null, (_, _) =>
+        };
+        menu.Items.Add(trayPause);
+        var trayResume = new ToolStripMenuItem(L.Get("Phrase.ResumeAutoClean")) { Name = "trayResume" };
+        trayResume.Click += (_, _) =>
         {
             _scheduler.Resume();
             RefreshChrome();
-        });
-        menu.Items.Add("打开归档目录", null, (_, _) => OpenArchive());
-        menu.Items.Add("退出程序", null, (_, _) =>
+        };
+        menu.Items.Add(trayResume);
+        var trayArchive = new ToolStripMenuItem(L.Get("Phrase.OpenArchiveFolder")) { Name = "trayArchive" };
+        trayArchive.Click += (_, _) => OpenArchive();
+        menu.Items.Add(trayArchive);
+        var trayExit = new ToolStripMenuItem(L.Get("Phrase.Exit")) { Name = "trayExit" };
+        trayExit.Click += (_, _) =>
         {
             _exitRequested = true;
             Close();
-        });
+        };
+        menu.Items.Add(trayExit);
         _tray = new NotifyIcon
         {
             Icon = _iconIdle,
             Visible = true,
-            Text = "桌面文件整理",
+            Text = L.Get("Phrase.DesktopFileOrganizer"),
             ContextMenuStrip = menu
         };
         _tray.DoubleClick += (_, _) => RestoreFromTray();
@@ -2294,7 +2483,7 @@ public partial class FrmMain : Form
         var icon = failed ? _iconError : running ? _iconRun : paused ? _iconPaused : _iconIdle;
         if (icon != null && !ReferenceEquals(_tray.Icon, icon))
             _tray.Icon = icon;
-        var text = failed ? "整理出现失败" : running ? "正在整理" : paused ? "自动整理已暂停" : _applied.EnableAutoClean ? "自动整理待命" : "自动整理未启用";
+        var text = failed ? L.Get("Phrase.OrganizingHadFailures") : running ? L.Get("Phrase.Organizing") : paused ? L.Get("Phrase.AutoCleanIsPaused") : _applied.EnableAutoClean ? L.Get("Phrase.AutoCleanIsIdle") : L.Get("Phrase.AutoCleanIsOff");
         if (text.Length > 63)
             text = text[..63];
         if (_tray.Text != text)
@@ -2324,8 +2513,8 @@ public partial class FrmMain : Form
         ShowInTaskbar = false;
         if (!showHint || _applied.TrayHintShown || _tray == null)
             return;
-        _tray.BalloonTipTitle = "桌面文件整理";
-        _tray.BalloonTipText = "窗口已隐藏到托盘。结束程序请使用托盘菜单中的“退出程序”。";
+        _tray.BalloonTipTitle = L.Get("Phrase.DesktopFileOrganizer");
+        _tray.BalloonTipText = L.Get("Phrase.TheWindowIsHiddenInThe");
         _tray.ShowBalloonTip(4000);
         _applied.TrayHintShown = true;
         try
@@ -2352,6 +2541,7 @@ public partial class FrmMain : Form
                     BeginInvoke(() =>
                     {
                         RestoreFromTray();
+#if DFO_TEST_DRIVER
                         if (!string.IsNullOrWhiteSpace(_options.ListenAckFile))
                         {
                             var parent = Path.GetDirectoryName(_options.ListenAckFile);
@@ -2359,6 +2549,7 @@ public partial class FrmMain : Form
                                 Directory.CreateDirectory(parent);
                             File.WriteAllText(_options.ListenAckFile, "activated " + DateTime.Now.ToString("O"));
                         }
+#endif
                     });
                 }
             }
@@ -2441,6 +2632,7 @@ public partial class FrmMain : Form
         _showEvent = null;
     }
 
+#if DFO_TEST_DRIVER
     private async Task ExerciseUiAsync(string directory)
     {
         Directory.CreateDirectory(directory);
@@ -2457,19 +2649,19 @@ public partial class FrmMain : Form
             await PreviewAsync();
             _txtSearch.Text = "a";
             _txtSearch.Text = string.Empty;
-            _cboStatus.SelectedItem = "已保护";
-            _cboStatus.SelectedItem = "全部状态";
-            ClickButton("全选");
-            ClickButton("反选");
-            ClickButton("取消全选");
-            ClickButton("全选");
-            File.AppendAllText(log, size.Width + "x" + size.Height + " 可见=" + _view.Count + " 总计=" + _items.Count + " 已选=" + _items.Count(SelectionPolicy.IsExecutableSelection) + " 状态=" + _lblSelected.Text + Environment.NewLine);
+            SelectStatus(ItemStatus.Protected);
+            SelectStatus(null);
+            ClickButton("selectAll");
+            ClickButton("invertSelection");
+            ClickButton("selectNone");
+            ClickButton("selectAll");
+            File.AppendAllText(log, L.Format("Phrase.XVisibleTotalSelectedStatus", size.Width, size.Height, _view.Count, _items.Count, _items.Count(SelectionPolicy.IsExecutableSelection), _lblSelected.Text));
             SaveFormImage(this, Path.Combine(directory, "main-" + size.Width + "x" + size.Height + ".png"));
             if (_items.Any(x => x.StatusCode == ItemStatus.NeedsFullScan))
             {
-                _cboStatus.SelectedItem = "待完整扫描";
+                SelectStatus(ItemStatus.NeedsFullScan);
                 SaveFormImage(this, Path.Combine(directory, "full-scan.png"));
-                _cboStatus.SelectedItem = "全部状态";
+                SelectStatus(null);
             }
         }
 
@@ -2478,7 +2670,7 @@ public partial class FrmMain : Form
         SaveFormImage(this, Path.Combine(directory, "main-maximized.png"));
         WindowState = FormWindowState.Normal;
 
-        OpenChild(new FrmSettings(_applied, _settings, _autoStart, _sourceRoot), Path.Combine(directory, "settings.png"), clickText: "取消");
+        OpenChild(new FrmSettings(_applied, _settings, _autoStart, _sourceRoot), Path.Combine(directory, "settings.png"), clickText: "cancelSettings");
         using (var folders = new FrmSettings(_applied, _settings, _autoStart, _sourceRoot))
         {
             folders.StartPosition = FormStartPosition.CenterParent;
@@ -2487,11 +2679,11 @@ public partial class FrmMain : Form
                 folders.ScrollAutoFoldersIntoView();
                 Application.DoEvents();
                 SaveFormImage(folders, Path.Combine(directory, "settings-folders.png"));
-                FindButton(folders, "取消")?.PerformClick();
+                FindButton(folders, "cancelSettings")?.PerformClick();
             };
             folders.ShowDialog(this);
         }
-        OpenChild(new FrmConfirm("确认整理", "将整理所选项目。请核对数量、目标目录和无法撤销的风险后再继续。", "开始整理", "返回"), Path.Combine(directory, "confirm.png"), clickText: "返回");
+        OpenChild(new FrmConfirm(L.Get("Phrase.ConfirmOrganize"), L.Get("Phrase.TheSelectedItemsWillBeOrganized"), L.Get("Phrase.OrganizeSelected"), L.Get("Phrase.Back")), Path.Combine(directory, "confirm.png"), clickText: "confirmCancel");
         if (_items.Count > 0)
             OpenChild(new FrmItemDetail(_items[0]), Path.Combine(directory, "detail.png"), clickText: null);
         if (_tray?.ContextMenuStrip != null)
@@ -2512,59 +2704,65 @@ public partial class FrmMain : Form
             }
             foreach (ToolStripItem item in _tray.ContextMenuStrip.Items)
             {
-                if (item.Text == "暂停自动整理")
+                if (item.Name == "trayPause")
                     item.PerformClick();
             }
-            File.AppendAllText(log, "托盘暂停=" + _scheduler.Status + Environment.NewLine);
+            File.AppendAllText(log, L.Format("Phrase.TrayPause", _scheduler.Status));
             foreach (ToolStripItem item in _tray.ContextMenuStrip.Items)
             {
-                if (item.Text == "恢复自动整理")
+                if (item.Name == "trayResume")
                     item.PerformClick();
             }
-            File.AppendAllText(log, "托盘恢复=" + _scheduler.Status + Environment.NewLine);
+            File.AppendAllText(log, L.Format("Phrase.TrayResume", _scheduler.Status));
         }
 
         if (_items.Any(SelectionPolicy.IsExecutableSelection))
         {
-            _cboStatus.SelectedItem = "已保护";
+            SelectStatus(ItemStatus.Protected);
             await StartAsync();
-            _cboStatus.SelectedItem = "全部状态";
-            File.AppendAllText(log, "整理后成功=" + _items.Count(x => x.StatusCode == ItemStatus.Success) + " 失败=" + _items.Count(x => x.StatusCode == ItemStatus.Failed) + Environment.NewLine);
+            SelectStatus(null);
+            File.AppendAllText(log, L.Format("Phrase.SucceededAfterOrganizeFailed", _items.Count(x => x.StatusCode == ItemStatus.Success), _items.Count(x => x.StatusCode == ItemStatus.Failed)));
             SaveFormImage(this, Path.Combine(directory, "after-clean.png"));
-            OpenChild(new FrmHistory(_history, whitelist: _applied.WhiteListNames), Path.Combine(directory, "history.png"), clickText: null);
-            OpenChild(new FrmResidual(_history, _applied.WhiteListNames), Path.Combine(directory, "residual.png"), clickText: "关闭");
+            OpenChild(new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames), Path.Combine(directory, "history.png"), clickText: null);
+            OpenChild(new FrmAttention(_history, _host, _applied.WhiteListNames), Path.Combine(directory, "attention.png"), clickText: "close");
         }
 
         if (_options.ExerciseSave)
         {
             using var settings = new FrmSettings(_applied, _settings, _autoStart, _sourceRoot);
-            settings.PrepareExerciseValues(45, "验收白名单");
+            settings.PrepareExerciseValues(45, "exercise-whitelist");
             settings.Show(this);
             Application.DoEvents();
             SaveFormImage(settings, Path.Combine(directory, "settings-before-save.png"));
-            FindButton(settings, "保存设置")?.PerformClick();
-            File.AppendAllText(log, "保存结果=" + (settings.SavedSetting == null ? "失败" : "成功")
-                + " 间隔=" + settings.SavedSetting?.AutoCleanIntervalMinutes
-                + " 白名单=" + string.Join(",", settings.SavedSetting?.WhiteListNames ?? new List<string>())
-                + " 自动=" + settings.SavedSetting?.EnableAutoClean + Environment.NewLine);
+            FindButton(settings, "saveSettings")?.PerformClick();
+            File.AppendAllText(log, L.Format(
+                "Exercise.SaveLog",
+                settings.SavedSetting == null ? L.Get("Batch.Failed") : L.Get("Batch.Completed"),
+                settings.SavedSetting?.AutoCleanIntervalMinutes,
+                string.Join(",", settings.SavedSetting?.WhiteListNames ?? new List<string>()),
+                settings.SavedSetting?.EnableAutoClean) + Environment.NewLine);
             _btnUndo.PerformClick();
-            File.AppendAllText(log, "撤销后源存在=" + File.Exists(Path.Combine(_sourceRoot, "note.txt")) + Environment.NewLine);
+            File.AppendAllText(log, L.Format("Phrase.SourceExistsAfterUndo", File.Exists(Path.Combine(_sourceRoot, "note.txt"))));
         }
 
-        File.AppendAllText(log, "练习结束，未绕过开关执行自动整理" + Environment.NewLine);
+        File.AppendAllText(log, L.Get("Phrase.ExerciseFinishedAutoCleanWasNot"));
     }
+#endif
 
+#if DFO_TEST_DRIVER
     private void ClickButton(string text)
     {
         var button = FindButton(this, text);
         button?.PerformClick();
     }
+#endif
 
+#if DFO_TEST_DRIVER
     private static Button? FindButton(Control parent, string text)
     {
         foreach (Control control in parent.Controls)
         {
-            if (control is Button button && button.Text == text)
+            if (control is Button button && string.Equals(button.Name, text, StringComparison.Ordinal))
                 return button;
             var nested = FindButton(control, text);
             if (nested != null)
@@ -2573,7 +2771,9 @@ public partial class FrmMain : Form
 
         return null;
     }
+#endif
 
+#if DFO_TEST_DRIVER
     private void OpenChild(Form child, string imagePath, string? clickText)
     {
         child.StartPosition = FormStartPosition.CenterParent;
@@ -2594,6 +2794,7 @@ public partial class FrmMain : Form
         child.ShowDialog(this);
         child.Dispose();
     }
+#endif
 
     private void BeginScanChrome(string status)
     {
@@ -2606,17 +2807,17 @@ public partial class FrmMain : Form
         _shownScope = string.Empty;
         _lastScanUiTick = 0;
         _scanWatch.Restart();
-        _btnPreview.Text = "正在扫描";
+        _btnPreview.Text = L.Get("Phrase.Scanning");
         _btnPreview.Enabled = false;
         _btnScan.Enabled = false;
         _btnStart.Enabled = false;
-        _btnCancel.Text = "取消扫描";
-        _btnCancel.Visible = true;
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(true);
         _progress.Visible = true;
         _progress.Indeterminate = true;
         _progress.Value = 0;
         _lblStatus.Text = status;
-        _lblCurrent.Text = "已用时间：0.0秒";
+        _lblCurrent.Text = L.Get("Phrase.Elapsed00s");
         _scanClock ??= new System.Windows.Forms.Timer { Interval = 120 };
         _scanClock.Tick -= OnScanClock;
         _scanClock.Tick += OnScanClock;
@@ -2631,9 +2832,9 @@ public partial class FrmMain : Form
         _progress.Visible = false;
         _progress.Indeterminate = false;
         _progress.Value = 0;
-        _btnCancel.Visible = false;
-        _btnCancel.Text = "取消";
-        _btnPreview.Text = "预览整理";
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(false);
+        _btnPreview.Text = L.Get("Phrase.ScanDesktop");
         _lblCurrent.Text = string.Empty;
     }
 
@@ -2644,7 +2845,7 @@ public partial class FrmMain : Form
         while (_scanMail.TryTake(_scanEpoch, out var info) && info != null)
             OnScanProgress(info);
         if (_lastScan == null)
-            SetCurrent("已用时间：" + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + "秒");
+            SetCurrent(L.Format("Scan.Elapsed", _scanWatch.Elapsed.TotalSeconds.ToString("0.0")));
         else
             RenderScan(_lastScan, updateBar: false);
     }
@@ -2714,37 +2915,36 @@ public partial class FrmMain : Form
             }
         }
 
-        if (info.Phase == "正在完整扫描")
+        if (info.PhaseCode == ScanPhase.FullScan)
         {
-            _lblStatus.Text = "正在完整扫描：" + info.ScopeName;
+            _lblStatus.Text = L.Format("Scan.FullProgress", info.ScopeName);
             var path = string.IsNullOrWhiteSpace(info.CurrentPath) ? info.ScopeName : info.CurrentPath;
-            _lblCurrent.Text = "已扫描文件 " + info.FileCount + "｜目录 " + info.DirectoryCount + "｜正在检查：" + path
-                + Environment.NewLine + "已用时间：" + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + "秒";
+            _lblCurrent.Text = L.Format("Scan.FullDetail", info.FileCount, info.DirectoryCount, path, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
             return;
         }
 
         if (!info.TotalKnown || info.Total <= 0)
         {
-            _lblStatus.Text = string.IsNullOrWhiteSpace(info.Phase) ? "正在扫描桌面" : info.Phase;
+            _lblStatus.Text = string.IsNullOrWhiteSpace(info.Phase) ? L.Get("Phase.Enumerating") : info.Phase;
         }
         else
         {
             var percent = (int)Math.Round(info.Completed * 100.0 / info.Total);
-            _lblStatus.Text = info.Phase + "：" + info.Completed + " / " + info.Total + "（" + percent + "%）";
+            _lblStatus.Text = L.Format("Scan.PhaseCount", info.Phase, info.Completed, info.Total, percent);
         }
 
         var shown = string.IsNullOrWhiteSpace(info.CurrentPath) ? info.ScopeName : info.CurrentPath;
         if (!string.IsNullOrWhiteSpace(info.ScopeName) && !string.IsNullOrWhiteSpace(shown) && !shown.StartsWith(info.ScopeName, StringComparison.OrdinalIgnoreCase))
             shown = info.ScopeName + "\\" + shown;
-        var stage = string.IsNullOrWhiteSpace(info.Stage) ? "正在检查" : info.Stage;
-        _lblCurrent.Text = stage + "：" + shown + Environment.NewLine + "已用时间：" + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + "秒";
+        var stage = string.IsNullOrWhiteSpace(info.Stage) ? L.Get("Phrase.Checking") : info.Stage;
+        _lblCurrent.Text = L.Format("Scan.StageLine", stage, shown, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
     }
 
-    private void PaintStats(string status, bool selectedOnly)
+    private void PaintStats(StatusFilter? status, bool selectedOnly)
     {
         foreach (var card in _statCards)
         {
-            card.Active = !selectedOnly && string.Equals(card.Status, status, StringComparison.Ordinal);
+            card.Active = !selectedOnly && card.Status == status?.Status;
             PaintStat(card);
         }
     }
@@ -2764,6 +2964,7 @@ public partial class FrmMain : Form
         card.Panel.Invalidate();
     }
 
+#if DFO_TEST_DRIVER
     private static void SaveFormImage(Form form, string path)
     {
         var width = Math.Max(form.ClientSize.Width, 1);
@@ -2772,6 +2973,7 @@ public partial class FrmMain : Form
         form.DrawToBitmap(bitmap, new Rectangle(Point.Empty, new Size(width, height)));
         bitmap.Save(path);
     }
+#endif
 
     private sealed class UiWindowState
     {
@@ -2889,9 +3091,27 @@ public partial class FrmMain : Form
         public static PrepareWork Fail(string error) => new() { Error = error };
     }
 
+    private sealed class StatusFilter
+    {
+        public StatusFilter(ItemStatus? status) => Status = status;
+
+        public ItemStatus? Status { get; }
+
+        public override string ToString() => Status == null ? L.Get("Filter.AllStatuses") : L.Status(Status.Value);
+    }
+
+    private sealed class CategoryFilter
+    {
+        public CategoryFilter(string? key) => Key = key;
+
+        public string? Key { get; }
+
+        public override string ToString() => string.IsNullOrEmpty(Key) ? L.Get("Filter.AllCategories") : L.Category(Key!);
+    }
+
     private sealed class StatCard
     {
-        public StatCard(Panel panel, Label value, Label caption, string status, Color accent)
+        public StatCard(Panel panel, Label value, Label caption, ItemStatus? status, Color accent)
         {
             Panel = panel;
             Value = value;
@@ -2906,7 +3126,7 @@ public partial class FrmMain : Form
 
         public Label Caption { get; }
 
-        public string Status { get; }
+        public ItemStatus? Status { get; }
 
         public Color Accent { get; }
 

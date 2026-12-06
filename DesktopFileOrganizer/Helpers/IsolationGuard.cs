@@ -4,8 +4,8 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Helpers;
 
 /// <summary>
-/// 测试路径必须落在专用工作区。用规范化路径和最终解析路径拒绝重解析点、祖先重叠和正式归档。
-/// 正式归档来自实际配置文件，不靠目录名称。
+/// 
+/// 
 /// </summary>
 public static class IsolationGuard
 {
@@ -62,7 +62,7 @@ public static class IsolationGuard
             var sourceFull = string.IsNullOrWhiteSpace(source) ? null : Path.GetFullPath(source);
             var archiveFull = string.IsNullOrWhiteSpace(archive) ? null : Path.GetFullPath(archive);
             if (sourceFull != null && archiveFull != null && (IsUnder(sourceFull, archiveFull) || IsUnder(archiveFull, sourceFull)))
-                return "测试来源与归档目录重叠，已拒绝使用";
+                return L.Get("Phrase.TheTestSourceOverlapsTheArchive");
             if (dataPaths != null)
             {
                 foreach (var path in dataPaths)
@@ -71,9 +71,9 @@ public static class IsolationGuard
                         continue;
                     var full = Path.GetFullPath(path);
                     if (archiveFull != null && (IsUnder(archiveFull, full) || IsUnder(full, archiveFull)))
-                        return "测试归档目录与数据目录重叠，已拒绝使用";
+                        return L.Get("Phrase.TheTestArchiveOverlapsTheData");
                     if (sourceFull != null && (IsUnder(sourceFull, full) || IsUnder(full, sourceFull)))
-                        return "测试来源与数据目录重叠，已拒绝使用";
+                        return L.Get("Phrase.TheTestSourceOverlapsTheData");
                 }
             }
         }
@@ -190,11 +190,11 @@ public static class IsolationGuard
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return "路径无效，已拒绝启动";
+            return L.Get("Phrase.ThePathIsInvalidStartupWas");
         }
 
         if (!InWorkspace(full))
-            return "测试路径不在专用测试工作区，已拒绝启动：" + full;
+            return L.Format("Phrase.TheTestPathIsOutsideThe", full);
 
         var overlap = Overlaps(full, blocked);
         if (overlap != null)
@@ -205,12 +205,12 @@ public static class IsolationGuard
         {
             var parent = Path.GetDirectoryName(existing);
             if (string.IsNullOrEmpty(parent) || parent == existing)
-                return "测试路径的上级目录不存在，已拒绝启动";
+                return L.Get("Phrase.AParentOfTheTestPath");
             existing = parent;
         }
 
         if (NativeFileSystem.IsReparsePoint(existing))
-            return "测试路径包含重解析点，已拒绝启动";
+            return L.Get("Phrase.TheTestPathContainsAReparse");
 
         var final = NativeFileSystem.FinalPath(existing) ?? existing;
         var suffix = full.Length > existing.Length ? full[existing.Length..] : string.Empty;
@@ -221,17 +221,17 @@ public static class IsolationGuard
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return "测试路径无法解析，已拒绝启动";
+            return L.Get("Phrase.TheTestPathCouldNotBe");
         }
 
         if (!InWorkspace(resolved))
-            return "测试路径解析后离开测试工作区，已拒绝启动";
+            return L.Get("Phrase.TheResolvedTestPathLeavesThe");
 
         var cursor = existing;
         while (!string.IsNullOrEmpty(cursor))
         {
             if ((Directory.Exists(cursor) || File.Exists(cursor)) && NativeFileSystem.IsReparsePoint(cursor))
-                return "测试路径的上级目录是重解析点，已拒绝启动";
+                return L.Get("Phrase.TestPathParentIsReparse");
             var parent = Path.GetDirectoryName(cursor);
             if (string.IsNullOrEmpty(parent) || parent == cursor)
                 break;
@@ -252,7 +252,7 @@ public static class IsolationGuard
         foreach (var root in blocked)
         {
             if (IsUnder(full, root) || IsUnder(root, full))
-                return "测试目录与真实桌面、正式用户目录或正式归档重叠，已拒绝启动";
+                return L.Get("Phrase.TheTestDirectoryOverlapsTheReal");
         }
 
         return null;

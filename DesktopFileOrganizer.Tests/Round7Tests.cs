@@ -29,13 +29,13 @@ public class Round7Tests
                 var preview = Find<Button>(form, "preview");
                 var start = Find<Button>(form, "start");
                 var grid = Find<DataGridView>(form, "");
-                status.SelectedItem = "失败";
+                SelectStatus(status, ItemStatus.Failed);
                 preview.PerformClick();
-                Assert.Equal("正在扫描", preview.Text);
+                Assert.Equal(L.Get("Phrase.Scanning"), preview.Text);
                 Assert.False(start.Enabled);
-                PumpUntil(() => preview.Text == "预览整理" && preview.Enabled && Find<Label>(form, "status").Text.Contains("预览完成", StringComparison.Ordinal), 15000);
-                Assert.Equal("全部状态", status.SelectedItem);
-                Assert.Contains("预览完成", Find<Label>(form, "status").Text);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled && (LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne")), 15000);
+                Assert.Equal(L.Get("Filter.AllStatuses"), status.SelectedItem!.ToString());
+                Assert.True(LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne"));
                 Assert.True(grid.Rows.Count >= 5);
                 Assert.False(Item(grid, "keep.lnk").IsSelected);
                 Assert.False(Item(grid, "setup.exe").IsSelected);
@@ -45,7 +45,7 @@ public class Round7Tests
                 ClickLink(Find<LinkLabel>(form, "selectedLink"));
                 var selectedOnly = Find<CheckBox>(form, "selectedOnly");
                 Assert.True(selectedOnly.Checked);
-                Assert.Equal("全部状态", status.SelectedItem);
+                Assert.Equal(L.Get("Filter.AllStatuses"), status.SelectedItem!.ToString());
                 Assert.True(grid.Rows.Count > 0);
                 Assert.All(Rows(grid), item => Assert.True(item.IsSelected));
                 Assert.Equal(before, Snap(all));
@@ -54,33 +54,37 @@ public class Round7Tests
                 Find<TextBox>(form, "search").Text = "a";
                 Assert.Equal(before, Snap(all));
                 Find<TextBox>(form, "search").Text = string.Empty;
-                ClickStat(form, "失败");
-                Assert.Equal("失败", status.SelectedItem);
+                ClickStat(form, "Failed");
+                Assert.Equal(L.Status(ItemStatus.Failed), status.SelectedItem!.ToString());
                 Assert.Equal(0, grid.Rows.Count);
-                Assert.Contains("没有失败项目", Find<Label>(form, "emptyText").Text);
+                Assert.Equal(L.Format("Filter.NoneOfStatus", L.Status(ItemStatus.Failed)), Find<Label>(form, "emptyText").Text);
                 Assert.True(Find<Panel>(form, "emptyPanel").Visible);
                 Assert.Equal(before, Snap(all));
                 Find<Button>(form, "clearFilter").PerformClick();
-                Assert.Equal("全部状态", status.SelectedItem);
+                Assert.Equal(L.Get("Filter.AllStatuses"), status.SelectedItem!.ToString());
                 Assert.True(grid.Rows.Count >= 5);
-                ClickStat(form, "全部状态");
-                ClickStat(form, "待移动");
-                Assert.Equal("待移动", status.SelectedItem);
+                ClickStat(form, "All");
+                ClickStat(form, "PendingMove");
+                Assert.Equal(L.Status(ItemStatus.PendingMove), status.SelectedItem!.ToString());
                 Assert.All(Rows(grid), item => Assert.Equal(ItemStatus.PendingMove, item.StatusCode));
-                ClickStat(form, "已保护");
+                ClickStat(form, "Protected");
                 Assert.Contains("keep.lnk", Rows(grid).Select(x => x.Name));
-                ClickStat(form, "待确认");
+                ClickStat(form, "PendingConfirm");
                 Assert.Contains("setup.exe", Rows(grid).Select(x => x.Name));
-                ClickStat(form, "待完整扫描");
-                ClickStat(form, "成功");
-                Assert.Contains("没有成功项目", Find<Label>(form, "emptyText").Text);
-                ClickStat(form, "部分完成");
-                Assert.Contains("没有部分完成项目", Find<Label>(form, "emptyText").Text);
-                ClickStat(form, "全部状态");
+                ClickStat(form, "NeedsFullScan");
+                ClickStat(form, "Success");
+                Assert.Equal(L.Format("Filter.NoneOfStatus", L.Status(ItemStatus.Success)), Find<Label>(form, "emptyText").Text);
+                ClickStat(form, "PartialComplete");
+                Assert.Equal(L.Format("Filter.NoneOfStatus", L.Status(ItemStatus.PartialComplete)), Find<Label>(form, "emptyText").Text);
+                ClickStat(form, "All");
                 Assert.Equal(before, Snap(all));
                 Shot(form, "preview-complete.png");
-                status.SelectedItem = "失败";
-                Assert.Contains("被当前筛选条件隐藏", Find<LinkLabel>(form, "selectedLink").Text);
+                SelectStatus(status, ItemStatus.Failed);
+                var hidden = Find<LinkLabel>(form, "selectedLink").Text;
+                Assert.True(LegacyDisplay.Shows(hidden, "Main.SelectedHidden")
+                    || LegacyDisplay.Shows(hidden, "Main.SelectedHiddenOne")
+                    || LegacyDisplay.Shows(hidden, "Main.SelectedHiddenOneOne")
+                    || LegacyDisplay.Shows(hidden, "Main.SelectedHiddenManyOne"), hidden);
                 return Find<Label>(form, "status").Text;
             });
         });
@@ -103,28 +107,28 @@ public class Round7Tests
                 var progress = Find<ScanProgressBar>(form, "progress");
                 var cancel = Find<Button>(form, "cancelScan");
                 preview.PerformClick();
-                Assert.Equal("正在扫描", preview.Text);
+                Assert.Equal(L.Get("Phrase.Scanning"), preview.Text);
                 Assert.False(start.Enabled);
                 Assert.False(preview.Enabled);
                 Assert.True(progress.Visible);
                 Assert.True(progress.Indeterminate);
                 Assert.Equal(0, progress.Value);
                 Assert.DoesNotContain("%", Find<Label>(form, "status").Text);
-                Assert.Contains("扫描", Find<Label>(form, "status").Text);
+                LegacyDisplay.Contains(Find<Label>(form, "status").Text, "扫描");
                 Shot(form, "scanning.png");
                 cancel.PerformClick();
-                PumpUntil(() => preview.Text == "预览整理" && preview.Enabled, 30000);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 30000);
                 var status = Find<Label>(form, "status").Text;
-                Assert.Contains("扫描已取消，请重新预览", status);
+                LegacyDisplay.Contains(status, "扫描已取消，请重新预览");
                 Assert.False(start.Enabled);
                 Assert.False(progress.Visible);
                 Directory.Delete(area.Source, true);
                 preview.PerformClick();
-                PumpUntil(() => preview.Text == "预览整理" && preview.Enabled, 20000);
-                Assert.Contains("扫描失败", Find<Label>(form, "status").Text);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 20000);
+                LegacyDisplay.Contains(Find<Label>(form, "status").Text, "扫描失败");
                 Assert.False(start.Enabled);
                 Assert.False(progress.Visible);
-                Assert.False(Find<Button>(form, "preview").Text == "正在扫描");
+                Assert.False(Find<Button>(form, "preview").Text == L.Get("Phrase.Scanning"));
                 return status;
             });
         });
@@ -145,7 +149,7 @@ public class Round7Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => preview.Text == "预览整理" && preview.Enabled, 30000);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 30000);
                 Shot(form, "scan-complete.png");
                 var grid = Find<DataGridView>(form, "");
                 Assert.Equal(ItemStatus.NeedsFullScan, Item(grid, "album").StatusCode);
@@ -154,7 +158,7 @@ public class Round7Tests
                 var progress = Find<ScanProgressBar>(form, "progress");
                 var start = Find<Button>(form, "start");
                 scan.PerformClick();
-                Assert.Equal("正在扫描", preview.Text);
+                Assert.Equal(L.Get("Phrase.Scanning"), preview.Text);
                 Assert.False(start.Enabled);
                 Assert.False(scan.Enabled);
                 Assert.True(progress.Visible);
@@ -163,8 +167,8 @@ public class Round7Tests
                 PumpUntil(() => Find<Label>(form, "status").Text.Contains("album", StringComparison.OrdinalIgnoreCase)
                     || Find<Label>(form, "current").Text.Contains("album", StringComparison.OrdinalIgnoreCase), 20000);
                 Shot(form, "full-scan.png");
-                PumpUntil(() => preview.Enabled && preview.Text == "预览整理" && Find<Label>(form, "status").Text.Contains("完整扫描完成", StringComparison.Ordinal), 60000);
-                Assert.Contains("完整扫描完成", Find<Label>(form, "status").Text);
+                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Phrase.ScanDesktop") && LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.FullDone"), 60000);
+                Assert.True(LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.FullDone"));
                 Assert.False(progress.Visible);
                 Assert.NotEqual(ItemStatus.NeedsFullScan, Item(grid, "album").StatusCode);
                 return Find<Label>(form, "status").Text;
@@ -204,7 +208,7 @@ public class Round7Tests
             });
             var stopped = area.Service.Preview(area.Setting, area.Source, CleanMode.Manual, cancel.Token, stop);
             Assert.False(stopped.Success);
-            Assert.Contains("取消", stopped.Error);
+            LegacyDisplay.Contains(stopped.Error, "取消");
             Assert.True(File.Exists(Path.Combine(area.Source, "a.txt")));
             Assert.False(Directory.Exists(area.Archive));
             return "桌面项目 " + known[0].Total + "，取消=" + stopped.Error;
@@ -296,6 +300,20 @@ public class Round7Tests
     private static string Snap(IEnumerable<FileMoveItem> items)
     {
         return string.Join("|", items.OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).Select(item => item.Name + "=" + item.IsSelected));
+    }
+
+    private static void SelectStatus(ComboBox status, ItemStatus value)
+    {
+        foreach (var item in status.Items)
+        {
+            if (item?.ToString() == L.Status(value))
+            {
+                status.SelectedItem = item;
+                return;
+            }
+        }
+
+        throw new InvalidOperationException(value.ToString());
     }
 
     private static void ClickStat(Form form, string status)

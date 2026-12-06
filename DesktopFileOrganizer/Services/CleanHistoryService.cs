@@ -34,17 +34,20 @@ public sealed class BatchSession
         };
 
         lock (_gate)
-        {
-            var directory = Path.GetDirectoryName(_journalPath);
-            if (!string.IsNullOrWhiteSpace(directory))
-                Directory.CreateDirectory(directory);
+            Append(_journalPath, line);
+    }
 
-            using var stream = new FileStream(_journalPath, FileMode.Append, FileAccess.Write, FileShare.Read);
-            using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
-            writer.WriteLine(System.Text.Json.JsonSerializer.Serialize(line, JsonHelper.CompactOptions));
-            writer.Flush();
-            stream.Flush(true);
-        }
+    public static void Append(string journalPath, JournalLine line)
+    {
+        var directory = Path.GetDirectoryName(journalPath);
+        if (!string.IsNullOrWhiteSpace(directory))
+            Directory.CreateDirectory(directory);
+
+        using var stream = new FileStream(journalPath, FileMode.Append, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
+        writer.WriteLine(System.Text.Json.JsonSerializer.Serialize(line, JsonHelper.CompactOptions));
+        writer.Flush();
+        stream.Flush(true);
     }
 
     public void Upsert(CleanBatchItemRecord item)
@@ -86,6 +89,42 @@ public sealed class CleanHistoryService
 
     public string LogsDirectory => _logsDirectory;
 
+    public string? ActiveBatchId { get; private set; }
+
+    public Action<string>? UndoJournalFault { get; set; }
+
+    public Action<int>? AfterUndoItemSaved { get; set; }
+
+    public Action? BeforeUndoWork { get; set; }
+
+    internal const string DismissedDetail = "dismissed";
+
+    internal const string UnreadableItemId = "#unreadable";
+
+    private static string UnreadableKey(string path)
+        => "unreadable:" + Path.GetFileName(path) + "|" + UnreadableItemId;
+
+    private static RecoveryFinding UnreadableRecovery(string path, string error) => new()
+    {
+        BatchId = "unreadable:" + Path.GetFileName(path),
+        ItemId = UnreadableItemId,
+        JournalPath = path,
+        Source = Path.GetDirectoryName(path) ?? string.Empty,
+        Title = L.Get("Attention.UnreadableName"),
+        Message = L.Format("Attention.Unreadable", error)
+    };
+
+    private static ResidualDirectoryFinding UnreadableResidual(string path, string error) => new()
+    {
+        BatchFile = path,
+        BatchId = "unreadable:" + Path.GetFileName(path),
+        ItemId = UnreadableItemId,
+        Name = L.Get("Attention.UnreadableName"),
+        Source = Path.GetDirectoryName(path) ?? string.Empty,
+        CanClean = false,
+        Reason = L.Format("Attention.Unreadable", error)
+    };
+
     public int LastIndexReads { get; private set; }
 
     public void InvalidateIndex()
@@ -119,7 +158,7 @@ public sealed class CleanHistoryService
     {
         var hit = LookupOpenMigration(source);
         if (hit.Unreadable)
-            throw new IOException("无法读取历史日志，不能把未完成迁移当成不存在：" + hit.Detail);
+            throw new IOException(L.Format("Phrase.CouldNotReadHistorySoAn", hit.Detail));
         return hit.IsOpen;
     }
 
@@ -127,46 +166,118 @@ public sealed class CleanHistoryService
     {
         var hit = LookupOpenMigration(source);
         if (hit.Unreadable)
-            throw new IOException("无法读取历史日志，不能把未完成迁移当成不存在：" + hit.Detail);
+            throw new IOException(L.Format("Phrase.CouldNotReadHistorySoAn", hit.Detail));
         return hit.Target;
     }
 
-    public string OpenMigrationStaging(string source)
+    public int AcknowledgeBatch(string batchFile) => Acknowledge(batchFile, null);
+
+    public int AcknowledgeItem(string batchFile, string itemId)
     {
-        var hit = LookupOpenMigration(source);
-        if (hit.Unreadable)
-            throw new IOException("无法读取历史日志，不能把未完成迁移当成不存在：" + hit.Detail);
-        return hit.Staging;
+        if (string.IsNullOrWhiteSpace(itemId))
+            return 0;
+        var count = Acknowledge(batchFile, itemId);
+        if (count > 0)
+            return count;
+        return AppendAcknowledged(batchFile, itemId);
     }
 
-    public JournalLine? FindOpenMigration(string source)
+    public int DismissItem(string batchFile, string itemId)
     {
-        var hit = LookupOpenMigration(source);
-        if (hit.Unreadable)
-            throw new IOException("无法读取历史日志，不能把未完成迁移当成不存在：" + hit.Detail);
-        if (!hit.IsOpen)
-            return null;
-        return new JournalLine
+        if (string.IsNullOrWhiteSpace(itemId))
+            return 0;
+        CleanBatchRecord? record;
+        try
         {
-            Source = source,
-            Target = hit.Target,
-            Staging = hit.Staging,
-            Detail = hit.Detail,
-            Stage = MoveStages.Partial
-        };
+            record = LoadBatch(batchFile);
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new IOException(ex.Message, ex);
+        }
+
+        if (record == null || string.IsNullOrWhiteSpace(record.BatchId))
+            return 0;
+        var undo = itemId.EndsWith("#undo", StringComparison.Ordinal);
+        var item = undo
+            ? null
+            : record.Items.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.Ordinal));
+        if (!undo && item == null)
+            return 0;
+        var journal = Path.Combine(_logsDirectory, "batches", record.BatchId + ".journal.jsonl");
+        JournalLine? existing = null;
+        if (File.Exists(journal))
+        {
+            var last = ReadLastLines(journal);
+            if (last.TryGetValue(itemId, out var line))
+            {
+                if (IsDismissed(line))
+                    return -1;
+                existing = line;
+            }
+        }
+
+        if (undo && existing == null)
+            return 0;
+
+        BatchSession.Append(journal, new JournalLine
+        {
+            Time = DateTime.Now,
+            ItemId = itemId,
+            Stage = MoveStages.Acknowledged,
+            Source = undo ? existing!.Source : item!.SourcePath,
+            Target = undo ? existing!.Target : item!.ActualTargetPath,
+            Staging = undo ? existing!.Staging : item!.StagingPath,
+            ContentHash = undo ? existing!.ContentHash : item!.ContentHash,
+            Detail = DismissedDetail
+        });
+        InvalidateIndex();
+        return 1;
     }
 
-    public int AcknowledgeBatch(string batchFile)
+    private int AppendAcknowledged(string batchFile, string itemId)
     {
         CleanBatchRecord? record;
         try
         {
             record = LoadBatch(batchFile);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        catch (System.Text.Json.JsonException ex)
         {
-            _ = ex.Message;
+            throw new IOException(ex.Message, ex);
+        }
+
+        if (record == null || string.IsNullOrWhiteSpace(record.BatchId))
             return 0;
+        var item = record.Items.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.Ordinal));
+        if (item == null || string.Equals(item.Stage, MoveStages.Acknowledged, StringComparison.Ordinal))
+            return 0;
+        var journal = Path.Combine(_logsDirectory, "batches", record.BatchId + ".journal.jsonl");
+        BatchSession.Append(journal, new JournalLine
+        {
+            Time = DateTime.Now,
+            ItemId = itemId,
+            Stage = MoveStages.Acknowledged,
+            Source = item.SourcePath,
+            Target = item.ActualTargetPath,
+            Staging = item.StagingPath,
+            ContentHash = item.ContentHash,
+            Detail = "acknowledged"
+        });
+        InvalidateIndex();
+        return 1;
+    }
+
+    private int Acknowledge(string batchFile, string? itemId)
+    {
+        CleanBatchRecord? record;
+        try
+        {
+            record = LoadBatch(batchFile);
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new IOException(ex.Message, ex);
         }
 
         if (record == null || string.IsNullOrWhiteSpace(record.BatchId))
@@ -179,6 +290,8 @@ public sealed class CleanHistoryService
         var count = 0;
         foreach (var line in last.Values)
         {
+            if (itemId != null && !string.Equals(line.ItemId, itemId, StringComparison.Ordinal))
+                continue;
             if (!IsOpenMigration(line))
                 continue;
             var ack = new JournalLine
@@ -190,9 +303,9 @@ public sealed class CleanHistoryService
                 Target = line.Target,
                 Staging = line.Staging,
                 ContentHash = line.ContentHash,
-                Detail = "用户确认已人工处理。未删除源文件和目标文件"
+                Detail = "acknowledged"
             };
-            File.AppendAllText(journal, System.Text.Json.JsonSerializer.Serialize(ack, JsonHelper.CompactOptions) + Environment.NewLine);
+            BatchSession.Append(journal, ack);
             count++;
         }
 
@@ -200,7 +313,23 @@ public sealed class CleanHistoryService
         return count;
     }
 
-    public IReadOnlyList<ResidualDirectoryFinding> InspectResidualDirectories(IEnumerable<string>? whitelist = null)
+    public int CountNeedsAttention(IEnumerable<string>? whitelist, CancellationToken cancellationToken = default)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        CollectRecoveryKeys(seen, includeDismissed: false, cancellationToken);
+        CollectResidualKeys(seen, whitelist, includeDismissed: false, cancellationToken);
+        return seen.Count;
+    }
+
+    public int CountUndoCandidates(string batchFile)
+    {
+        var record = LoadBatch(batchFile);
+        if (record == null)
+            return 0;
+        return record.Items.Count(UndoCandidate);
+    }
+
+    public IReadOnlyList<ResidualDirectoryFinding> InspectResidualDirectories(IEnumerable<string>? whitelist = null, CancellationToken cancellationToken = default, bool includeDismissed = false)
     {
         var names = WhiteNames(whitelist);
         var findings = new List<ResidualDirectoryFinding>();
@@ -216,17 +345,48 @@ public sealed class CleanHistoryService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                findings.Add(new ResidualDirectoryFinding { BatchFile = file, CanClean = false, Reason = "无法读取历史记录：" + ex.Message });
+                findings.Add(UnreadableResidual(file, ex.Message));
                 continue;
             }
 
             if (record == null)
                 continue;
+            var journal = Path.Combine(batchDir, record.BatchId + ".journal.jsonl");
+            Dictionary<string, JournalLine> last = new(StringComparer.Ordinal);
+            if (File.Exists(journal))
+            {
+                try
+                {
+                    last = ReadLastLines(journal);
+                }
+                catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+                {
+                    _ = ex.Message;
+                }
+            }
+
             foreach (var item in record.Items)
             {
-                if (!IsDirectoryItem(item) || item.Status != ItemStatusText.ToText(ItemStatus.PartialComplete) || item.ResidualCleaned)
+                cancellationToken.ThrowIfCancellationRequested();
+                last.TryGetValue(item.ItemId, out var line);
+                var dismissed = IsDismissed(line);
+                if (!IncludeResidual(item, dismissed, includeDismissed))
                     continue;
-                findings.Add(DescribeResidual(file, record, item, names));
+                var finding = DescribeResidual(file, record, item, names, cancellationToken);
+                findings.Add(new ResidualDirectoryFinding
+                {
+                    BatchFile = finding.BatchFile,
+                    BatchId = finding.BatchId,
+                    ItemId = finding.ItemId,
+                    Name = finding.Name,
+                    Source = finding.Source,
+                    Target = finding.Target,
+                    OriginalFailure = finding.OriginalFailure,
+                    FailureCode = finding.FailureCode,
+                    CanClean = finding.CanClean,
+                    Reason = finding.Reason,
+                    Dismissed = dismissed
+                });
             }
         }
 
@@ -244,7 +404,7 @@ public sealed class CleanHistoryService
         {
             Cleaned = false,
             UndoReady = false,
-            Message = "残留目录只提供核对，程序不自动删除。请人工确认原目录和归档目录后再处理。"
+            Message = L.Get("Phrase.LeftoverFoldersAreInspectedOnlyThe")
         };
     }
 
@@ -252,9 +412,9 @@ public sealed class CleanHistoryService
         => new(whitelist ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
 
     private static bool IsDirectoryItem(CleanBatchItemRecord item)
-        => item.Kind == ItemStatusText.KindText(ItemKind.Directory);
+        => HistoryCodes.Kind(item) == ItemKind.Directory;
 
-    private ResidualDirectoryFinding DescribeResidual(string file, CleanBatchRecord record, CleanBatchItemRecord item, ISet<string> whitelist)
+    private ResidualDirectoryFinding DescribeResidual(string file, CleanBatchRecord record, CleanBatchItemRecord item, ISet<string> whitelist, CancellationToken cancellationToken)
     {
         var finding = new ResidualDirectoryFinding
         {
@@ -268,7 +428,7 @@ public sealed class CleanHistoryService
             FailureCode = item.FailureCode
         };
         string reason;
-        var can = ResidualEligible(item, whitelist, out reason);
+        var can = ResidualEligible(item, whitelist, cancellationToken, out reason);
         return new ResidualDirectoryFinding
         {
             BatchFile = finding.BatchFile,
@@ -284,49 +444,49 @@ public sealed class CleanHistoryService
         };
     }
 
-    private bool ResidualEligible(CleanBatchItemRecord item, ISet<string> whitelist, out string reason)
+    private bool ResidualEligible(CleanBatchItemRecord item, ISet<string> whitelist, CancellationToken cancellationToken, out string reason)
     {
         reason = string.Empty;
         if (item.ResidualCleaned)
         {
-            reason = "残留目录已经清理";
+            reason = L.Get("Phrase.TheLeftoverFolderHasAlreadyBeen");
             return false;
         }
 
-        if (!IsDirectoryItem(item) || item.Status != ItemStatusText.ToText(ItemStatus.PartialComplete))
+        if (!IsDirectoryItem(item) || HistoryCodes.Status(item) != ItemStatus.PartialComplete)
         {
-            reason = "不是部分完成的文件夹记录";
+            reason = L.Get("Phrase.ThisIsNotAPartiallyComplete");
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(item.SourcePath) || string.IsNullOrWhiteSpace(item.ActualTargetPath) || string.IsNullOrWhiteSpace(item.ContentHash))
         {
-            reason = "旧日志缺少可靠校验信息，不能自动清理";
+            reason = L.Get("Phrase.OldLogChecksumCannotClean");
             return false;
         }
 
         if (item.SourceVolumeSerial == 0 || item.SourceFileIndex == 0)
         {
-            reason = "旧日志缺少可靠目录身份，不能自动清理。请人工核对原目录和归档目录";
+            reason = L.Get("Phrase.TheOldLogLacksAReliable");
             return false;
         }
 
         if (!Directory.Exists(item.SourcePath))
         {
-            reason = "原目录已经不存在";
+            reason = L.Get("Phrase.TheOriginalFolderNoLongerExists");
             return false;
         }
 
         if (NativeFileSystem.IsReparsePoint(item.SourcePath))
         {
-            reason = "原目录是重解析点";
+            reason = L.Get("Phrase.TheOriginalFolderIsAReparse");
             return false;
         }
 
         var identity = NativeFileSystem.TryGetIdentity(item.SourcePath);
         if (identity == null || identity.Value.VolumeSerial != item.SourceVolumeSerial || identity.Value.FileIndex != item.SourceFileIndex)
         {
-            reason = "同名目录已不是当初迁移留下的目录";
+            reason = L.Get("Phrase.TheSameNamedFolderIsNot");
             return false;
         }
 
@@ -336,20 +496,20 @@ public sealed class CleanHistoryService
         {
             if (Directory.EnumerateFileSystemEntries(item.SourcePath).Any())
             {
-                reason = "原目录不是空目录";
+                reason = L.Get("Phrase.TheOriginalFolderIsNotEmpty");
                 return false;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            reason = "无法确认原目录为空：" + ex.Message;
+            reason = L.Format("Phrase.CouldNotConfirmTheOriginalFolder", ex.Message);
             return false;
         }
 
         var streams = NativeFileSystem.QueryStreams(item.SourcePath);
         if (!streams.Readable)
         {
-            reason = "无法读取目录备用数据流：" + streams.Reason;
+            reason = L.Format("Phrase.CouldNotReadTheFolderS", streams.Reason);
             return false;
         }
 
@@ -364,7 +524,7 @@ public sealed class CleanHistoryService
                 continue;
             }
 
-            reason = "原目录存在未知备用数据流";
+            reason = L.Get("Phrase.TheOriginalFolderHasAnUnknown");
             return false;
         }
 
@@ -372,13 +532,13 @@ public sealed class CleanHistoryService
         {
             if (zone)
             {
-                reason = "历史没有记录下载标记，不能确认当前目录";
+                reason = L.Get("Phrase.HistoryHasNoDownloadMarkSo");
                 return false;
             }
         }
         else if (!string.Equals(NativeFileSystem.ZoneToken(item.SourcePath), item.ZoneToken, StringComparison.Ordinal))
         {
-            reason = "目录下载标记与历史记录不一致";
+            reason = L.Get("Phrase.TheFolderDownloadMarkDoesNot");
             return false;
         }
 
@@ -387,41 +547,41 @@ public sealed class CleanHistoryService
             var acl = NativeFileSystem.GetDaclDigest(item.SourcePath);
             if (!string.Equals(acl, item.AclDigest, StringComparison.Ordinal))
             {
-                reason = "目录权限与历史记录不一致";
+                reason = L.Get("Phrase.TheFolderPermissionsDoNotMatch");
                 return false;
             }
         }
 
         if (!Directory.Exists(item.ActualTargetPath))
         {
-            reason = "归档目录不存在";
+            reason = L.Get("Phrase.ArchiveFolderMissing");
             return false;
         }
 
         if (NativeFileSystem.IsReparsePoint(item.ActualTargetPath))
         {
-            reason = "归档目录是重解析点";
+            reason = L.Get("Phrase.TheArchiveFolderIsAReparse");
             return false;
         }
 
         string hash;
         try
         {
-            hash = _move.ComputeContentHash(item.ActualTargetPath, true);
+            hash = _move.ComputeContentHash(item.ActualTargetPath, true, cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            reason = "无法重新核对归档内容：" + ex.Message;
+            reason = L.Format("Phrase.CouldNotRecheckTheArchiveContent", ex.Message);
             return false;
         }
 
         if (!string.Equals(hash, item.ContentHash, StringComparison.OrdinalIgnoreCase))
         {
-            reason = "归档内容与历史校验不一致";
+            reason = L.Get("Phrase.TheArchiveContentDoesNotMatch");
             return false;
         }
 
-        reason = "归档正文与历史校验一致。程序不自动删除残留目录，请人工核对原目录和归档目录。";
+        reason = L.Get("Phrase.TheArchiveContentMatchesTheHistory");
         return false;
     }
 
@@ -435,14 +595,14 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            reason = "路径不合法";
+            reason = L.Get("Phrase.ThePathIsNotValid");
             return true;
         }
 
         var name = Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         if (whitelist.Contains(name) || FileProtectionService.ProjectDirectoryNames.Contains(name))
         {
-            reason = "目录属于白名单或开发项目";
+            reason = L.Get("Phrase.TheFolderIsOnTheWhitelist");
             return true;
         }
 
@@ -451,7 +611,7 @@ public sealed class CleanHistoryService
         var programs86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         if (IsUnder(full, windows) || IsUnder(full, programs) || IsUnder(full, programs86) || IsUnder(full, AppContext.BaseDirectory))
         {
-            reason = "目录位于系统、程序或本程序目录";
+            reason = L.Get("Phrase.TheFolderIsUnderASystem");
             return true;
         }
 
@@ -473,20 +633,35 @@ public sealed class CleanHistoryService
 
     private static bool IsOpenMigration(JournalLine line)
     {
-        if (line.Stage is MoveStages.Completed or MoveStages.Acknowledged or MoveStages.ResidualCleaned)
+        var stage = EffectiveStage(line);
+        if (stage is MoveStages.Completed or MoveStages.Acknowledged or MoveStages.ResidualCleaned)
             return false;
         var staging = Exists(line.Staging);
         var target = Exists(line.Target);
-        if (line.Stage == MoveStages.Failed)
+        if (stage == MoveStages.Failed)
             return staging;
-        if (line.Stage == MoveStages.Cancelled)
+        if (stage == MoveStages.Cancelled)
             return staging;
-        if (line.Stage is MoveStages.Partial or MoveStages.Committed or MoveStages.SourceDeleting or MoveStages.Verified)
+        if (stage is MoveStages.Partial or MoveStages.Committed or MoveStages.SourceDeleting or MoveStages.Verified)
             return true;
-        if (line.Stage is MoveStages.Copying or MoveStages.Planned)
+        if (stage is MoveStages.Copying or MoveStages.Planned)
             return staging || target;
         return staging || target;
     }
+
+    private static string EffectiveStage(JournalLine line)
+    {
+        if (!string.IsNullOrEmpty(line.Stage)
+            && line.Stage.StartsWith("Undo", StringComparison.Ordinal)
+            && line.Stage.Length > 4
+            && !line.ItemId.EndsWith("#undo", StringComparison.Ordinal))
+            return line.Stage[4..];
+        return line.Stage ?? string.Empty;
+    }
+
+    private static bool IsUndoLine(JournalLine line)
+        => line.ItemId.EndsWith("#undo", StringComparison.Ordinal)
+           || (!string.IsNullOrEmpty(line.Stage) && line.Stage.StartsWith("Undo", StringComparison.Ordinal));
 
     private static bool Exists(string? path)
     {
@@ -496,10 +671,10 @@ public sealed class CleanHistoryService
     public BatchSession Begin(string mode, string sourceRoot, string archiveRoot)
     {
         Directory.CreateDirectory(Path.Combine(_logsDirectory, "batches"));
-        var id = "b_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + Guid.NewGuid().ToString("N")[..8];
+        var id = "b_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", System.Globalization.CultureInfo.InvariantCulture) + "_" + Guid.NewGuid().ToString("N")[..8];
         var record = new CleanBatchRecord
         {
-            SchemaVersion = 2,
+            SchemaVersion = 3,
             BatchId = id,
             Mode = mode,
             StartedAt = DateTime.Now,
@@ -510,8 +685,23 @@ public sealed class CleanHistoryService
         var batchPath = Path.Combine(_logsDirectory, "batches", id + ".json");
         var journalPath = Path.Combine(_logsDirectory, "batches", id + ".journal.jsonl");
         AtomicFile.WriteAllText(batchPath, JsonHelper.Serialize(record));
+        ActiveBatchId = id;
         InvalidateIndex();
         return new BatchSession(record, batchPath, journalPath);
+    }
+
+    public void NoteBatchFinished(string? batchId)
+    {
+        if (string.Equals(ActiveBatchId, batchId, StringComparison.Ordinal))
+            ActiveBatchId = null;
+    }
+
+    public IReadOnlyList<JournalLine> ListOpenStages()
+    {
+        var index = EnsureIndex();
+        if (index.Unreadable)
+            return Array.Empty<JournalLine>();
+        return index.SnapshotOpen();
     }
 
     public string WriteSummary(BatchSession session)
@@ -519,16 +709,20 @@ public sealed class CleanHistoryService
         Directory.CreateDirectory(_logsDirectory);
         var items = session.Record.Items.Select(item => new CleanLogItem
         {
-            SchemaVersion = 2,
+            SchemaVersion = 3,
             BatchId = session.Record.BatchId,
             Mode = session.Record.Mode,
             Name = item.Name,
             ItemType = item.Kind,
+            KindCode = item.KindCode,
             CategoryName = item.CategoryName,
+            CategoryKey = item.CategoryKey,
+            ArchiveSegment = item.ArchiveSegment,
             SourcePath = item.SourcePath,
             TargetPath = item.PlannedTargetPath,
             ActualTargetPath = item.ActualTargetPath,
             Status = item.Status,
+            StatusCode = item.StatusCode,
             Stage = item.Stage,
             MoveMethod = item.MoveMethod,
             ErrorMessage = item.Error,
@@ -555,10 +749,10 @@ public sealed class CleanHistoryService
             {
                 try
                 {
-                    var record = JsonHelper.Deserialize<CleanBatchRecord>(File.ReadAllText(file));
+                    var record = JsonHelper.Deserialize<CleanBatchRecord>(AtomicFile.ReadAllText(file));
                     if (record == null || record.SchemaVersion < 2)
                     {
-                        result.Add(Unreadable(file, "批次文件缺少可靠恢复信息"));
+                        result.Add(Unreadable(file, L.Get("Phrase.ThisOrganizeRunLacksReliableRecovery")));
                         continue;
                     }
 
@@ -570,17 +764,17 @@ public sealed class CleanHistoryService
                         Mode = record.Mode,
                         CanUndo = CanUndo(record, out var reason),
                         UndoBlockReason = reason,
-                        SuccessCount = record.Items.Count(x => x.Status == ItemStatusText.ToText(ItemStatus.Success)),
-                        FailedCount = record.Items.Count(x => x.Status == ItemStatusText.ToText(ItemStatus.Failed)),
-                        PartialCount = record.Items.Count(x => x.Status == ItemStatusText.ToText(ItemStatus.PartialComplete)),
-                        CancelledCount = record.Items.Count(x => x.Status == ItemStatusText.ToText(ItemStatus.Cancelled)),
+                        SuccessCount = record.Items.Count(x => HistoryCodes.Status(x) == ItemStatus.Success),
+                        FailedCount = record.Items.Count(x => HistoryCodes.Status(x) == ItemStatus.Failed),
+                        PartialCount = record.Items.Count(x => HistoryCodes.Status(x) == ItemStatus.PartialComplete),
+                        CancelledCount = record.Items.Count(x => HistoryCodes.Status(x) == ItemStatus.Cancelled),
                         Summary = record.State,
                         State = record.State
                     });
                 }
                 catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
                 {
-                    result.Add(Unreadable(file, "无法读取批次：" + ex.Message));
+                    result.Add(Unreadable(file, L.Format("Phrase.CouldNotReadThisOrganizeRun", ex.Message)));
                 }
             }
         }
@@ -591,7 +785,7 @@ public sealed class CleanHistoryService
             {
                 try
                 {
-                    var text = File.ReadAllText(file);
+                    var text = AtomicFile.ReadAllText(file);
                     if (!text.TrimStart().StartsWith('['))
                         continue;
                     var items = JsonHelper.Deserialize<List<CleanLogItem>>(text) ?? new List<CleanLogItem>();
@@ -603,21 +797,21 @@ public sealed class CleanHistoryService
                         Id = Path.GetFileNameWithoutExtension(file),
                         FilePath = file,
                         Time = items.FirstOrDefault()?.CleanTime ?? File.GetLastWriteTime(file),
-                        Mode = "历史",
+                        Mode = "Legacy",
                         CanUndo = false,
-                        UndoBlockReason = "旧版本日志缺少校验、阶段和实际目标信息，不能自动撤销",
-                        SuccessCount = items.Count(x => x.Status == "成功"),
-                        FailedCount = items.Count(x => x.Status == "失败"),
-                        PartialCount = items.Count(x => x.Status is "部分完成" or "PartialComplete"),
-                        CancelledCount = items.Count(x => x.Status is "已取消" or "Cancelled"),
-                        Summary = "旧版日志",
+                        UndoBlockReason = L.Get("History.LegacyUndoBlocked"),
+                        SuccessCount = items.Count(x => HistoryCodes.Status(x) == ItemStatus.Success),
+                        FailedCount = items.Count(x => HistoryCodes.Status(x) == ItemStatus.Failed),
+                        PartialCount = items.Count(x => HistoryCodes.Status(x) == ItemStatus.PartialComplete),
+                        CancelledCount = items.Count(x => HistoryCodes.Status(x) == ItemStatus.Cancelled),
+                        Summary = L.Get("Phrase.LegacyLog"),
                         IsLegacy = true,
                         State = "Legacy"
                     });
                 }
                 catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
                 {
-                    result.Add(Unreadable(file, "无法读取历史日志：" + ex.Message));
+                    result.Add(Unreadable(file, L.Format("Phrase.CouldNotReadTheHistoryLog", ex.Message)));
                 }
             }
         }
@@ -627,7 +821,7 @@ public sealed class CleanHistoryService
 
     public CleanBatchRecord? LoadBatch(string path)
     {
-        var record = JsonHelper.Deserialize<CleanBatchRecord>(File.ReadAllText(path));
+        var record = JsonHelper.Deserialize<CleanBatchRecord>(AtomicFile.ReadAllText(path));
         if (record == null)
             return null;
         OverlayJournal(record, Path.ChangeExtension(path, ".journal.jsonl"));
@@ -636,7 +830,7 @@ public sealed class CleanHistoryService
 
     public string ReadDetail(HistoryEntry entry)
     {
-        return File.ReadAllText(entry.FilePath);
+        return AtomicFile.ReadAllText(entry.FilePath);
     }
 
     public UndoResult Undo(string batchFilePath, Func<CleanBatchItemRecord, bool>? confirmModified, CancellationToken cancellationToken)
@@ -648,11 +842,11 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {
-            return new UndoResult { Message = "无法读取批次：" + ex.Message };
+            return new UndoResult { Message = L.Format("Phrase.CouldNotReadThisOrganizeRun", ex.Message)};
         }
 
         if (record == null || record.SchemaVersion < 2)
-            return new UndoResult { Message = "旧版本日志缺少可靠恢复信息，不能自动撤销" };
+            return new UndoResult { Message = L.Get("Phrase.TheOldLogLacksReliableRecovery") };
 
         var isolation = AppRuntime.DescribeIsolation(record.SourceRoot, record.ArchiveRoot);
         if (isolation != null)
@@ -660,10 +854,13 @@ public sealed class CleanHistoryService
 
         var outcomes = new List<UndoItemOutcome>();
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in record.Items.Where(UndoCandidate))
+        BeforeUndoWork?.Invoke();
+        foreach (var item in record.Items.Where(UndoCandidate).ToList())
         {
             cancellationToken.ThrowIfCancellationRequested();
             outcomes.Add(UndoOne(record, item, reserved, confirmModified, cancellationToken));
+            AtomicFile.WriteAllText(batchFilePath, JsonHelper.Serialize(record));
+            AfterUndoItemSaved?.Invoke(outcomes.Count);
         }
 
         record.State = outcomes.All(x => x.Status == ItemStatus.Success) && outcomes.Count > 0
@@ -680,12 +877,12 @@ public sealed class CleanHistoryService
             BatchId = record.BatchId,
             Items = outcomes,
             Message = outcomes.Count == 0
-                ? "没有可撤销的已完成项目"
-                : "撤销完成：恢复 " + restored + "，未恢复 " + failed
+                ? L.Get("Phrase.ThereIsNoCompletedItemThat")
+                : L.Format(restored == 1 ? "Undo.FinishedOne" : "Undo.Finished", restored, failed)
         };
     }
 
-    public IReadOnlyList<RecoveryFinding> InspectRecovery()
+    public IReadOnlyList<RecoveryFinding> InspectRecovery(CancellationToken cancellationToken = default, bool includeDismissed = false)
     {
         var findings = new List<RecoveryFinding>();
         var batchDir = Path.Combine(_logsDirectory, "batches");
@@ -694,6 +891,7 @@ public sealed class CleanHistoryService
 
         foreach (var journal in Directory.GetFiles(batchDir, "*.journal.jsonl"))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             Dictionary<string, JournalLine> last;
             try
             {
@@ -701,11 +899,7 @@ public sealed class CleanHistoryService
             }
             catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
             {
-                findings.Add(new RecoveryFinding
-                {
-                    JournalPath = journal,
-                    Message = "无法读取恢复日志：" + ex.Message
-                });
+                findings.Add(UnreadableRecovery(journal, ex.Message));
                 continue;
             }
 
@@ -714,10 +908,7 @@ public sealed class CleanHistoryService
                 var sourceExists = !string.IsNullOrWhiteSpace(line.Source) && (File.Exists(line.Source) || Directory.Exists(line.Source));
                 var stagingExists = !string.IsNullOrWhiteSpace(line.Staging) && (File.Exists(line.Staging) || Directory.Exists(line.Staging));
                 var targetExists = !string.IsNullOrWhiteSpace(line.Target) && (File.Exists(line.Target) || Directory.Exists(line.Target));
-                var unfinished = line.Stage is MoveStages.Verified or MoveStages.Copying or MoveStages.Planned or MoveStages.SourceDeleting or MoveStages.Partial or MoveStages.Committed;
-                if (line.Stage == MoveStages.Completed)
-                    continue;
-                if (!unfinished && !stagingExists)
+                if (!IncludeRecovery(line, sourceExists, stagingExists, includeDismissed))
                     continue;
 
                 var samePath = false;
@@ -734,8 +925,8 @@ public sealed class CleanHistoryService
                 }
 
                 var hasHash = !string.IsNullOrWhiteSpace(line.ContentHash);
-                var sourceHashMatches = hasHash && sourceExists && ContentHashMatches(line.Source, line.ContentHash);
-                var stagingHashMatches = hasHash && stagingExists && !samePath && ContentHashMatches(line.Staging, line.ContentHash);
+                var sourceHashMatches = hasHash && sourceExists && ContentHashMatches(line.Source, line.ContentHash, cancellationToken);
+                var stagingHashMatches = hasHash && stagingExists && !samePath && ContentHashMatches(line.Staging, line.ContentHash, cancellationToken);
                 var canDelete = false;
 
                 findings.Add(new RecoveryFinding
@@ -748,8 +939,10 @@ public sealed class CleanHistoryService
                     Staging = line.Staging,
                     Stage = line.Stage,
                     ContentHash = line.ContentHash,
+                    Dismissed = IsDismissed(line),
                     SourceExists = sourceExists,
                     CanDeleteStaging = canDelete,
+                    Kind = ClassifyRecovery(line.Stage, sourceExists, stagingExists),
                     Message = DescribeFinding(line.Stage, line.Staging, sourceExists, stagingExists, targetExists, sourceHashMatches, stagingHashMatches)
                 });
             }
@@ -771,19 +964,22 @@ public sealed class CleanHistoryService
         Func<CleanBatchItemRecord, bool>? confirmModified,
         CancellationToken cancellationToken)
     {
+        if (HistoryCodes.Kind(item) == null)
+            return Outcome(item, ItemStatus.Skipped, L.Get("History.UnknownKind"));
+
         if (string.IsNullOrWhiteSpace(item.ContentHash) || string.IsNullOrWhiteSpace(item.ActualTargetPath))
         {
-            return Outcome(item, ItemStatus.Skipped, "缺少校验或实际目标路径，不能自动撤销");
+            return Outcome(item, ItemStatus.Skipped, L.Get("Phrase.MissingAChecksumOrTheActual"));
         }
 
         var targetExists = File.Exists(item.ActualTargetPath) || Directory.Exists(item.ActualTargetPath);
         if (!targetExists)
-            return Outcome(item, ItemStatus.Failed, "归档位置已不存在，不能撤销");
+            return Outcome(item, ItemStatus.Failed, L.Get("Phrase.TheArchiveLocationNoLongerExists"));
 
         if (File.Exists(item.SourcePath) || Directory.Exists(item.SourcePath))
-            return Outcome(item, ItemStatus.Failed, "原位置已存在同名项目，未覆盖");
+            return Outcome(item, ItemStatus.Failed, L.Get("Phrase.AnItemWithTheSameName"));
 
-        var isDirectory = item.Kind == ItemStatusText.KindText(ItemKind.Directory);
+        var isDirectory = HistoryCodes.Kind(item) == ItemKind.Directory;
         string hash;
         try
         {
@@ -791,19 +987,19 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            return Outcome(item, ItemStatus.Failed, "无法校验归档内容：" + ex.Message);
+            return Outcome(item, ItemStatus.Failed, L.Format("Phrase.CouldNotVerifyTheArchiveContent", ex.Message));
         }
 
         if (!string.Equals(hash, item.ContentHash, StringComparison.OrdinalIgnoreCase))
         {
             var accepted = confirmModified != null && confirmModified(item);
             if (!accepted)
-                return Outcome(item, ItemStatus.Skipped, "归档后内容已被修改，未撤销");
+                return Outcome(item, ItemStatus.Skipped, L.Get("Phrase.TheContentChangedAfterArchivingSo"));
         }
 
         var parent = Path.GetDirectoryName(item.SourcePath);
         if (string.IsNullOrWhiteSpace(parent))
-            return Outcome(item, ItemStatus.Failed, "无法解析原位置");
+            return Outcome(item, ItemStatus.Failed, L.Get("Phrase.CouldNotResolveTheOriginalLocation"));
 
         var result = _move.Move(
             item.ActualTargetPath,
@@ -818,21 +1014,24 @@ public sealed class CleanHistoryService
             {
                 var sessionPath = Path.Combine(_logsDirectory, "batches", record.BatchId + ".journal.jsonl");
                 var session = new BatchSession(record, Path.Combine(_logsDirectory, "batches", record.BatchId + ".json"), sessionPath);
-                session.Journal(item.ItemId, "Undo" + stage, source, target, staging, contentHash, detail);
+                item.UndoStage = stage;
+                item.UndoTarget = target;
+                session.Journal(item.ItemId + "#undo", stage, source, target, staging, contentHash, detail);
+                UndoJournalFault?.Invoke(stage);
             },
             itemName: item.Name);
 
         if (result.Status == ItemStatus.Success && string.Equals(result.ActualTargetPath, item.SourcePath, StringComparison.OrdinalIgnoreCase))
         {
             item.UndoCompleted = true;
-            item.Remark = "已撤销";
-            return Outcome(item, ItemStatus.Success, "已恢复到原位置");
+            item.Remark = L.Get("Batch.Undone");
+            return Outcome(item, ItemStatus.Success, L.Get("Phrase.RestoredToTheOriginalLocation"));
         }
 
         if (result.Status == ItemStatus.Success)
         {
             item.UndoCompleted = true;
-            item.UndoError = "实际恢复路径与原路径不同：" + result.ActualTargetPath;
+            item.UndoError = L.Format("Phrase.TheRestoredPathDiffersFromThe", result.ActualTargetPath);
             return Outcome(item, ItemStatus.PartialComplete, item.UndoError);
         }
 
@@ -848,8 +1047,23 @@ public sealed class CleanHistoryService
         var last = ReadLastLines(journalPath);
         foreach (var item in record.Items)
         {
+            if (last.TryGetValue(item.ItemId + "#undo", out var undo))
+            {
+                item.UndoStage = EffectiveStage(undo);
+                item.UndoTarget = undo.Target ?? string.Empty;
+            }
+
             if (!last.TryGetValue(item.ItemId, out var line))
                 continue;
+            if (IsUndoLine(line))
+            {
+                if (string.IsNullOrWhiteSpace(item.UndoStage))
+                    item.UndoStage = EffectiveStage(line);
+                if (string.IsNullOrWhiteSpace(item.UndoTarget))
+                    item.UndoTarget = line.Target ?? string.Empty;
+                continue;
+            }
+
             if (line.Stage == MoveStages.ResidualCleaned)
             {
                 item.ResidualCleaned = true;
@@ -879,29 +1093,34 @@ public sealed class CleanHistoryService
     {
         if (!item.SourceDeleted || item.UndoCompleted)
             return false;
-        if (item.Status == ItemStatusText.ToText(ItemStatus.Success))
+        if (HistoryCodes.Kind(item) == null)
+            return false;
+        var status = HistoryCodes.Status(item);
+        if (status == null)
+            return false;
+        if (status == ItemStatus.Success)
             return true;
-        return item.ResidualCleaned && item.ResidualUndoReady && item.Status == ItemStatusText.ToText(ItemStatus.PartialComplete);
+        return item.ResidualCleaned && item.ResidualUndoReady && status == ItemStatus.PartialComplete;
     }
 
     private static bool CanUndo(CleanBatchRecord record, out string reason)
     {
         if (record.SchemaVersion < 2)
         {
-            reason = "旧版本日志不能自动撤销";
+            reason = L.Get("Phrase.TheOldLogCannotBeUndone");
             return false;
         }
 
         var candidates = record.Items.Where(UndoCandidate).ToList();
         if (candidates.Count == 0)
         {
-            reason = "没有可撤销的成功项目";
+            reason = L.Get("Phrase.ThereIsNoSuccessfulItemThat");
             return false;
         }
 
         if (!candidates.Any(x => !string.IsNullOrWhiteSpace(x.ContentHash) && !string.IsNullOrWhiteSpace(x.ActualTargetPath)))
         {
-            reason = "成功项目缺少校验或实际目标路径，不能自动撤销";
+            reason = L.Get("Phrase.ASuccessfulItemIsMissingA");
             return false;
         }
 
@@ -911,7 +1130,7 @@ public sealed class CleanHistoryService
 
     private string NextSummaryPath()
     {
-        var baseName = "clean_" + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var baseName = "clean_" + DateTime.Now.ToString("yyyyMMdd_HHmmss", System.Globalization.CultureInfo.InvariantCulture);
         var path = Path.Combine(_logsDirectory, baseName + ".json");
         if (!File.Exists(path))
             return path;
@@ -922,7 +1141,7 @@ public sealed class CleanHistoryService
                 return candidate;
         }
 
-        throw new IOException("无法分配日志文件名");
+        throw new IOException(L.Get("Phrase.CouldNotAllocateALogFile"));
     }
 
     private static HistoryEntry Unreadable(string file, string reason) => new()
@@ -937,14 +1156,121 @@ public sealed class CleanHistoryService
         CountsKnown = false
     };
 
-    private bool ContentHashMatches(string path, string expectedHash)
+    private static bool IsDismissed(JournalLine? line)
+        => line != null && string.Equals(line.Detail, DismissedDetail, StringComparison.Ordinal);
+
+    private static bool IncludeRecovery(JournalLine line, bool sourceExists, bool stagingExists, bool includeDismissed)
+    {
+        if (line.Stage == MoveStages.Completed)
+            return false;
+        if (IsDismissed(line))
+            return includeDismissed && (sourceExists || stagingExists);
+        if (line.Stage is MoveStages.Partial or MoveStages.Committed)
+            return sourceExists || stagingExists;
+        var unfinished = line.Stage is MoveStages.Verified or MoveStages.Copying or MoveStages.Planned or MoveStages.SourceDeleting;
+        return unfinished || stagingExists;
+    }
+
+    private static bool IncludeResidual(CleanBatchItemRecord item, bool dismissed, bool includeDismissed)
+    {
+        if (dismissed && !includeDismissed)
+            return false;
+        if (!IsDirectoryItem(item) || HistoryCodes.Status(item) != ItemStatus.PartialComplete || item.ResidualCleaned)
+            return false;
+        return !string.IsNullOrWhiteSpace(item.SourcePath) && Directory.Exists(item.SourcePath);
+    }
+
+    private void CollectRecoveryKeys(HashSet<string> seen, bool includeDismissed, CancellationToken cancellationToken)
+    {
+        var batchDir = Path.Combine(_logsDirectory, "batches");
+        if (!Directory.Exists(batchDir))
+            return;
+        foreach (var journal in Directory.GetFiles(batchDir, "*.journal.jsonl"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Dictionary<string, JournalLine> last;
+            try
+            {
+                last = ReadLastLines(journal);
+            }
+            catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+            {
+                _ = ex.Message;
+                seen.Add(UnreadableKey(journal));
+                continue;
+            }
+
+            var batchId = Path.GetFileNameWithoutExtension(journal).Replace(".journal", string.Empty, StringComparison.Ordinal);
+            foreach (var line in last.Values)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var sourceExists = !string.IsNullOrWhiteSpace(line.Source) && (File.Exists(line.Source) || Directory.Exists(line.Source));
+                var stagingExists = !string.IsNullOrWhiteSpace(line.Staging) && (File.Exists(line.Staging) || Directory.Exists(line.Staging));
+                if (!IncludeRecovery(line, sourceExists, stagingExists, includeDismissed))
+                    continue;
+                seen.Add(batchId + "|" + line.ItemId);
+            }
+        }
+    }
+
+    private void CollectResidualKeys(HashSet<string> seen, IEnumerable<string>? whitelist, bool includeDismissed, CancellationToken cancellationToken)
+    {
+        _ = whitelist;
+        var batchDir = Path.Combine(_logsDirectory, "batches");
+        if (!Directory.Exists(batchDir))
+            return;
+        foreach (var file in Directory.GetFiles(batchDir, "*.json"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (file.EndsWith(".journal.jsonl", StringComparison.OrdinalIgnoreCase))
+                continue;
+            CleanBatchRecord? record;
+            try
+            {
+                record = LoadBatch(file);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                _ = ex.Message;
+                seen.Add(UnreadableKey(file));
+                continue;
+            }
+
+            if (record == null)
+                continue;
+            Dictionary<string, JournalLine> last = new(StringComparer.Ordinal);
+            var journal = Path.Combine(batchDir, record.BatchId + ".journal.jsonl");
+            if (File.Exists(journal))
+            {
+                try
+                {
+                    last = ReadLastLines(journal);
+                }
+                catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+                {
+                    _ = ex.Message;
+                }
+            }
+
+            foreach (var item in record.Items)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                last.TryGetValue(item.ItemId, out var line);
+                if (!IncludeResidual(item, IsDismissed(line), includeDismissed))
+                    continue;
+                seen.Add(record.BatchId + "|" + item.ItemId);
+            }
+        }
+    }
+
+    private bool ContentHashMatches(string path, string expectedHash, CancellationToken cancellationToken)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(path) || (!File.Exists(path) && !Directory.Exists(path)))
                 return false;
             var isDirectory = Directory.Exists(path);
-            var actual = _move.ComputeContentHash(path, isDirectory);
+            var actual = _move.ComputeContentHash(path, isDirectory, cancellationToken);
             return string.Equals(actual, expectedHash, StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -953,33 +1279,48 @@ public sealed class CleanHistoryService
         }
     }
 
+    private static RecoveryKind ClassifyRecovery(string stage, bool sourceExists, bool stagingExists)
+    {
+        if (stage is MoveStages.Committed or MoveStages.Partial)
+            return sourceExists ? RecoveryKind.CommittedSourceRemains : RecoveryKind.CommittedSourceGone;
+        if (stage == MoveStages.SourceDeleting)
+            return RecoveryKind.SourceDeleting;
+        if (stage == MoveStages.Verified)
+            return sourceExists ? RecoveryKind.VerifiedBothExist : RecoveryKind.VerifiedSourceGone;
+        if (stagingExists)
+            return RecoveryKind.StagingRetained;
+        if (stage is MoveStages.Copying or MoveStages.Planned)
+            return RecoveryKind.Unfinished;
+        return RecoveryKind.Unknown;
+    }
+
     private static string DescribeFinding(string stage, string staging, bool sourceExists, bool stagingExists, bool targetExists, bool sourceHashMatches, bool stagingHashMatches)
     {
         if (stage == MoveStages.Committed || stage == MoveStages.Partial)
             return sourceExists
-                ? "目标已提交，但源文件仍在。状态：已复制，源未完全清理"
-                : "日志显示已提交。请人工确认源和目标，程序不会自动删除";
+                ? L.Get("Phrase.TheDestinationWasCommittedButThe")
+                : L.Get("Phrase.TheLogSaysTheItemWas");
         if (stage == MoveStages.SourceDeleting)
             return sourceExists
-                ? "源文件只清理了一部分。已停止自动删除，请人工确认"
-                : "源文件已删除，但完成状态尚未写入。已保留目标，请人工确认";
+                ? L.Get("Phrase.OnlyPartOfTheSourceWas")
+                : L.Get("Phrase.TheSourceWasDeletedButThe");
         if (stage == MoveStages.Verified && !sourceExists && targetExists)
-            return "源已不在且目标存在，日志未记完成，已保留目标，请人工确认";
+            return L.Get("Phrase.TheSourceIsGoneAndThe");
         if (stage == MoveStages.Verified && sourceExists && targetExists)
-            return "源和目标同时存在，状态不确定，已保留双方";
+            return L.Get("Phrase.TheSourceAndDestinationBothExist");
         if (stagingExists && sourceExists && !targetExists && sourceHashMatches && stagingHashMatches && !string.IsNullOrWhiteSpace(staging) && Directory.Exists(staging) && !File.Exists(staging))
-            return "临时目录无法证明只包含本次迁移的文件，已保留，请在历史记录中人工处理";
+            return L.Get("Phrase.TheTemporaryFolderCannotBeShown");
         if (stagingExists && sourceExists && !targetExists && sourceHashMatches && stagingHashMatches)
-            return "临时副本正文与记录一致，但无法在删除期间证明另一份副本和全部元数据仍然完整，已保留。请打开位置后人工处理。位置：" + staging;
+            return L.Format("Attention.CopyKept", staging);
         if (stagingExists && sourceExists && !sourceHashMatches)
-            return "源内容与记录不一致，临时副本可能仍有唯一数据，已保留，请人工确认";
+            return L.Get("Phrase.SourceDoesNotMatchRecordKept");
         if (stagingExists && sourceExists && !stagingHashMatches)
-            return "临时副本与记录的校验不一致，已保留源文件和临时副本";
+            return L.Get("Phrase.TheCopyThatWasLeftDoes");
         if (stagingExists && !sourceExists)
-            return "临时目录存在但源文件不在，已禁止自动删除";
+            return L.Get("Phrase.TheTemporaryFolderExistsButThe");
         if (targetExists && sourceExists)
-            return "源和目标同时存在，需要人工确认";
-        return "发现未完成阶段：" + stage + "。状态不确定，已保留现有数据";
+            return L.Get("Phrase.SourceAndDestinationNeedCheck");
+        return L.Get("Attention.NeedsReview");
     }
 
     private static UndoItemOutcome Outcome(CleanBatchItemRecord item, ItemStatus status, string message) => new()

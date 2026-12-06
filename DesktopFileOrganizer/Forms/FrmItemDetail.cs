@@ -6,7 +6,7 @@ public sealed class FrmItemDetail : Form
 {
     public FrmItemDetail(FileMoveItem item)
     {
-        Text = "项目详情";
+        Text = L.Get("Phrase.ItemDetails");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -30,33 +30,14 @@ public sealed class FrmItemDetail : Form
             HideSelection = true,
             TabStop = false,
             Text = string.Join(Environment.NewLine, new[]
-            {
-                "名称：" + item.Name,
-                "类型：" + item.KindText,
-                "分类：" + item.CategoryName,
-                "大小：" + item.SizeText,
-                "修改时间：" + item.ModifiedText,
-                "状态：" + item.StatusText,
-                "说明：" + item.Remark,
-                "清理代码：" + item.FailureCode,
-                "清理详情：" + item.FailureDetail,
-                "错误：" + item.ErrorMessage,
-                "原路径：" + item.SourcePath,
-                "计划目标：" + item.PlannedTargetPath,
-                "实际目标：" + item.TargetPath,
-                "移动方式：" + MoveText(item.MoveMethod),
-                "阶段：" + StageText(item.Stage),
-                "内容校验：" + item.ContentHash,
-                "文件数：" + item.FileCount,
-                "源已删除：" + (item.SourceDeleted ? "是" : "否"),
-                "源文件保持原样：" + (item.SourceIntact ? "是" : "否")
-            })
+            {L.Format("Phrase.Name", item.Name), L.Format("Phrase.Type", item.KindText), L.Format("Phrase.Category", item.CategoryName), L.Format("Phrase.Size", item.SizeText), L.Format("Phrase.Modified", item.ModifiedText), L.Format("Phrase.Status", item.StatusText), L.Format("Phrase.Details", item.Remark), L.Format("Phrase.CleanupCode", item.FailureCode), L.Format("Phrase.CleanupDetails", item.FailureDetail), L.Format("Phrase.Error", item.ErrorMessage), L.Format("Phrase.OriginalPath", item.SourcePath), L.Format("Phrase.PlannedDestination", item.PlannedTargetPath), L.Format("Phrase.ActualDestinationValue", item.TargetPath), L.Format("Phrase.MoveMethod", MoveText(item.MoveMethod)), L.Format("Phrase.Stage", StageText(item.Stage)), L.Format("Phrase.ContentChecksum", item.ContentHash), L.Format("Phrase.FileCount", item.FileCount), L.Format("Phrase.SourceDeleted", (item.SourceDeleted ? L.Get("Phrase.Yes") : L.Get("Phrase.No"))), L.Format("Phrase.SourceLeftUnchanged", (item.SourceIntact ? L.Get("Phrase.Yes") : L.Get("Phrase.No")))})
         };
         var host = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(12), BackColor = Color.White };
         host.Controls.Add(text);
         var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 0), BackColor = UiTheme.AppBack };
         frame.Controls.Add(host);
-        var close = UiTheme.LightButton("关闭");
+        var close = UiTheme.LightButton(L.Get("Common.Close"));
+        close.Name = "close";
         close.DialogResult = DialogResult.Cancel;
         close.Click += (_, _) => Close();
         var buttons = new FlowLayoutPanel
@@ -76,24 +57,24 @@ public sealed class FrmItemDetail : Form
 
     private static string MoveText(MoveMethod method) => method switch
     {
-        MoveMethod.SameVolumeNative => "同卷移动",
-        MoveMethod.CrossVolumeVerifiedCopy => "跨卷复制并校验",
-        _ => "尚未移动"
+        MoveMethod.SameVolumeNative => L.Get("Phrase.SameVolumeMove"),
+        MoveMethod.CrossVolumeVerifiedCopy => L.Get("Phrase.CrossVolumeCopyAndVerify"),
+        _ => L.Get("Phrase.NotMovedYet")
     };
 
     private static string StageText(string? stage) => stage switch
     {
         "" or null => "",
-        MoveStages.Planned => "已计划",
-        MoveStages.Copying => "正在复制",
-        MoveStages.Verified => "已校验",
-        MoveStages.Committed => "已提交",
-        MoveStages.SourceDeleting => "正在清理源文件",
-        MoveStages.Completed => "已完成",
-        MoveStages.Failed => "失败",
-        MoveStages.Cancelled => "已取消",
-        MoveStages.Partial => "部分完成",
-        MoveStages.Acknowledged => "已人工处理",
+        MoveStages.Planned => L.Get("Phrase.Planned"),
+        MoveStages.Copying => L.Get("Stage.Copying"),
+        MoveStages.Verified => L.Get("Phrase.Verified"),
+        MoveStages.Committed => L.Get("Phrase.Committed"),
+        MoveStages.SourceDeleting => L.Get("Stage.CleaningSource"),
+        MoveStages.Completed => L.Get("Phrase.Completed"),
+        MoveStages.Failed => L.Get("Batch.Failed"),
+        MoveStages.Cancelled => L.Get("Batch.Cancelled"),
+        MoveStages.Partial => L.Get("Label.PartiallyComplete"),
+        MoveStages.Acknowledged => L.Get("Phrase.Dismissed"),
         _ => stage
     };
 }

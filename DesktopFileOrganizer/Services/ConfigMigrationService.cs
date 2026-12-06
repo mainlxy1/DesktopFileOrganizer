@@ -24,7 +24,7 @@ public sealed class MigrationPlan
 }
 
 /// <summary>
-/// 只在调用方明确选择后复制配置。不按修改时间挑选，也不改桌面或归档内容。
+/// 
 /// </summary>
 public static class ConfigMigrationService
 {
@@ -59,8 +59,7 @@ public static class ConfigMigrationService
                 candidates.Add(new ConfigCandidate
                 {
                     Path = full,
-                    Summary = full + " 无法读取：" + ex.Message
-                });
+                    Summary = L.Format("Phrase.CouldNotBeRead", full, ex.Message)});
             }
         }
 
@@ -68,12 +67,12 @@ public static class ConfigMigrationService
         var conflict = comparable.Count > 1;
         var destinationExists = File.Exists(destinationConfig);
         var message = destinationExists
-            ? "新位置已经有配置，不会覆盖"
+            ? L.Get("Phrase.TheNewLocationAlreadyHasSettings")
             : conflict
-                ? "找到多份不一致的旧配置，需要选择一份"
+                ? L.Get("Phrase.SeveralDifferentOldSettingsWereFound")
                 : candidates.Count == 0
-                    ? "没有可迁移的旧配置"
-                    : "找到可迁移的旧配置";
+                    ? L.Get("Phrase.NoOldSettingsToCarryOver")
+                    : L.Get("Phrase.OldSettingsCanBeCarriedOver");
         return new MigrationPlan
         {
             DestinationExists = destinationExists,
@@ -114,9 +113,9 @@ public static class ConfigMigrationService
     public static string Apply(string destinationConfig, ConfigCandidate chosen, string backupDirectory, string? sourceLogs, string destinationLogs, bool confirmAutoClean)
     {
         if (File.Exists(destinationConfig))
-            return "目标配置已存在，未覆盖";
+            return L.Get("Phrase.TheDestinationSettingsAlreadyExistAnd");
         if (chosen.Setting == null || string.IsNullOrWhiteSpace(chosen.Path) || !File.Exists(chosen.Path))
-            return "没有选中可迁移的配置";
+            return L.Get("Phrase.NoSettingsWereSelectedToCarry");
 
         Directory.CreateDirectory(backupDirectory);
         var backup = Path.Combine(backupDirectory, "settings-backup-" + DateTime.Now.ToString("yyyyMMdd_HHmmssfff") + ".json");
@@ -125,17 +124,17 @@ public static class ConfigMigrationService
         var setting = chosen.Setting.Clone();
         if (!confirmAutoClean)
             setting.EnableAutoClean = false;
-        setting.ConfigVersion = Math.Max(setting.ConfigVersion, 3);
+        setting.ConfigVersion = Math.Max(setting.ConfigVersion, AppSetting.CurrentConfigVersion);
         AtomicFile.WriteAllText(destinationConfig, JsonHelper.Serialize(setting));
 
         var written = JsonHelper.Deserialize<AppSetting>(File.ReadAllText(destinationConfig));
         if (written == null || !string.Equals(written.ArchiveRootPath, setting.ArchiveRootPath, StringComparison.Ordinal))
-            throw new IOException("迁移后校验失败，已停止");
+            throw new IOException(L.Get("Phrase.VerificationFailedAfterCarryingSettingsO"));
         if (!confirmAutoClean && written.EnableAutoClean)
-            throw new IOException("迁移后自动整理仍为开启，已停止");
+            throw new IOException(L.Get("Phrase.AutoCleanWasStillOnAfter"));
 
         var copied = CopyNewLogs(sourceLogs, destinationLogs);
-        return "已迁移配置，并复制 " + copied + " 个尚未存在的历史文件。自动整理保持关闭，除非另行确认。";
+        return L.Format("Phrase.HistoryFilesThatWereNotAlready", L.Get("Phrase.SettingsWereCarriedOverAnd"), copied);
     }
 
     public static int CopyNewLogs(string? sourceLogs, string destinationLogs)
@@ -175,18 +174,31 @@ public static class ConfigMigrationService
                + setting.EnableAutoStart + "\n" + setting.IgnoreRecentModifiedMinutes + "\n" + setting.EnableAutoCleanFolders + "\n" + names;
     }
 
+    public static bool IsTemplateWhitelist(IEnumerable<string>? names)
+    {
+        var list = (names ?? Array.Empty<string>()).Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).ToList();
+        if (list.Count == 0)
+            return false;
+        if (list.Any(LegacyHistoryTokens.IsDefaultWhitelistName))
+            return true;
+        var localized = L.DefaultWhitelist();
+        return list.Count == localized.Count
+               && list.All(name => localized.Any(item => string.Equals(item, name, StringComparison.OrdinalIgnoreCase)));
+    }
+
     private static string Describe(string path, AppSetting setting)
     {
-        var template = string.IsNullOrWhiteSpace(setting.ArchiveRootPath)
-                       && (setting.WhiteListNames?.Contains("常用资料") ?? false);
-        return (template ? "发布模板" : "发现的配置")
-               + " | " + path
-               + " | 归档 " + (string.IsNullOrWhiteSpace(setting.ArchiveRootPath) ? "未设置" : setting.ArchiveRootPath)
-               + " | 自动整理 " + (setting.EnableAutoClean ? "开启" : "关闭")
-               + " | 间隔 " + setting.AutoCleanIntervalMinutes + " 分钟"
-               + " | 开机启动 " + (setting.EnableAutoStart ? "开启" : "关闭")
-               + " | 最近修改保护 " + setting.IgnoreRecentModifiedMinutes + " 分钟"
-               + " | 白名单 " + (setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? "空" : string.Join("、", setting.WhiteListNames));
+        var template = string.IsNullOrWhiteSpace(setting.ArchiveRootPath) && IsTemplateWhitelist(setting.WhiteListNames);
+        return L.Format(
+            "Phrase.ArchiveAutoCleanIntervalMinutesStartup",
+            template ? L.Get("Phrase.PublishedTemplate") : L.Get("Phrase.FoundSettings"),
+            path,
+            string.IsNullOrWhiteSpace(setting.ArchiveRootPath) ? L.Get("Phrase.NotSet") : setting.ArchiveRootPath,
+            setting.EnableAutoClean ? L.Get("Phrase.On") : L.Get("Common.Close"),
+            setting.AutoCleanIntervalMinutes,
+            setting.EnableAutoStart ? L.Get("Phrase.On") : L.Get("Common.Close"),
+            setting.IgnoreRecentModifiedMinutes,
+            setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? L.Get("Phrase.Empty") : L.JoinList(setting.WhiteListNames));
     }
 
     public static string Compare(ConfigCandidate left, ConfigCandidate right)
@@ -195,23 +207,23 @@ public static class ConfigMigrationService
         var b = right.Setting;
         var lines = new List<string>();
         if (!string.Equals(a.ArchiveRootPath ?? string.Empty, b.ArchiveRootPath ?? string.Empty, StringComparison.OrdinalIgnoreCase))
-            lines.Add("归档目录：" + Display(a.ArchiveRootPath) + " / " + Display(b.ArchiveRootPath));
+            lines.Add(L.Format("Phrase.ArchiveFolder", Display(a.ArchiveRootPath), Display(b.ArchiveRootPath)));
         if (a.EnableAutoClean != b.EnableAutoClean)
-            lines.Add("自动整理：" + State(a.EnableAutoClean) + " / " + State(b.EnableAutoClean));
+            lines.Add(L.Format("Phrase.AutoClean", State(a.EnableAutoClean), State(b.EnableAutoClean)));
         if (a.AutoCleanIntervalMinutes != b.AutoCleanIntervalMinutes)
-            lines.Add("间隔：" + a.AutoCleanIntervalMinutes + " / " + b.AutoCleanIntervalMinutes);
+            lines.Add(L.Format("Phrase.Interval", a.AutoCleanIntervalMinutes, b.AutoCleanIntervalMinutes));
         if (a.IgnoreRecentModifiedMinutes != b.IgnoreRecentModifiedMinutes)
-            lines.Add("最近修改保护：" + a.IgnoreRecentModifiedMinutes + " / " + b.IgnoreRecentModifiedMinutes);
-        var leftNames = string.Join("、", a.WhiteListNames ?? new List<string>());
-        var rightNames = string.Join("、", b.WhiteListNames ?? new List<string>());
+            lines.Add(L.Format("Phrase.RecentChangeProtection", a.IgnoreRecentModifiedMinutes, b.IgnoreRecentModifiedMinutes));
+        var leftNames = L.JoinList(a.WhiteListNames ?? new List<string>());
+        var rightNames = L.JoinList(b.WhiteListNames ?? new List<string>());
         if (!string.Equals(leftNames, rightNames, StringComparison.Ordinal))
-            lines.Add("白名单：" + (leftNames.Length == 0 ? "空" : leftNames) + " / " + (rightNames.Length == 0 ? "空" : rightNames));
-        return lines.Count == 0 ? "这两份配置的整理选项相同" : string.Join(Environment.NewLine, lines);
+            lines.Add(L.Format("Phrase.Whitelist", (leftNames.Length == 0 ? L.Get("Phrase.Empty") : leftNames), (rightNames.Length == 0 ? L.Get("Phrase.Empty") : rightNames)));
+        return lines.Count == 0 ? L.Get("Phrase.TheseTwoSettingsHaveTheSame") : string.Join(Environment.NewLine, lines);
     }
 
-    private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? "未设置" : value;
+    private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? L.Get("Phrase.NotSet") : value;
 
-    private static string State(bool value) => value ? "开启" : "关闭";
+    private static string State(bool value) => value ? L.Get("Phrase.On") : L.Get("Common.Close");
 
     private static string Sha256(string path)
     {

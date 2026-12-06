@@ -32,8 +32,8 @@ public readonly struct OpenMigrationHit
 }
 
 /// <summary>
-/// 一次读完历史 journal，再按规范化源路径查询。当前批次自己的日志增长不算过期。
-/// 任一 journal 读失败时，整份索引标记为不可用，不能把缺失记录当成“没有未完成迁移”。
+///  journal
+///  journal “”
 /// </summary>
 public sealed class MigrationIndex
 {
@@ -58,6 +58,8 @@ public sealed class MigrationIndex
     public int JournalReads { get; }
 
     public int OpenCount => _open.Count;
+
+    public IReadOnlyList<JournalLine> SnapshotOpen() => _open.Values.ToList();
 
     public static MigrationIndex Load(string logsDirectory)
     {
@@ -142,6 +144,10 @@ public sealed class MigrationIndex
         }
     }
 
+    internal static string? HoldPath { get; set; }
+
+    internal static Action? WhileOpen { get; set; }
+
     internal static Dictionary<string, JournalLine> ReadLastLines(string journalPath)
     {
         var map = new Dictionary<string, JournalLine>(StringComparer.Ordinal);
@@ -152,7 +158,12 @@ public sealed class MigrationIndex
         var depth = 0;
         var inString = false;
         var escape = false;
-        foreach (var raw in File.ReadLines(journalPath))
+        // Share the journal with a writer. File.ReadLines uses FileShare.Read and makes an organize or undo append fail.
+        using var stream = new FileStream(journalPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        if (WhileOpen != null && string.Equals(journalPath, HoldPath, StringComparison.OrdinalIgnoreCase))
+            WhileOpen();
+        while (reader.ReadLine() is { } raw)
         {
             if (pending.Length == 0 && string.IsNullOrWhiteSpace(raw))
                 continue;
@@ -185,7 +196,7 @@ public sealed class MigrationIndex
             }
 
             if (depth < 0)
-                throw new System.Text.Json.JsonException("历史日志的括号不匹配");
+                throw new System.Text.Json.JsonException(L.Get("Phrase.TheHistoryLogHasUnbalancedBrackets"));
             if (depth != 0)
                 continue;
 
@@ -197,7 +208,7 @@ public sealed class MigrationIndex
         }
 
         if (pending.Length > 0 || inString)
-            throw new System.Text.Json.JsonException("历史日志在结尾不是完整记录");
+            throw new System.Text.Json.JsonException(L.Get("Phrase.TheHistoryLogDoesNotEnd"));
 
         return map;
     }

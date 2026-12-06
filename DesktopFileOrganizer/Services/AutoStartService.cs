@@ -4,7 +4,7 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Services;
 
 /// <summary>
-/// 当前用户开机自启动。读取失败不会当成未启用。
+/// 
 /// </summary>
 public class AutoStartService
 {
@@ -58,7 +58,7 @@ public class AutoStartService
             using var key = Registry.CurrentUser.OpenSubKey(_runKeyPath, writable: true)
                             ?? Registry.CurrentUser.CreateSubKey(_runKeyPath, writable: true);
             if (key == null)
-                throw new InvalidOperationException("无法打开启动项注册表。");
+                throw new InvalidOperationException(L.Get("Phrase.CouldNotOpenTheStartupRegistry"));
 
             if (enabled)
                 key.SetValue(AppName, QuotePath(_executablePath));
@@ -67,7 +67,7 @@ public class AutoStartService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            throw new InvalidOperationException("设置开机自启动失败：" + ex.Message, ex);
+            throw new InvalidOperationException(L.Format("Phrase.CouldNotSetRunAtStartup", ex.Message), ex);
         }
     }
 

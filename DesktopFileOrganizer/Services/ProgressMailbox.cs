@@ -1,7 +1,7 @@
 namespace DesktopFileOrganizer.Services;
 
 /// <summary>
-/// 后台只保留最新进度。阶段变化单独排队，UI 定时取走，不往界面消息队列投递每一次复制回调。
+/// UI 
 /// </summary>
 public sealed class ProgressMailbox<T> : IProgress<T> where T : class
 {

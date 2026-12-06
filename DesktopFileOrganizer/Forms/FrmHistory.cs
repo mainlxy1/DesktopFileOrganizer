@@ -6,28 +6,35 @@ namespace DesktopFileOrganizer.Forms;
 public sealed class FrmHistory : Form
 {
     private readonly CleanHistoryService _history;
-    private readonly CleanExecutionHost? _host;
+    private readonly CleanExecutionHost _host;
     private readonly AutoCleanScheduler? _scheduler;
     private readonly ListView _list = new();
+    private Button _attention = null!;
     private readonly TextBox _detail = new();
     private readonly SplitContainer _split = new();
     private readonly Label _empty = new();
     private readonly IReadOnlyList<string> _whitelist;
+    private readonly Action<bool>? _onSettled;
+    private readonly List<Button> _lockButtons = new();
     private List<HistoryEntry> _entries = new();
+    private bool _undoing;
+    private CancellationTokenSource? _undoCancel;
+    private CancellationTokenSource _countCancel = new();
 
-    public FrmHistory(CleanHistoryService history, CleanExecutionHost? host = null, AutoCleanScheduler? scheduler = null, IEnumerable<string>? whitelist = null)
+    public FrmHistory(CleanHistoryService history, CleanExecutionHost host, AutoCleanScheduler? scheduler = null, IEnumerable<string>? whitelist = null, Action<bool>? onSettled = null)
     {
         _history = history;
         _host = host;
         _scheduler = scheduler;
         _whitelist = whitelist?.ToList() ?? new List<string>();
+        _onSettled = onSettled;
         Build();
         Reload();
     }
 
     private void Build()
     {
-        Text = "整理历史";
+        Text = L.Get("Phrase.History");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -38,26 +45,38 @@ public sealed class FrmHistory : Form
         MinimizeBox = true;
         WindowChrome.Attach(this, 12);
 
+        KeyPreview = true;
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.F5)
+                return;
+            e.Handled = true;
+            if (_undoing)
+                return;
+            Reload();
+        };
+
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 2, BackColor = UiTheme.AppBack };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var buttons = new FlowLayoutPanel { Height = 80, Dock = DockStyle.Fill, WrapContents = true, BackColor = UiTheme.AppBack };
-        var refresh = UiTheme.LightButton("刷新");
-        var undo = UiTheme.PrimaryButton("撤销所选批次");
-        var open = UiTheme.LightButton("打开归档位置");
-        var recovery = UiTheme.LightButton("检查未完成迁移");
-        var cleanup = UiTheme.LightButton("查看临时副本");
-        var acknowledge = UiTheme.LightButton("标记为已人工处理");
-        var residual = UiTheme.LightButton("检查残留目录");
-        refresh.Click += (_, _) => Reload();
-        undo.Click += (_, _) => UndoSelected();
+        var buttons = new FlowLayoutPanel { Height = 44, Dock = DockStyle.Fill, WrapContents = true, BackColor = UiTheme.AppBack };
+        var undo = UiTheme.PrimaryButton(L.Get("History.UndoThis"));
+        var open = UiTheme.LightButton(L.Get("History.OpenArchive"));
+        _attention = UiTheme.LightButton(L.Get("Attention.Title"));
+        var close = UiTheme.LightButton(L.Get("Common.Close"));
+        undo.Name = "undoBatch";
+        open.Name = "openArchive";
+        _attention.Name = "needsAttention";
+        close.Name = "closeHistory";
+        CancelButton = close;
+        undo.Click += async (_, _) => await UndoSelectedAsync();
         open.Click += (_, _) => OpenSelected();
-        recovery.Click += (_, _) => ShowRecovery();
-        cleanup.Click += (_, _) => ShowStaging();
-        acknowledge.Click += (_, _) => Acknowledge();
-        residual.Click += (_, _) => ShowResidual();
-        buttons.Controls.AddRange(new Control[] { refresh, undo, open, recovery, cleanup, acknowledge, residual });
+        _attention.Click += (_, _) => ShowAttention();
+        close.Click += (_, _) => Close();
+        _lockButtons.AddRange(new[] { undo, open, _attention, close });
+        buttons.Controls.AddRange(new Control[] { undo, open, _attention, close });
+        FormClosing += OnClosing;
 
         _list.Dock = DockStyle.Fill;
         _list.View = View.Details;
@@ -65,16 +84,16 @@ public sealed class FrmHistory : Form
         _list.BorderStyle = BorderStyle.None;
         _list.BackColor = UiTheme.Card;
         _list.GridLines = false;
-        _list.Columns.Add("时间", 150);
-        _list.Columns.Add("方式", 80);
-        _list.Columns.Add("状态", 120);
-        _list.Columns.Add("成功", 52);
-        _list.Columns.Add("部分完成", 72);
-        _list.Columns.Add("失败", 52);
-        _list.Columns.Add("取消", 52);
-        _list.Columns.Add("说明", 280);
+        _list.Columns.Add(L.Get("Column.Time"), 150);
+        _list.Columns.Add(L.Get("Column.Mode"), 80);
+        _list.Columns.Add(L.Get("Column.Status"), 120);
+        _list.Columns.Add(L.Get("Batch.Completed"), 52);
+        _list.Columns.Add(L.Get("Label.PartiallyComplete"), 72);
+        _list.Columns.Add(L.Get("Batch.Failed"), 52);
+        _list.Columns.Add(L.Get("Common.Cancel"), 52);
+        _list.Columns.Add(L.Get("Column.Details"), 280);
         _list.SelectedIndexChanged += (_, _) => ShowDetail();
-        _empty.Text = "暂无整理记录";
+        _empty.Text = L.Get("Phrase.NoHistoryYet");
         _empty.Dock = DockStyle.Fill;
         _empty.TextAlign = ContentAlignment.MiddleCenter;
         _empty.ForeColor = UiTheme.Muted;
@@ -139,33 +158,30 @@ public sealed class FrmHistory : Form
     private string Describe(HistoryEntry entry)
     {
         if (entry.IsLegacy)
-            return "旧版日志。下面是原始内容，没有改写文件。" + Environment.NewLine + Environment.NewLine + _history.ReadDetail(entry);
+            return L.Format("Phrase.ThisIsALegacyLogThe", _history.ReadDetail(entry));
         var batch = _history.LoadBatch(entry.FilePath);
         if (batch == null)
             return _history.ReadDetail(entry);
         var lines = new List<string>
-        {
-            "时间：" + entry.Time.ToString("yyyy-MM-dd HH:mm:ss"),
-            "方式：" + DescribeMode(entry.Mode),
-            "状态：" + DescribeState(entry.State),
-            "成功：" + CountText(entry, entry.SuccessCount),
-            "部分完成：" + CountText(entry, entry.PartialCount),
-            "失败：" + CountText(entry, entry.FailedCount),
-            "取消：" + CountText(entry, entry.CancelledCount),
-            "归档：" + batch.ArchiveRoot,
+        {L.Format("Phrase.Time", entry.Time.ToString("yyyy-MM-dd HH:mm:ss")), L.Format("Phrase.Mode", DescribeMode(entry.Mode)), L.Format("Phrase.Status", DescribeState(entry)), L.Format("Phrase.Succeeded", CountText(entry, entry.SuccessCount)), L.Format("Phrase.PartiallyComplete", CountText(entry, entry.PartialCount)), L.Format("Phrase.Failed", CountText(entry, entry.FailedCount)), L.Format("Phrase.Cancelled", CountText(entry, entry.CancelledCount)), L.Format("Phrase.Archive", batch.ArchiveRoot),
             string.Empty
         };
         foreach (var item in batch.Items.Take(40))
         {
-            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark : item.FailureCode + "｜" + item.Remark;
+            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark : L.Format("Format.Append", item.FailureCode, item.Remark);
             if (!string.IsNullOrWhiteSpace(item.FailureDetail))
-                reason += "｜" + item.FailureDetail;
+                reason = L.Format("Format.Append", reason, item.FailureDetail);
             if (item.ResidualCleaned)
-                reason += "｜残留空目录已清理｜" + item.ResidualDetail;
-            lines.Add(item.Name + "｜" + item.Status + "｜" + reason);
+                reason = L.Format("Phrase.LeftoverEmptyFolderCleaned", reason, item.ResidualDetail);
+            var status = HistoryCodes.Status(item);
+            var statusText = status == null ? item.Status : L.Status(status.Value);
+            lines.Add(L.Format("History.ItemLine", item.Name, statusText, reason));
         }
         if (batch.Items.Count > 40)
-            lines.Add("其余 " + (batch.Items.Count - 40) + " 项没有展开。");
+        {
+            var remaining = batch.Items.Count - 40;
+            lines.Add(L.Count(remaining, "Phrase.TheRemainingItemIsNotExpanded", "Phrase.TheRemainingItemsAreNotExpanded"));
+        }
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -177,29 +193,31 @@ public sealed class FrmHistory : Form
         {
             var item = new ListViewItem(entry.Time.ToString("yyyy-MM-dd HH:mm:ss"));
             item.SubItems.Add(DescribeMode(entry.Mode));
-            item.SubItems.Add(DescribeState(entry.State));
+            item.SubItems.Add(DescribeState(entry));
             item.SubItems.Add(CountText(entry, entry.SuccessCount));
             item.SubItems.Add(CountText(entry, entry.PartialCount));
             item.SubItems.Add(CountText(entry, entry.FailedCount));
             item.SubItems.Add(CountText(entry, entry.CancelledCount));
-            item.SubItems.Add(entry.CanUndo ? "可以撤销" : entry.UndoBlockReason);
+            item.SubItems.Add(entry.CanUndo ? L.Get("Phrase.CanUndo") : entry.UndoBlockReason);
             item.Tag = entry;
             _list.Items.Add(item);
         }
 
         _empty.Visible = _list.Items.Count == 0;
         _list.Visible = _list.Items.Count > 0;
+        RefreshAttentionCount();
         if (_list.Items.Count > 0)
             _list.Items[0].Selected = true;
         else
-            _detail.Text = "暂无整理记录";
+            _detail.Text = L.Get("Phrase.NoHistoryYet");
         if (IsHandleCreated)
             AdjustSplit();
     }
 
     private static string DescribeMode(string mode) => HistoryLabels.Mode(mode);
 
-    private static string DescribeState(string state) => HistoryLabels.State(state);
+    private string DescribeState(HistoryEntry entry)
+        => HistoryLabels.State(entry.State, entry.State == "Running" && !string.Equals(entry.Id, _history.ActiveBatchId, StringComparison.Ordinal));
 
     private static string CountText(HistoryEntry entry, int value) => entry.CountsKnown ? value.ToString() : "—";
 
@@ -210,7 +228,7 @@ public sealed class FrmHistory : Form
         var entry = Selected();
         if (entry == null)
         {
-            _detail.Text = "请选择批次查看详细记录";
+            _detail.Text = L.Get("Phrase.SelectAnOrganizeRunToSee");
             return;
         }
 
@@ -220,22 +238,24 @@ public sealed class FrmHistory : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            _detail.Text = "无法读取详情：" + ex.Message;
+            _detail.Text = L.Format("Phrase.CouldNotReadTheDetails", ex.Message);
         }
     }
 
-    private void UndoSelected()
+    private async Task UndoSelectedAsync()
     {
         var entry = Selected();
         if (entry == null)
             return;
         if (!entry.CanUndo)
         {
-            MessageBox.Show(this, entry.UndoBlockReason, "不能撤销", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Format("Undo.BlockedRun", entry.Time.ToString("yyyy-MM-dd HH:mm"), entry.UndoBlockReason), L.Get("Phrase.CannotUndo"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        using (var confirm = new FrmConfirm("撤销整理", "将按批次记录把文件移回原位置。原位置已有同名项目时不会覆盖。", "撤销", "取消"))
+        var when = entry.Time.ToString("yyyy-MM-dd HH:mm");
+        var count = _history.CountUndoCandidates(entry.FilePath);
+        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Common.Cancel")))
         {
             if (confirm.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -243,20 +263,33 @@ public sealed class FrmHistory : Form
 
         if (!EnterExclusive())
             return;
+        _countCancel.Cancel();
+        SetLocked(true);
+        using var cancel = new CancellationTokenSource();
+        _undoCancel = cancel;
         UndoResult result;
         try
         {
-            result = _history.Undo(entry.FilePath, item =>
+            result = await UiUndo.RunAsync(this, _history, entry.FilePath, item =>
             {
-                using var changed = new FrmConfirm("内容已变化", item.Name + " 在归档后内容已变化。仍然移回原位置？", "仍然移回", "跳过");
+                using var changed = new FrmConfirm(L.Get("History.ContentChangedTitle"), L.Format("History.ContentChanged", item.Name), L.Get("History.RestoreAnyway"), L.Get("History.Skip"));
                 return changed.ShowDialog(this) == DialogResult.OK;
-            }, CancellationToken.None);
+            }, cancel);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            result = new UndoResult { Message = ex.Message };
         }
         finally
         {
+            _undoCancel = null;
+            SetLocked(false);
             LeaveExclusive();
         }
-        MessageBox.Show(this, result.Message, "撤销结果", MessageBoxButtons.OK, result.Items.Any(x => x.Status == ItemStatus.Failed) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+
+        if (IsDisposed)
+            return;
+        MessageBox.Show(this, result.Message, L.Get("History.UndoResult"), MessageBoxButtons.OK, result.Items.Any(x => x.Status == ItemStatus.Failed) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         Reload();
     }
 
@@ -271,7 +304,7 @@ public sealed class FrmHistory : Form
             var path = batch?.ArchiveRoot ?? string.Empty;
             if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
             {
-                MessageBox.Show(this, "归档目录不存在。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, L.Get("Phrase.TheArchiveFolderDoesNotExist"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -279,67 +312,50 @@ public sealed class FrmHistory : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            MessageBox.Show(this, ex.Message, "无法打开", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, L.Get("Phrase.CouldNotOpen"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
-    private void ShowResidual()
+    private void ShowAttention()
     {
-        using var dialog = new FrmResidual(_history, _whitelist);
+        using var dialog = new FrmAttention(_history, _host, _whitelist);
         dialog.ShowDialog(this);
         Reload();
     }
 
-    private void ShowRecovery()
+    private void RefreshAttentionCount()
     {
-        var findings = _history.InspectRecovery();
-        if (findings.Count == 0)
-        {
-            MessageBox.Show(this, "没有发现未完成的迁移记录。", "恢复检查", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        _detail.Text = string.Join(Environment.NewLine + Environment.NewLine, findings.Select(x => x.Stage + " | " + x.Message + Environment.NewLine + x.Source + Environment.NewLine + x.Target + Environment.NewLine + x.Staging));
+        _countCancel.Cancel();
+        _countCancel.Dispose();
+        _countCancel = new CancellationTokenSource();
+        var token = _countCancel.Token;
+        _attention.Text = L.Get("Attention.Title");
+        _ = CountAttentionAsync(token);
     }
 
-    private void ShowStaging()
+    private async Task CountAttentionAsync(CancellationToken token)
     {
-        var findings = _history.InspectRecovery().Where(x => !string.IsNullOrWhiteSpace(x.Staging)).ToList();
-        if (findings.Count == 0)
+        int count;
+        try
         {
-            MessageBox.Show(this, "没有需要人工处理的临时副本。", "临时副本", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            count = await Task.Run(() => _history.CountNeedsAttention(_whitelist, token), token).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or ObjectDisposedException)
+        {
+            _ = ex.Message;
             return;
         }
 
-        var text = string.Join(Environment.NewLine + Environment.NewLine, findings.Select(x =>
-            x.Stage + Environment.NewLine + x.Message + Environment.NewLine + "位置：" + x.Staging));
-        _detail.Text = "自动删除已关闭。以下临时副本已保留，请打开位置后人工处理。" + Environment.NewLine + Environment.NewLine + text;
-        MessageBox.Show(this, "有 " + findings.Count + " 个临时副本已保留，没有自动删除。详情已显示在窗口下方。", "临时副本", MessageBoxButtons.OK, MessageBoxIcon.Information);
-    }
-
-    private void Acknowledge()
-    {
-        var entry = Selected();
-        if (entry == null)
-        {
-            MessageBox.Show(this, "请先选择一条历史记录。", "人工处理", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (IsDisposed || token.IsCancellationRequested)
             return;
-        }
-
-        var answer = MessageBox.Show(this, "确认后只把这条记录标成已人工处理，不删除源文件和目标文件。之后新建的同名文件可以再次整理。", "标记为已人工处理", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-        if (answer != DialogResult.Yes)
-            return;
-        var count = _history.AcknowledgeBatch(entry.FilePath);
-        MessageBox.Show(this, "已更新 " + count + " 条恢复记录。没有删除任何文件。", "人工处理", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        _attention.Text = L.Format(count == 1 ? "History.NeedsAttentionOne" : "History.NeedsAttention", count);
     }
 
     private bool EnterExclusive()
     {
-        if (_host == null)
-            return true;
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            MessageBox.Show(this, "已有整理任务正在执行。", "请稍后", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.OrganizeTaskAlreadyRunning"), L.Get("Phrase.PleaseWait"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return false;
         }
 
@@ -347,37 +363,79 @@ public sealed class FrmHistory : Form
         return true;
     }
 
+    private void OnClosing(object? sender, FormClosingEventArgs e)
+    {
+        if (!_undoing)
+            return;
+        if (e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        _undoCancel?.Cancel();
+    }
+
+    private void SetLocked(bool locked)
+    {
+        _undoing = locked;
+        if (IsDisposed)
+            return;
+        foreach (var button in _lockButtons)
+            button.Enabled = !locked;
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        _countCancel.Cancel();
+        base.OnFormClosed(e);
+    }
+
     private void LeaveExclusive()
     {
-        _host?.End();
-        _scheduler?.SetActivity(AppActivity.UserPrompt);
+        _host.End();
+        var stillOpen = !IsDisposed && Visible;
+        try
+        {
+            _onSettled?.Invoke(stillOpen);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ObjectDisposedException)
+        {
+            _ = ex.Message;
+        }
     }
+
+#if DFO_TEST_DRIVER
+    public async Task UndoForTestAsync(string batchFile)
+    {
+        if (!EnterExclusive())
+            return;
+        _countCancel.Cancel();
+        SetLocked(true);
+        using var cancel = new CancellationTokenSource();
+        _undoCancel = cancel;
+        try
+        {
+            await UiUndo.RunAsync(this, _history, batchFile, _ => true, cancel);
+        }
+        finally
+        {
+            _undoCancel = null;
+            SetLocked(false);
+            LeaveExclusive();
+        }
+    }
+#endif
 }
 
 public static class HistoryLabels
 {
-    public static string Mode(string mode) => mode switch
-    {
-        "Manual" => "手动整理",
-        "Auto" => "自动整理",
-        "历史" => "历史记录",
-        "" => "—",
-        _ => mode
-    };
+    public static string Mode(string mode) => L.Mode(string.IsNullOrEmpty(mode) ? "Empty" : mode);
 
-    public static string State(string state) => state switch
+    public static string State(string state, bool interrupted = false)
     {
-        "PartialComplete" => "部分完成",
-        "Completed" => "成功",
-        "Cancelled" => "已取消",
-        "CancelledPartial" => "取消，部分完成",
-        "Failed" => "失败",
-        "CompletedWithErrors" => "完成，有失败",
-        "Running" => "进行中",
-        "Undone" => "已撤销",
-        "PartiallyUndone" => "部分撤销",
-        "Legacy" => "旧版记录",
-        "" => "—",
-        _ => state
-    };
+        if (interrupted && state == BatchStates.Running)
+            return L.BatchState(BatchStates.Interrupted);
+        return L.BatchState(string.IsNullOrEmpty(state) ? "Empty" : state);
+    }
 }

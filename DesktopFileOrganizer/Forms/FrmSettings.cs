@@ -23,6 +23,7 @@ public sealed class FrmSettings : Form
     private readonly ListBox _whiteList = new();
     private readonly TextBox _whiteName = new();
     private readonly Label _error = new();
+    private readonly ComboBox _language = new() { Name = "language", DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
     private readonly AutoStartState _initialAutoStart;
     private bool _autoStartTouched;
 
@@ -54,7 +55,7 @@ public sealed class FrmSettings : Form
 
     private void Build()
     {
-        Text = "设置";
+        Text = L.Get("Phrase.Settings");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -82,7 +83,7 @@ public sealed class FrmSettings : Form
         _archive.BackColor = Color.White;
         var archiveHost = new RoundedHost { Dock = DockStyle.Fill, Height = 36, Margin = new Padding(0) };
         archiveHost.Place(_archive);
-        var browse = UiTheme.LightButton("选择目录");
+        var browse = UiTheme.LightButton(L.Get("Phrase.ChooseFolder"));
         browse.Click += (_, _) => Browse();
         browse.Margin = new Padding(8, 0, 0, 0);
         var archiveRow = new TableLayoutPanel { AutoSize = false, Dock = DockStyle.Top, ColumnCount = 2, Height = 40, Margin = new Padding(0, 4, 0, 0), BackColor = Color.White };
@@ -90,25 +91,25 @@ public sealed class FrmSettings : Form
         archiveRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         archiveRow.Controls.Add(archiveHost, 0, 0);
         archiveRow.Controls.Add(browse, 1, 0);
-        var archiveCard = Section("整理设置", new Label { Text = "目标归档目录", AutoSize = true, ForeColor = UiTheme.Muted }, archiveRow);
+        var archiveCard = Section(L.Get("Phrase.OrganizeSettings"), new Label { Text = L.Get("Label.ArchiveFolder"), AutoSize = true, ForeColor = UiTheme.Muted }, archiveRow);
 
-        _autoClean.Text = "启用自动整理";
+        _autoClean.Text = L.Get("Phrase.EnableAutoClean");
         _interval.Minimum = 1;
         _interval.Maximum = 1440;
         _interval.Width = 72;
         var intervalHost = new RoundedHost { Width = 108, Height = 36, Margin = new Padding(0, 2, 0, 0) };
         intervalHost.Place(_interval);
-        _autoFolders.Text = "自动整理普通文件夹（默认关闭。需要完整扫描的普通目录不会自动整理，项目目录始终排除）";
+        _autoFolders.Text = L.Get("Phrase.OrganizeOrdinaryFoldersAutomaticallyOffB");
         _autoFolders.Height = 52;
-        var autoCard = Section("自动整理", _autoClean, Row("间隔（分钟）", intervalHost), _autoFolders);
+        var autoCard = Section(L.Get("Label.AutoClean"), _autoClean, Row(L.Get("Phrase.IntervalMinutes"), intervalHost), _autoFolders);
 
-        _autoStartBox.Text = "开机自启动";
+        _autoStartBox.Text = L.Get("Phrase.RunAtStartup");
         _autoStartBox.CheckedChanged += (_, _) => _autoStartTouched = true;
         _autoStartState.AutoSize = true;
         _autoStartState.ForeColor = UiTheme.Warning;
-        _minimizeToTray.Text = "最小化时隐藏到系统托盘";
-        _closeToTray.Text = "关闭窗口时隐藏到系统托盘";
-        _startMinimized.Text = "启动时最小化（不改变开机启动）";
+        _minimizeToTray.Text = L.Get("Phrase.HideToTheTrayWhenMinimized");
+        _closeToTray.Text = L.Get("Phrase.HideToTheTrayWhenThe");
+        _startMinimized.Text = L.Get("Phrase.StartMinimizedDoesNotChangeRun");
         foreach (var toggle in new[] { _autoClean, _autoStartBox, _minimizeToTray, _closeToTray, _startMinimized })
         {
             toggle.Width = 560;
@@ -116,28 +117,28 @@ public sealed class FrmSettings : Form
         }
 
         _autoFolders.Width = 560;
-        var backgroundCard = Section("后台运行", _autoStartBox, _autoStartState, _minimizeToTray, _closeToTray, _startMinimized);
+        var backgroundCard = Section(L.Get("Phrase.Background"), _autoStartBox, _autoStartState, _minimizeToTray, _closeToTray, _startMinimized);
 
         _recent.Minimum = 0;
         _recent.Maximum = 1440;
         _recent.Width = 72;
         var recentHost = new RoundedHost { Width = 108, Height = 36, Margin = new Padding(0, 2, 0, 0) };
         recentHost.Place(_recent);
-        var safetyCard = Section("安全保护",
-            Row("最近修改保护（分钟，0 只关闭时间规则）", recentHost),
-            new Label { Text = "项目目录、快捷方式、程序和白名单仍按原规则保护，本页不改变这些规则。", AutoSize = true, ForeColor = UiTheme.Muted, MaximumSize = new Size(560, 0) });
+        var safetyCard = Section(L.Get("Phrase.Safety"),
+            Row(L.Get("Phrase.RecentChangeProtectionMinutes0Turns"), recentHost),
+            new Label { Text = L.Get("Phrase.ProjectFoldersShortcutsProgramsAndThe"), AutoSize = true, ForeColor = UiTheme.Muted, MaximumSize = new Size(560, 0) });
 
         var whiteCard = new RoundedPanel { Height = 188, Width = 640, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(12, 8, 12, 8), BackColor = Color.White };
         _whiteList.Dock = DockStyle.Fill;
         _whiteList.BorderStyle = BorderStyle.None;
         _whiteList.BackColor = Color.White;
-        _whiteName.PlaceholderText = "输入文件或文件夹名称";
+        _whiteName.PlaceholderText = L.Get("Phrase.EnterAFileOrFolderName");
         _whiteName.BorderStyle = BorderStyle.None;
         _whiteName.BackColor = Color.White;
         var nameHost = new RoundedHost { Width = 240, Height = 36, Margin = new Padding(0, 0, 8, 0) };
         nameHost.Place(_whiteName);
-        var add = UiTheme.LightButton("添加");
-        var remove = UiTheme.LightButton("删除");
+        var add = UiTheme.LightButton(L.Get("Phrase.Add"));
+        var remove = UiTheme.LightButton(L.Get("Phrase.Remove"));
         add.Click += (_, _) => AddName();
         remove.Click += (_, _) =>
         {
@@ -149,7 +150,7 @@ public sealed class FrmSettings : Form
         whiteButtons.Controls.Add(add);
         whiteButtons.Controls.Add(remove);
         whiteCard.Controls.Add(_whiteList);
-        whiteCard.Controls.Add(new Label { Text = "白名单（按名称，不区分大小写）", Dock = DockStyle.Top, AutoSize = true, ForeColor = UiTheme.Muted, BackColor = Color.White });
+        whiteCard.Controls.Add(new Label { Text = L.Get("Phrase.WhitelistByNameCaseInsensitive"), Dock = DockStyle.Top, AutoSize = true, ForeColor = UiTheme.Muted, BackColor = Color.White });
         whiteCard.Controls.Add(whiteButtons);
 
         _error.AutoSize = true;
@@ -157,15 +158,23 @@ public sealed class FrmSettings : Form
         _error.Margin = new Padding(0, 4, 0, 8);
         var buttons = new Panel { Dock = DockStyle.Bottom, Height = 64, Padding = new Padding(16, 12, 16, 12), BackColor = UiTheme.AppBack };
         var buttonRow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = UiTheme.AppBack };
-        var save = UiTheme.PrimaryButton("保存设置");
-        var cancel = UiTheme.LightButton("取消");
+        var save = UiTheme.PrimaryButton(L.Get("Phrase.SaveSettings"));
+        save.Name = "saveSettings";
+        var cancel = UiTheme.LightButton(L.Get("Common.Cancel"));
+        cancel.Name = "cancelSettings";
         save.Click += (_, _) => SaveAndClose();
         cancel.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
         buttonRow.Controls.Add(save);
         buttonRow.Controls.Add(cancel);
         buttons.Controls.Add(buttonRow);
 
-        stack.Controls.Add(new Label { Text = "整理来源固定为当前桌面：" + _sourceRoot, AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 8) });
+        _language.Items.Add(new LanguageChoice(string.Empty));
+        _language.Items.Add(new LanguageChoice("en"));
+        _language.Items.Add(new LanguageChoice("zh-Hans"));
+        _language.SelectedIndex = 0;
+        var languageCard = Section(L.Get("Settings.LanguageTitle"), _language);
+        stack.Controls.Add(new Label { Text = L.Format("Settings.SourceFixed", _sourceRoot), AutoSize = true, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 8) });
+        stack.Controls.Add(languageCard);
         stack.Controls.Add(archiveCard);
         stack.Controls.Add(autoCard);
         stack.Controls.Add(backgroundCard);
@@ -268,6 +277,7 @@ public sealed class FrmSettings : Form
         _whiteList.Items.Clear();
         foreach (var name in SettingService.NormalizeNames(setting.WhiteListNames))
             _whiteList.Items.Add(name);
+        SelectLanguage(setting.UiLanguage);
 
         var status = _autoStart.GetStatus();
         _autoStartBox.ThreeState = status.State == AutoStartState.ReadFailed;
@@ -280,8 +290,8 @@ public sealed class FrmSettings : Form
         };
         _autoStartState.Text = status.State switch
         {
-            AutoStartState.PathMismatch => "注册表路径与当前程序不一致，保存启用时会更正为当前程序。",
-            AutoStartState.ReadFailed => "无法读取开机自启动：" + status.Error,
+            AutoStartState.PathMismatch => L.Get("Phrase.TheRegistryPathDoesNotMatch"),
+            AutoStartState.ReadFailed =>L.Format("Phrase.CouldNotReadRunAtStartup", status.Error),
             _ => string.Empty
         };
         _autoStartTouched = false;
@@ -289,7 +299,7 @@ public sealed class FrmSettings : Form
 
     private void Browse()
     {
-        using var dialog = new FolderBrowserDialog { Description = "选择归档目录", UseDescriptionForTitle = true };
+        using var dialog = new FolderBrowserDialog { Description = L.Get("Phrase.ChooseArchiveFolder"), UseDescriptionForTitle = true };
         if (Directory.Exists(_archive.Text))
             dialog.SelectedPath = _archive.Text;
         if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -303,7 +313,7 @@ public sealed class FrmSettings : Form
             return;
         if (_whiteList.Items.Cast<string>().Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase)))
         {
-            _error.Text = "白名单中已有相同名称。";
+            _error.Text = L.Get("Phrase.ThatNameIsAlreadyOnThe");
             return;
         }
 
@@ -326,13 +336,14 @@ public sealed class FrmSettings : Form
         next.TrayHintShown = _original.TrayHintShown;
         next.PreviewGraceSeconds = _original.PreviewGraceSeconds <= 0 ? 120 : _original.PreviewGraceSeconds;
         next.WhiteListNames = _whiteList.Items.Cast<string>().ToList();
+        next.UiLanguage = (_language.SelectedItem as LanguageChoice)?.Code ?? string.Empty;
         next.EnableAutoStart = _autoStartBox.CheckState == CheckState.Checked;
 
         var isolation = AppRuntime.DescribeIsolation(_sourceRoot, next.ArchiveRootPath);
         if (isolation != null)
         {
             _error.Text = isolation;
-            ShowProblem(isolation, "无法保存");
+            ShowProblem(isolation, L.Get("Phrase.CouldNotSave"));
             return;
         }
 
@@ -340,19 +351,19 @@ public sealed class FrmSettings : Form
         if (!string.IsNullOrWhiteSpace(next.ArchiveRootPath) && !validation.IsValid)
         {
             _error.Text = validation.Message;
-            ShowProblem(validation.Message, "无法保存");
+            ShowProblem(validation.Message, L.Get("Phrase.CouldNotSave"));
             return;
         }
 
         if (next.EnableAutoClean && !validation.IsValid)
         {
-            ShowProblem("自动整理需要一个安全的归档目录。", "无法保存");
+            ShowProblem(L.Get("Phrase.AutoCleanNeedsASafeArchive"), L.Get("Phrase.CouldNotSave"));
             return;
         }
 
         if (next.EnableAutoClean && !_original.EnableAutoClean)
         {
-            var confirm = MessageBox.Show(this, "启用后，程序会按间隔自动移动桌面上未受保护的文件。项目目录、快捷方式和应用程序默认不会自动移动。确定启用？", "启用自动整理", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            var confirm = MessageBox.Show(this, L.Get("Phrase.AfterYouTurnThisOnThe"), L.Get("Phrase.EnableAutoClean"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (confirm != DialogResult.Yes)
                 return;
         }
@@ -363,8 +374,8 @@ public sealed class FrmSettings : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _error.Text = "配置保存失败：" + ex.Message;
-            ShowProblem(_error.Text, "保存失败");
+            _error.Text = L.Format("Phrase.CouldNotSaveSettings", ex.Message);
+            ShowProblem(_error.Text, L.Get("Phrase.SaveFailed"));
             return;
         }
 
@@ -376,24 +387,52 @@ public sealed class FrmSettings : Form
             }
             catch (InvalidOperationException ex)
             {
-                ShowProblem("配置文件已保存，但开机自启动写入失败：" + ex.Message, "自启动失败");
+                ShowProblem(L.Format("Phrase.SettingsWereSavedButRunAt", ex.Message), L.Get("Phrase.StartupFailed"));
             }
         }
         else if (_initialAutoStart == AutoStartState.ReadFailed)
         {
-            ShowProblem("配置文件已保存。开机自启动状态未能读取，本次没有修改注册表。", "自启动未修改");
+            ShowProblem(L.Get("Phrase.SettingsWereSavedRunAtStartup"), L.Get("Phrase.StartupWasNotChanged"));
         }
 
         var reloaded = _settings.Load();
         if (reloaded.IsCorrupt)
         {
-            ShowProblem("保存后重新读取配置失败：" + reloaded.Error, "保存失败");
+            ShowProblem(L.Format("Phrase.CouldNotReadTheSettingsBack", reloaded.Error), L.Get("Phrase.SaveFailed"));
             return;
         }
 
         SavedSetting = reloaded.Setting;
+        if (!string.Equals(next.UiLanguage ?? string.Empty, _original.UiLanguage ?? string.Empty, StringComparison.Ordinal))
+            ShowProblem(L.Get("Settings.LanguageRestart"), L.Get("Settings.LanguageTitle"));
         DialogResult = DialogResult.OK;
         Close();
+    }
+
+    private void SelectLanguage(string? code)
+    {
+        foreach (var item in _language.Items)
+        {
+            if (item is LanguageChoice choice && string.Equals(choice.Code, code ?? string.Empty, StringComparison.Ordinal))
+            {
+                _language.SelectedItem = choice;
+                return;
+            }
+        }
+    }
+
+    private sealed class LanguageChoice
+    {
+        public LanguageChoice(string code) => Code = code;
+
+        public string Code { get; }
+
+        public override string ToString() => Code switch
+        {
+            "en" => L.Get("Language.English"),
+            "zh-Hans" => L.Get("Language.ZhHans"),
+            _ => L.Get("Language.System")
+        };
     }
 
     private void ShowProblem(string message, string title)
@@ -406,6 +445,7 @@ public sealed class FrmSettings : Form
 
     public void SetArchiveForTest(string path) => _archive.Text = path;
 
+#if DFO_TEST_DRIVER
     public void PrepareExerciseValues(int intervalMinutes, string whitelistName)
     {
         _interval.Value = Math.Clamp(intervalMinutes, (int)_interval.Minimum, (int)_interval.Maximum);
@@ -414,4 +454,5 @@ public sealed class FrmSettings : Form
             _whiteList.Items.Add(whitelistName.Trim());
         _autoClean.Checked = false;
     }
+#endif
 }

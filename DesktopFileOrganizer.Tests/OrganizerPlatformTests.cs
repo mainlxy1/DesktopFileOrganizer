@@ -37,13 +37,13 @@ public class OrganizerPlatformTests
             {
                 scheduler.OperationBusy = true;
                 var busy = scheduler.RunOnceAsync().GetAwaiter().GetResult();
-                Assert.Contains("已有整理任务", busy);
+                LegacyDisplay.Contains(busy, "已有整理任务");
                 Assert.Equal(0, calls);
                 scheduler.OperationBusy = false;
                 for (var i = 0; i < 3; i++)
                     scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.Equal(3, calls);
-                Assert.Contains("暂停", scheduler.Status);
+                LegacyDisplay.Contains(scheduler.Status, "暂停");
                 scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.Equal(3, calls);
                 return scheduler.Status;
@@ -271,15 +271,21 @@ public class OrganizerPlatformTests
                 var reportPath = Path.Combine(dump, "layout-report.txt");
                 var report = File.Exists(reportPath) ? File.ReadAllText(reportPath) : string.Empty;
                 Assert.True(process.ExitCode == 0, "退出码 " + process.ExitCode + Environment.NewLine + error + Environment.NewLine + report);
-                Assert.Contains("预览有效=True", report);
-                Assert.Contains("归档目录存在=False", report);
-                Assert.Contains("launch.lnk | 已保护 | 选中=False", report);
-                Assert.Contains("PAGE.URL | 已保护 | 选中=False", report);
-                Assert.Contains("MerchandiseManagementSystem.appref-ms | 已保护 | 选中=False", report);
-                Assert.Contains("tool.exe | 待确认 | 选中=False", report);
-                Assert.Contains("proj | 已保护", report);
-                Assert.Contains("a.pdf | 待移动 | 选中=True", report);
-                Assert.Contains("docs | 待移动 | 选中=True", report);
+                Assert.Contains(L.Format("Phrase.PreviewValid", true), report, StringComparison.Ordinal);
+                Assert.Contains(L.Format("Phrase.ArchiveFolderExists", false), report, StringComparison.Ordinal);
+                void Expect(string name, string zhStatus, string enStatus, string selected)
+                {
+                    var zh = name + " | " + zhStatus + " | 选中=" + selected;
+                    var en = name + " | " + enStatus + " | selected=" + selected;
+                    Assert.True(report.Contains(zh, StringComparison.Ordinal) || report.Contains(en, StringComparison.Ordinal), name + Environment.NewLine + report);
+                }
+                Expect("launch.lnk", "保留", "Kept", "False");
+                Expect("PAGE.URL", "保留", "Kept", "False");
+                Expect("MerchandiseManagementSystem.appref-ms", "保留", "Kept", "False");
+                Expect("tool.exe", "需要你确认", "Needs your OK", "False");
+                Expect("proj", "保留", "Kept", "False");
+                Expect("a.pdf", "可以整理", "Ready to organize", "True");
+                Expect("docs", "可以整理", "Ready to organize", "True");
                 Assert.Contains("SIZE 1200x800 OK", report);
                 Assert.Contains("SIZE 1600x900 OK", report);
                 Assert.Contains("SIZE 1024x720 OK", report);
@@ -372,12 +378,12 @@ public class OrganizerPlatformTests
             {
                 var status = scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.False(called);
-                Assert.Contains("正在查看预览", status);
+                LegacyDisplay.Contains(status, "正在查看预览");
                 scheduler.SettingsEditing = true;
                 scheduler.ManualPreviewActive = false;
                 status = scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.False(called);
-                Assert.Contains("正在编辑设置", status);
+                LegacyDisplay.Contains(status, "正在编辑设置");
                 return status;
             }
             finally
@@ -413,7 +419,7 @@ public class OrganizerPlatformTests
             Probe.ForceExecutable(Probe.One(preview, "desktop.ini"));
             var item = Probe.One(area.Execute(preview), "desktop.ini");
             Assert.Equal(ItemStatus.Protected, item.StatusCode);
-            Assert.Contains("系统文件", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "系统文件");
             Assert.Equal("system", File.ReadAllText(path));
             return item.Remark;
         });
@@ -450,7 +456,7 @@ public class OrganizerPlatformTests
             var preview = area.Preview();
             var item = Probe.One(preview, "TOOL.EXE");
             Assert.Equal(ItemStatus.PendingConfirm, item.StatusCode);
-            Assert.Equal("应用程序", item.CategoryName);
+            Assert.Equal(L.Category(CategoryKey.Applications), item.CategoryName);
             Assert.False(item.IsSelected);
             area.Execute(preview);
             Assert.Equal("exe", File.ReadAllText(path));

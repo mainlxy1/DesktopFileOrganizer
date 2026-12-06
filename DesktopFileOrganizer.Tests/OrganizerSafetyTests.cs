@@ -12,7 +12,7 @@ public class OrganizerSafetyTests
             var preview = area.Preview();
             var item = Probe.One(preview, "launch.lnk");
             Assert.Equal(ItemStatus.Protected, item.StatusCode);
-            Assert.Contains("快捷方式", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "快捷方式");
             Probe.ForceExecutable(item);
             var result = area.Execute(preview);
             var after = Probe.One(result, "launch.lnk");
@@ -104,8 +104,8 @@ public class OrganizerSafetyTests
                 Assert.False(item.IsSelected);
             }
 
-            Assert.Equal("应用程序", Probe.One(preview, "tool.exe").CategoryName);
-            Assert.Equal("安装包", Probe.One(preview, "setup.msi").CategoryName);
+            Assert.Equal(L.Category(CategoryKey.Applications), Probe.One(preview, "tool.exe").CategoryName);
+            Assert.Equal(L.Category(CategoryKey.Installers), Probe.One(preview, "setup.msi").CategoryName);
             area.Execute(preview);
             Assert.Equal("exe-body", File.ReadAllText(exe));
 
@@ -143,7 +143,7 @@ public class OrganizerSafetyTests
             var kept = Probe.One(result, "keep.pdf");
             var moved = Probe.One(result, "move.pdf");
             Assert.Equal(ItemStatus.Protected, kept.StatusCode);
-            Assert.Contains("白名单", kept.Remark);
+            LegacyDisplay.Contains(kept.Remark, "白名单");
             Assert.Equal("keep", File.ReadAllText(keep));
             Assert.Equal(ItemStatus.Success, moved.StatusCode);
             Assert.Equal("move", File.ReadAllText(moved.TargetPath));
@@ -188,9 +188,9 @@ public class OrganizerSafetyTests
             var pdf = Probe.MovedFile(result, "a.pdf", "pdf");
             var png = Probe.MovedFile(result, "b.png", "png");
             var xlsx = Probe.MovedFile(result, "c.xlsx", "xlsx");
-            Assert.Contains("\\PDF\\", pdf.TargetPath);
-            Assert.Contains("\\图片\\", png.TargetPath);
-            Assert.Contains("\\表格\\", xlsx.TargetPath);
+            Assert.Contains(Path.DirectorySeparatorChar + L.Segment(CategoryKey.Pdf) + Path.DirectorySeparatorChar, pdf.TargetPath);
+            Assert.Contains(Path.DirectorySeparatorChar + L.Segment(CategoryKey.Images) + Path.DirectorySeparatorChar, png.TargetPath);
+            Assert.Contains(Path.DirectorySeparatorChar + L.Segment(CategoryKey.Spreadsheets) + Path.DirectorySeparatorChar, xlsx.TargetPath);
             Assert.All(new[] { pdf, png, xlsx }, item => Assert.Equal(MoveMethod.SameVolumeNative, item.MoveMethod));
             return pdf.MoveMethod + " " + area.SourceVolume;
         });
@@ -209,7 +209,7 @@ public class OrganizerSafetyTests
             var item = Probe.One(result, "相册");
             Assert.Equal(ItemStatus.Success, item.StatusCode);
             Assert.Equal(MoveMethod.SameVolumeNative, item.MoveMethod);
-            Assert.Contains("\\文件夹\\相册", item.TargetPath);
+            Assert.Contains(Path.Combine(L.Segment(CategoryKey.Folders), "相册"), item.TargetPath);
             Assert.Equal("inner", File.ReadAllText(Path.Combine(item.TargetPath, "inner.png")));
             Assert.False(Directory.Exists(folder));
             Assert.Single(Directory.EnumerateFiles(area.Archive, "inner.png", SearchOption.AllDirectories));
@@ -310,7 +310,7 @@ public class OrganizerSafetyTests
             {
                 result = area.Execute(area.Preview());
                 Assert.Equal(ItemStatus.Protected, Probe.One(result, "busy.txt").StatusCode);
-                Assert.Contains("占用", Probe.One(result, "busy.txt").Remark);
+                LegacyDisplay.Contains(Probe.One(result, "busy.txt").Remark, "占用");
                 Assert.Equal(0, stream.Read(new byte[1], 0, 0));
             }
 
@@ -341,7 +341,7 @@ public class OrganizerSafetyTests
             var blocked = Probe.One(result, "正在编辑");
             var moved = Probe.One(result, "旧资料");
             Assert.Equal(ItemStatus.Protected, blocked.StatusCode);
-            Assert.Contains("最近修改", blocked.Remark);
+            LegacyDisplay.Contains(blocked.Remark, "最近修改");
             Assert.Equal("draft", File.ReadAllText(inner));
             Assert.Equal(ItemStatus.Success, moved.StatusCode);
             Assert.Equal("old", File.ReadAllText(Path.Combine(moved.TargetPath, "old.txt")));
@@ -362,7 +362,7 @@ public class OrganizerSafetyTests
             area.Setting.WhiteListNames.Add("later");
             var result = area.Execute(preview);
             Assert.False(result.Started);
-            Assert.Contains("失效", result.BlockReason);
+            LegacyDisplay.Contains(result.BlockReason, "失效");
             Assert.Equal("a", File.ReadAllText(selected));
             Assert.Equal("b", File.ReadAllText(unselected));
             Assert.False(Directory.Exists(area.Archive));
@@ -382,7 +382,7 @@ public class OrganizerSafetyTests
             area.Setting.ArchiveRootPath = other;
             var result = area.Execute(preview);
             Assert.False(result.Started);
-            Assert.Contains("失效", result.BlockReason);
+            LegacyDisplay.Contains(result.BlockReason, "失效");
             Assert.Equal("a", File.ReadAllText(path));
             Assert.False(Directory.Exists(area.Archive));
             Assert.False(Directory.Exists(other));
@@ -402,7 +402,7 @@ public class OrganizerSafetyTests
             File.WriteAllText(path, "after");
             var item = Probe.One(area.Execute(preview), "note.txt");
             Assert.Equal(ItemStatus.Skipped, item.StatusCode);
-            Assert.Contains("已变化", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "已变化");
             Assert.Equal("after", File.ReadAllText(path));
             Assert.False(File.Exists(planned));
             return item.Remark;
@@ -419,16 +419,16 @@ public class OrganizerSafetyTests
             var app = area.Context.ApplicationDirectory;
             Assert.False(paths.ValidateArchiveRoot(area.Source, area.Source, app).IsValid);
             var inside = Path.Combine(area.Source, "nested-archive");
-            Assert.Contains("内部", paths.ValidateArchiveRoot(inside, area.Source, app).Message);
+            LegacyDisplay.Contains(paths.ValidateArchiveRoot(inside, area.Source, app).Message, "内部");
             Assert.False(Directory.Exists(inside));
 
             var outer = Path.Combine(Path.GetDirectoryName(area.Source)!, "outer");
             var inner = Path.Combine(outer, "desktop");
             Directory.CreateDirectory(inner);
-            Assert.Contains("内部", paths.ValidateArchiveRoot(outer, inner, app).Message);
+            LegacyDisplay.Contains(paths.ValidateArchiveRoot(outer, inner, app).Message, "内部");
 
             Directory.CreateDirectory(area.Archive);
-            Assert.Contains("重叠", paths.ValidateArchiveRoot(area.Archive, area.Source, area.Archive).Message);
+            LegacyDisplay.Contains(paths.ValidateArchiveRoot(area.Archive, area.Source, area.Archive).Message ?? string.Empty, "重叠");
             Assert.False(paths.ValidateArchiveRoot("relative-archive", area.Source, app).IsValid);
             Assert.False(paths.ValidateArchiveRoot("::bad", area.Source, app).IsValid);
             Assert.False(PathValidationService.IsSameOrSubPath(@"C:\Desktop", @"C:\DesktopArchive"));
@@ -438,7 +438,7 @@ public class OrganizerSafetyTests
             var boxArchive = Path.Combine(box, "archive");
             Directory.CreateDirectory(boxArchive);
             var intoSelf = paths.ValidateMoveDestination(box, Path.Combine(boxArchive, "child"), boxArchive, true);
-            Assert.Contains("自身", intoSelf);
+            LegacyDisplay.Contains(intoSelf ?? string.Empty, "自身");
 
             var linkParent = Path.Combine(Path.GetDirectoryName(area.Source)!, "links");
             Directory.CreateDirectory(linkParent);
@@ -464,7 +464,7 @@ public class OrganizerSafetyTests
             Assert.True(WorkArea.Link("mklink /J \"" + junction + "\" \"" + secret + "\"", out var junctionOutput), junctionOutput);
             var decision = new FileProtectionService().Evaluate(parent, true, area.Setting, area.Context);
             Assert.Equal(ProtectionDisposition.Protect, decision.Disposition);
-            Assert.Contains("联接", decision.Reason);
+            LegacyDisplay.Contains(decision.Reason, "联接");
             Assert.Equal(0, decision.SizeBytes);
             Assert.Equal(1000, new FileInfo(Path.Combine(secret, "secret.bin")).Length);
 
@@ -513,7 +513,7 @@ public class OrganizerSafetyTests
             {
                 var item = Probe.One(result, name);
                 Assert.Equal(ItemStatus.Protected, item.StatusCode);
-                Assert.Contains("开发项目", item.Remark);
+                LegacyDisplay.Contains(item.Remark, "开发项目");
                 Assert.True(Directory.Exists(Path.Combine(area.Source, name)));
             }
 
@@ -549,7 +549,7 @@ public class OrganizerSafetyTests
             var notesDecision = protection.Evaluate(notes, true, area.Setting, context);
             var running = protection.Evaluate(AppContext.BaseDirectory, true, area.Setting, new ProtectionContext());
             Assert.Equal(ProtectionDisposition.Protect, self.Disposition);
-            Assert.Contains("本程序", self.Reason);
+            LegacyDisplay.Contains(self.Reason, "本程序");
             Assert.Equal(ProtectionDisposition.Protect, binary.Disposition);
             Assert.Equal(ProtectionDisposition.Allow, photoDecision.Disposition);
             Assert.Equal(ProtectionDisposition.Allow, notesDecision.Disposition);

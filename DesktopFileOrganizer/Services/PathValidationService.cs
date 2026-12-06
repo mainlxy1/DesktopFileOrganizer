@@ -4,18 +4,18 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Services;
 
 /// <summary>
-/// 归档路径安全检查。包含关系按规范化后的目录边界判断，并解析重解析点。
+/// 
 /// </summary>
 public sealed class PathValidationService
 {
     public PathValidationResult ValidateArchiveRoot(string? archiveRoot, string? sourceRoot, string? applicationDirectory = null)
     {
         if (string.IsNullOrWhiteSpace(archiveRoot))
-            return PathValidationResult.Fail("请先选择目标归档目录");
+            return PathValidationResult.Fail(L.Get("Phrase.ChooseAnArchiveFolderFirst"));
         if (string.IsNullOrWhiteSpace(sourceRoot))
-            return PathValidationResult.Fail("整理来源无效");
+            return PathValidationResult.Fail(L.Get("Phrase.TheOrganizeSourceIsInvalid"));
         if (!IsFullyQualified(archiveRoot) || !IsFullyQualified(sourceRoot))
-            return PathValidationResult.Fail("来源和目标都必须是绝对路径");
+            return PathValidationResult.Fail(L.Get("Phrase.TheSourceAndDestinationMustBoth"));
 
         string source;
         string archive;
@@ -26,25 +26,25 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
         {
-            return PathValidationResult.Fail("路径无法解析：" + ex.Message);
+            return PathValidationResult.Fail(L.Format("Phrase.ThePathCouldNotBeResolved", ex.Message));
         }
 
         if (!Path.IsPathRooted(source) || !Path.IsPathRooted(archive))
-            return PathValidationResult.Fail("来源和目标都必须是绝对路径");
+            return PathValidationResult.Fail(L.Get("Phrase.TheSourceAndDestinationMustBoth"));
 
         var finalSource = NativeFileSystem.TryGetFinalPath(source);
         var finalArchive = NativeFileSystem.TryGetFinalPath(archive);
         if (string.IsNullOrWhiteSpace(finalSource) || string.IsNullOrWhiteSpace(finalArchive))
-            return PathValidationResult.Fail("路径无法安全解析，已拒绝使用");
+            return PathValidationResult.Fail(L.Get("Phrase.PathUnresolvedRefused"));
 
         if (Same(source, archive) || Same(finalSource, finalArchive))
-            return PathValidationResult.Fail("目标目录不能与来源目录相同");
+            return PathValidationResult.Fail(L.Get("Phrase.TheDestinationFolderCannotBeThe"));
 
         if (IsSameOrSubPath(source, archive) || IsSameOrSubPath(finalSource, finalArchive))
-            return PathValidationResult.Fail("目标目录不能位于桌面或来源目录内部");
+            return PathValidationResult.Fail(L.Get("Phrase.TheDestinationFolderCannotBeOn"));
 
         if (IsSameOrSubPath(archive, source) || IsSameOrSubPath(finalArchive, finalSource))
-            return PathValidationResult.Fail("来源目录不能位于目标目录内部");
+            return PathValidationResult.Fail(L.Get("Phrase.TheSourceFolderCannotBeInside"));
 
         var app = string.IsNullOrWhiteSpace(applicationDirectory) ? AppContext.BaseDirectory : applicationDirectory;
         string normalizedApp;
@@ -54,12 +54,12 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
         {
-            return PathValidationResult.Fail("无法解析程序运行目录：" + ex.Message);
+            return PathValidationResult.Fail(L.Format("Phrase.CouldNotResolveTheProgramFolder", ex.Message));
         }
 
         var finalApp = NativeFileSystem.TryGetFinalPath(normalizedApp) ?? normalizedApp;
         if (Overlaps(archive, normalizedApp) || Overlaps(finalArchive, finalApp) || Overlaps(archive, finalApp) || Overlaps(finalArchive, normalizedApp))
-            return PathValidationResult.Fail("目标目录不能与本程序运行目录重叠");
+            return PathValidationResult.Fail(L.Get("Phrase.TheDestinationFolderCannotOverlapThis"));
 
         return new PathValidationResult
         {
@@ -74,7 +74,7 @@ public sealed class PathValidationService
     public string? ValidateMoveDestination(string source, string destination, string archiveRoot, bool isDirectory)
     {
         if (!IsFullyQualified(source) || !IsFullyQualified(destination) || !IsFullyQualified(archiveRoot))
-            return "源路径和目标路径都必须是绝对路径";
+            return L.Get("Phrase.TheSourceAndDestinationPathsMust");
 
         string normalizedSource;
         string normalizedDestination;
@@ -87,29 +87,29 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
         {
-            return "目标路径无法解析：" + ex.Message;
+            return L.Format("Phrase.DestinationPathUnresolved", ex.Message);
         }
 
         var finalSource = NativeFileSystem.TryGetFinalPath(normalizedSource);
         var finalDestination = NativeFileSystem.TryGetFinalPath(normalizedDestination);
         var finalArchive = NativeFileSystem.TryGetFinalPath(normalizedArchive);
         if (finalSource == null || finalDestination == null || finalArchive == null)
-            return "目标路径无法安全解析";
+            return L.Get("Phrase.TheDestinationPathCouldNotBe");
 
         if (Same(normalizedSource, normalizedDestination) || Same(finalSource, finalDestination))
-            return "源路径与目标路径相同";
+            return L.Get("Phrase.TheSourcePathAndTheDestination");
 
         if (!IsSameOrSubPath(finalArchive, finalDestination) || !IsSameOrSubPath(normalizedArchive, normalizedDestination))
-            return "目标路径不在归档目录内";
+            return L.Get("Phrase.TheDestinationPathIsNotInside");
 
         if (isDirectory)
         {
             if (IsSameOrSubPath(finalSource, finalDestination) || IsSameOrSubPath(normalizedSource, normalizedDestination))
-                return "不能把文件夹移动到自身内部";
+                return L.Get("Phrase.AFolderCannotBeMovedInto");
         }
 
         if (ExistingPathIsReparse(normalizedDestination) || ExistingPathIsReparse(finalDestination))
-            return "目标路径是符号链接或联接点，已拒绝写入";
+            return L.Get("Phrase.TheDestinationPathIsASymbolic");
 
         return null;
     }

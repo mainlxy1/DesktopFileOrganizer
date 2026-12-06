@@ -13,7 +13,7 @@ public class OrganizerMoveTests
             var item = Probe.One(area.Execute(area.Preview()), "资料");
             Assert.Equal(ItemStatus.Success, item.StatusCode);
             Assert.Equal(MoveMethod.CrossVolumeVerifiedCopy, item.MoveMethod);
-            Assert.Contains("\\文件夹\\资料", item.TargetPath);
+            Assert.Contains(Path.Combine(L.Segment(CategoryKey.Folders), "资料"), item.TargetPath);
             Assert.Equal("alpha", File.ReadAllText(Path.Combine(item.TargetPath, "a.txt")));
             Assert.False(Directory.Exists(folder));
             Assert.False(string.Equals(NativeFileSystem.GetVolumeGuid(item.TargetPath), area.SourceVolume, StringComparison.OrdinalIgnoreCase));
@@ -67,7 +67,7 @@ public class OrganizerMoveTests
             foreach (var pair in before)
                 Assert.Equal(pair.Value, after[pair.Key]);
             Assert.Contains(progress.Items, x => x.BytesDone > 0 && x.BytesTotal >= 300 * 1024 && x.CurrentFile.Contains("large.bin", StringComparison.OrdinalIgnoreCase));
-            Assert.Contains(progress.Items, x => x.Stage == "正在复制");
+            Assert.Contains(progress.Items, x => x.StageCode == MoveStage.Copying);
             return "进度事件 " + progress.Items.Count + "，最大字节 " + progress.Items.Max(x => x.BytesDone);
         });
     }
@@ -87,7 +87,7 @@ public class OrganizerMoveTests
             });
             var item = Probe.One(result, "keep.txt");
             Assert.Equal(ItemStatus.Failed, item.StatusCode);
-            Assert.Contains("模拟复制中断", item.ErrorMessage);
+            LegacyDisplay.Contains(item.ErrorMessage, "模拟复制中断");
             Assert.Equal(hash, Evidence.Sha256(path));
             Assert.False(File.Exists(planned));
             Assert.False(Directory.Exists(Path.Combine(area.Archive, ".dfo-staging")));
@@ -107,7 +107,7 @@ public class OrganizerMoveTests
             var result = area.Execute(preview, new SafeMoveHooks { FreeBytesOverride = _ => 0 });
             var item = Probe.One(result, "space.txt");
             Assert.Equal(ItemStatus.Failed, item.StatusCode);
-            Assert.Contains("空间", item.ErrorMessage);
+            LegacyDisplay.Contains(item.ErrorMessage, "空间");
             Assert.Equal(hash, Evidence.Sha256(path));
             Assert.False(File.Exists(planned));
             return "注入可用空间 0。" + item.ErrorMessage;
@@ -148,7 +148,7 @@ public class OrganizerMoveTests
                 BeforeDeleteSource = _ => throw new InvalidOperationException("模拟源清理失败")
             }), "partial.txt");
             Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
-            Assert.Contains("模拟源清理失败", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "模拟源清理失败");
             Assert.False(item.SourceDeleted);
             Assert.Equal(hash, Evidence.Sha256(path));
             Assert.Equal(hash, Evidence.Sha256(item.TargetPath));
@@ -237,7 +237,7 @@ public class OrganizerMoveTests
             var undo = area.History.Undo(result.BatchFilePath, _ => true, CancellationToken.None);
             var outcome = Assert.Single(undo.Items);
             Assert.Equal(ItemStatus.Failed, outcome.Status);
-            Assert.Contains("未覆盖", outcome.Message);
+            LegacyDisplay.Contains(outcome.Message, "未覆盖");
             Assert.Equal("new", File.ReadAllText(moved.SourcePath));
             Assert.Equal("old", File.ReadAllText(moved.TargetPath));
             return outcome.Message;
@@ -276,7 +276,7 @@ public class OrganizerMoveTests
             var dir = Probe.One(preview, "资料");
             Assert.Equal(ItemStatus.Skipped, dir.StatusCode);
             Assert.False(dir.IsSelected);
-            Assert.Contains("未包含普通文件夹", dir.Remark);
+            LegacyDisplay.Contains(dir.Remark, "未包含普通文件夹");
             var result = area.Execute(preview, mode: CleanMode.Auto);
             Probe.MovedFile(result, "a.pdf", "pdf");
             Assert.Equal(ItemStatus.Skipped, Probe.One(result, "资料").StatusCode);
@@ -293,7 +293,7 @@ public class OrganizerMoveTests
             using var area = WorkArea.Create();
             var missing = area.Service.Preview(area.Setting, Path.Combine(area.Source, "missing"), CleanMode.Manual);
             Assert.False(missing.Success);
-            Assert.Contains("扫描失败", missing.Error);
+            LegacyDisplay.Contains(missing.Error, "扫描失败");
             Assert.Empty(missing.Items);
             var file = WorkArea.WriteFile(area.Source, "a.txt", "a");
             var fileAsDir = area.Service.Preview(area.Setting, file, CleanMode.Manual);
@@ -316,7 +316,7 @@ public class OrganizerMoveTests
             });
             var findings = area.History.InspectRecovery();
             var partial = Assert.Single(findings, x => x.Source.Equals(path, StringComparison.OrdinalIgnoreCase));
-            Assert.Contains("已复制，源未完全清理", partial.Message);
+            LegacyDisplay.Contains(partial.Message, "已复制，源未完全清理");
             Assert.False(partial.CanDeleteStaging);
             Assert.Equal(0, area.History.CleanupUncommittedStaging(findings));
             Assert.Equal(hash, Evidence.Sha256(path));
@@ -392,9 +392,9 @@ public class OrganizerMoveTests
             var zoneItem = Probe.One(preview, "zone.txt");
             var otherItem = Probe.One(preview, "stream.txt");
             Assert.Equal(ItemStatus.PendingMove, zoneItem.StatusCode);
-            Assert.Contains("下载标记", zoneItem.Remark);
+            LegacyDisplay.Contains(zoneItem.Remark, "下载标记");
             Assert.Equal(ItemStatus.Protected, otherItem.StatusCode);
-            Assert.Contains("备用数据流", otherItem.Remark);
+            LegacyDisplay.Contains(otherItem.Remark, "备用数据流");
             var moved = Probe.MovedFile(area.Execute(preview), "zone.txt", "zone");
             Assert.Equal("stream", File.ReadAllText(other));
             Assert.Equal("hidden", File.ReadAllText(other + ":secret"));
@@ -421,7 +421,7 @@ public class OrganizerMoveTests
         {
             var item = Probe.One(area.Preview(), "hard.txt");
             Assert.Equal(ItemStatus.Protected, item.StatusCode);
-            Assert.Contains("硬链接", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "硬链接");
             Assert.Equal("hard", File.ReadAllText(source));
             Assert.Equal("hard", File.ReadAllText(link));
             return item.Remark;
@@ -440,7 +440,7 @@ public class OrganizerMoveTests
             WorkArea.WriteFile(area.Source, "now.txt", "now");
             var preview = area.Preview();
             Assert.Equal(ItemStatus.Protected, Probe.One(preview, "a.lnk").StatusCode);
-            Assert.Contains("时间异常", Probe.One(preview, "future.txt").Remark);
+            LegacyDisplay.Contains(Probe.One(preview, "future.txt").Remark, "时间异常");
             var moved = Probe.MovedFile(area.Execute(preview), "now.txt", "now");
             Assert.Equal("future", File.ReadAllText(future));
             return moved.MoveMethod.ToString();
@@ -457,10 +457,12 @@ public class OrganizerMoveTests
             File.WriteAllText(legacy, "[{\"Name\":\"a.txt\",\"Status\":\"成功\",\"SourcePath\":\"C:\\\\temp\\\\a.txt\",\"TargetPath\":\"D:\\\\temp\\\\a.txt\"}]");
             var entry = Assert.Single(area.History.List(), x => x.IsLegacy);
             Assert.False(entry.CanUndo);
-            Assert.Contains("不能自动撤销", entry.UndoBlockReason);
+            LegacyDisplay.Contains(entry.UndoBlockReason, "不能自动撤销");
             var undo = area.History.Undo(legacy, null, CancellationToken.None);
             Assert.False(undo.Started);
-            Assert.DoesNotContain("恢复 1", undo.Message);
+            Assert.Contains(L.Get("Phrase.TheOldLogLacksReliableRecovery"), undo.Message, StringComparison.Ordinal);
+            Assert.False(LegacyDisplay.Shows(undo.Message, "Undo.Finished"), undo.Message);
+            Assert.False(LegacyDisplay.Shows(undo.Message, "Undo.FinishedOne"), undo.Message);
             return entry.UndoBlockReason + "；" + undo.Message;
         });
     }

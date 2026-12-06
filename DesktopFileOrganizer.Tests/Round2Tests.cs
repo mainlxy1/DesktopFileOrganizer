@@ -24,7 +24,7 @@ public class Round2Tests
             var item = Probe.One(result, "cancel.txt");
             Assert.Equal(ItemStatus.Cancelled, item.StatusCode);
             Assert.Equal(hash, Evidence.Sha256(path));
-            Assert.Contains("已保留", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "已保留");
             Assert.True(Directory.Exists(Path.Combine(area.Archive, ".dfo-staging")));
             return item.Remark;
         });
@@ -44,7 +44,7 @@ public class Round2Tests
             var item = Probe.One(result, "io.txt");
             Assert.Equal(ItemStatus.Failed, item.StatusCode);
             Assert.Equal(hash, Evidence.Sha256(path));
-            Assert.Contains("已保留", item.Remark);
+            LegacyDisplay.Contains(item.Remark, "已保留");
             Assert.True(Directory.Exists(Path.Combine(area.Archive, ".dfo-staging")));
             return item.Remark;
         });
@@ -354,13 +354,13 @@ public class Round2Tests
             try
             {
                 var recent = scheduler.RunOnceAsync().GetAwaiter().GetResult();
-                Assert.Contains("正在查看预览", recent);
+                LegacyDisplay.Contains(recent, "正在查看预览");
                 Assert.Equal(0, calls);
                 scheduler.LastInteraction = DateTime.Now.AddMinutes(-5);
                 var later = scheduler.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.Equal(1, calls);
                 Assert.Equal(1, expired);
-                Assert.DoesNotContain("正在查看预览", later);
+                LegacyDisplay.DoesNotContain(later, "正在查看预览");
                 return later;
             }
             finally
@@ -422,7 +422,7 @@ public class Round2Tests
             {
                 for (var i = 0; i < 3; i++)
                     first.RunOnceAsync().GetAwaiter().GetResult();
-                Assert.Contains("暂停", first.Status);
+                LegacyDisplay.Contains(first.Status, "暂停");
             }
             finally
             {
@@ -439,11 +439,11 @@ public class Round2Tests
             {
                 second.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.Equal(0, secondCalls);
-                Assert.Contains("暂停", second.Status);
+                LegacyDisplay.Contains(second.Status, "暂停");
                 second.Resume();
                 second.RunOnceAsync().GetAwaiter().GetResult();
                 Assert.Equal(1, secondCalls);
-                Assert.DoesNotContain("连续失败已暂停", second.Status);
+                LegacyDisplay.DoesNotContain(second.Status, "连续失败已暂停");
                 return second.Status;
             }
             finally
@@ -529,7 +529,7 @@ public class Round2Tests
                 Task.WhenAll(first, second).GetAwaiter().GetResult();
                 var results = Task.WhenAll(first, second).GetAwaiter().GetResult();
                 Assert.Equal(1, max);
-                Assert.Contains(results, x => x.Contains("已有整理任务", StringComparison.Ordinal));
+                Assert.Contains(results, x => LegacyDisplay.Matches(x, "已有整理任务"));
                 return "最大重叠 " + max;
             }
             finally
@@ -624,7 +624,7 @@ public class Round2Tests
             var legacy = WriteLegacy(root, "old", Path.Combine(root, "other"));
             var plan = ConfigMigrationService.Inspect(destination, new[] { legacy });
             var message = ConfigMigrationService.Apply(destination, plan.Candidates[0], Path.Combine(root, "backup"), null, Path.Combine(root, "logs"), false);
-            Assert.Contains("未覆盖", message);
+            LegacyDisplay.Contains(message, "未覆盖");
             Assert.Equal(hash, Evidence.Sha256(destination));
             return message;
         });
@@ -667,8 +667,8 @@ public class Round2Tests
         {
             var dir = EnsureExercise();
             Assert.True(File.Exists(Path.Combine(dir, "main-1024x720.png")));
-            Assert.Contains("托盘暂停=", _exerciseLog);
-            Assert.Contains("托盘恢复=", _exerciseLog);
+            LegacyDisplay.Contains(_exerciseLog, "托盘暂停=");
+            LegacyDisplay.Contains(_exerciseLog, "托盘恢复=");
             return _exerciseLog;
         });
     }
@@ -679,8 +679,8 @@ public class Round2Tests
         Evidence.Check("T82", "真实界面：点击托盘暂停和恢复", "日志中的暂停状态随后被恢复", () =>
         {
             EnsureExercise();
-            Assert.Contains("用户已暂停自动整理", _exerciseLog);
-            Assert.Contains("托盘恢复=", _exerciseLog);
+            LegacyDisplay.Contains(_exerciseLog, "用户已暂停自动整理");
+            LegacyDisplay.Contains(_exerciseLog, "托盘恢复=");
             return "已从界面进程日志确认";
         });
     }
@@ -759,7 +759,7 @@ public class Round2Tests
         Evidence.Check("T85", "真实界面：筛选后仍有不可见的已选项目时开始整理", "确认文本写明筛选之外的数量", () =>
         {
             var dir = EnsureExercise();
-            Assert.Contains("筛选之外还有", _exerciseLog);
+            LegacyDisplay.Contains(_exerciseLog, "筛选之外还有");
             return File.ReadAllText(Path.Combine(dir, "exercise-log.txt"));
         });
     }
@@ -773,7 +773,7 @@ public class Round2Tests
             foreach (var name in new[] { "main-1024x720.png", "main-1366x768.png", "main-1920x1080.png", "main-maximized.png", "settings.png", "history.png", "detail.png", "confirm-clean.png", "tray-menu.png" })
                 Assert.True(File.Exists(Path.Combine(dir, name)), name);
             Assert.Contains("DPI=", _exerciseLog);
-            Assert.Contains("整理后成功=", _exerciseLog);
+            LegacyDisplay.Contains(_exerciseLog, "整理后成功=");
             return _exerciseLog + " 125%、150%、200% 系统缩放未执行，因为本机当前是日志中的 DPI。";
         });
     }
@@ -1002,7 +1002,7 @@ public class Round2Tests
             Assert.False(File.Exists(crashFile));
             Assert.True(File.Exists(finding!.Target));
             Assert.Equal("crash-body", File.ReadAllText(finding.Target));
-            Assert.Contains("已保留目标", finding.Message);
+            LegacyDisplay.Contains(finding.Message, "已保留目标");
             history.CleanupUncommittedStaging(new[] { finding });
             Assert.True(File.Exists(finding.Target));
             return;
@@ -1011,7 +1011,7 @@ public class Round2Tests
         Assert.False(File.Exists(crashFile));
         Assert.True(File.Exists(finding!.Target));
         Assert.Equal("crash-body", File.ReadAllText(finding.Target));
-        Assert.Contains("已保留目标", finding.Message);
+        LegacyDisplay.Contains(finding.Message, "已保留目标");
         Assert.False(finding.CanDeleteStaging);
         history.CleanupUncommittedStaging(new[] { finding });
         Assert.True(File.Exists(finding.Target));

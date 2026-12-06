@@ -3,7 +3,7 @@ using DesktopFileOrganizer.Models;
 namespace DesktopFileOrganizer.Services;
 
 /// <summary>
-/// 把扫描进度交给界面。限频只跳过短时间内重复的目录内部更新，不伪造百分比。
+/// 
 /// </summary>
 public sealed class ScanReporter
 {
@@ -16,7 +16,9 @@ public sealed class ScanReporter
         _progress = progress;
     }
 
-    public string Phase { get; set; } = "正在扫描桌面";
+    public ScanPhase PhaseCode { get; set; } = ScanPhase.Enumerating;
+
+    public string Phase => L.Phase(PhaseCode);
 
     public string ScopeName { get; set; } = string.Empty;
 
@@ -37,6 +39,7 @@ public sealed class ScanReporter
         _progress.Report(new ScanProgressInfo
         {
             Phase = Phase,
+            PhaseCode = PhaseCode,
             Stage = stage,
             ScopeName = ScopeName,
             CurrentPath = currentPath,
