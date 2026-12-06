@@ -1327,9 +1327,12 @@ public partial class FrmMain : Form
             foreach (var item in targets)
             {
                 _runCts.Token.ThrowIfCancellationRequested();
-                await Task.Run(() => _clean.ApplyFullScan(item, _applied, _runCts.Token, null, reporter)).ConfigureAwait(false);
+                ProtectionDecision? decision = null;
+                await Task.Run(() => decision = _clean.EvaluateFullScan(item, _applied, _runCts.Token, null, reporter)).ConfigureAwait(false);
                 RunOnUi(() =>
                 {
+                    if (decision != null)
+                        _clean.ApplyFullScanDecision(item, decision);
                     Log(item.Name + L.Get("Z570462fe35") + item.StatusText + " " + item.Remark);
                     ApplyFilter();
                 });
@@ -1659,6 +1662,12 @@ public partial class FrmMain : Form
 
     private void ItemChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => ItemChanged(sender, e));
+            return;
+        }
+
         if (_chromeSuspend > 0)
             return;
         if (e.PropertyName is nameof(FileMoveItem.IsSelected) or nameof(FileMoveItem.StatusCode))

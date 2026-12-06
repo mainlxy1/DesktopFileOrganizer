@@ -460,7 +460,7 @@ public sealed class DesktopCleanService
         Persist(session, item);
     }
 
-    public void ApplyFullScan(FileMoveItem item, AppSetting setting, CancellationToken cancellationToken, IProgress<int>? progress, ScanReporter? reporter = null)
+    public ProtectionDecision EvaluateFullScan(FileMoveItem item, AppSetting setting, CancellationToken cancellationToken, IProgress<int>? progress, ScanReporter? reporter = null)
     {
         if (reporter != null)
         {
@@ -472,7 +472,11 @@ public sealed class DesktopCleanService
             reporter.Report(L.Get("Z8872ba182f"), item.Name, 0, 0, force: true);
         }
 
-        var decision = _protection.Evaluate(item.SourcePath, item.Kind == ItemKind.Directory, setting, _context, InspectionLimits.Full, cancellationToken, progress, reporter);
+        return _protection.Evaluate(item.SourcePath, item.Kind == ItemKind.Directory, setting, _context, InspectionLimits.Full, cancellationToken, progress, reporter);
+    }
+
+    public void ApplyFullScanDecision(FileMoveItem item, ProtectionDecision decision)
+    {
         ApplyDecision(item, decision);
         item.FullScanAccepted = decision.Disposition == ProtectionDisposition.Allow;
         item.IsSelected = item.FullScanAccepted;
@@ -485,6 +489,11 @@ public sealed class DesktopCleanService
         };
         if (decision.Disposition == ProtectionDisposition.Allow && string.IsNullOrWhiteSpace(item.Remark))
             item.Remark = L.Get("Z243ad0eca3");
+    }
+
+    public void ApplyFullScan(FileMoveItem item, AppSetting setting, CancellationToken cancellationToken, IProgress<int>? progress, ScanReporter? reporter = null)
+    {
+        ApplyFullScanDecision(item, EvaluateFullScan(item, setting, cancellationToken, progress, reporter));
     }
 
     private FileMoveItem BuildItem(
