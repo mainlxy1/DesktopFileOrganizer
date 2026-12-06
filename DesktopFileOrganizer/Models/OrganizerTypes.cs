@@ -548,6 +548,8 @@ public sealed class ResidualDirectoryFinding
     public bool CanClean { get; init; }
 
     public string Reason { get; init; } = string.Empty;
+
+    public bool Dismissed { get; init; }
 }
 
 public sealed class ResidualCleanupResult
@@ -584,6 +586,8 @@ public sealed class RecoveryFinding
     public bool SourceExists { get; init; }
 
     public bool CanDeleteStaging { get; init; }
+
+    public bool Dismissed { get; init; }
 }
 
 public sealed class HistoryEntry

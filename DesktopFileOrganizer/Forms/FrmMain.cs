@@ -734,7 +734,7 @@ public partial class FrmMain : Form
         var openStages = _history.ListOpenStages();
         if (openStages.Count > 0)
         {
-            Log(L.Format("Startup.OpenMigrations", openStages.Count));
+            Log(L.Format(openStages.Count == 1 ? "Startup.OpenMigrationsOne" : "Startup.OpenMigrations", openStages.Count));
             var sourceRemains = openStages.Any(line =>
                 line.Stage is MoveStages.Committed or MoveStages.Partial
                 && !string.IsNullOrWhiteSpace(line.Source)
@@ -1060,8 +1060,8 @@ public partial class FrmMain : Form
             item.StatusCode = ItemStatus.Protected;
             var shown = string.IsNullOrWhiteSpace(hit.Target) ? L.Get("Z10cf5477a8") : hit.Target;
             item.Remark = string.IsNullOrWhiteSpace(hit.Staging)
-                ? L.Get("Zfabaaf490d") + shown
-                : L.Get("Zfa90b6e777") + hit.Staging + L.Get("Z4ad34a90bf");
+                ? L.Format("Organize.StillOpenTarget", shown)
+                : L.Format("Organize.StillOpenCopy", hit.Staging);
             blocked.Add(item.Id);
         }
 
@@ -1277,7 +1277,7 @@ public partial class FrmMain : Form
         }
 
         var count = _history.CountUndoCandidates(latest.FilePath);
-        if (!Confirm(L.Get("Main.UndoLast"), L.Format("Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7"), "confirm-undo.png"))
+        if (!Confirm(L.Get("Main.UndoLast"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7"), "confirm-undo.png"))
             return;
 
         if (!_host.TryBegin(CleanTrigger.Manual))
@@ -1821,9 +1821,7 @@ public partial class FrmMain : Form
         SetLabel(_lblSuccess, success.ToString());
         SetLabel(_lblPartial, partial.ToString());
         SetLabel(_lblFailed, failed.ToString());
-        var selectedText = hidden > 0
-            ? L.Format("Main.SelectedHidden", executable, hidden)
-            : L.Format("Main.Selected", executable);
+        var selectedText = SelectedSummary(executable, hidden);
         if (_lblSelected.Text != selectedText)
         {
             _lblSelected.Text = selectedText;
@@ -1863,6 +1861,20 @@ public partial class FrmMain : Form
         UpdateTray();
         if (!_pinStatus && !_previewValid && _items.Count > 0 && !_host.IsRunning && !_preparing && !_scanning)
             SetStatus(string.IsNullOrWhiteSpace(_invalidReason) ? L.Get("Z6247055458") : _invalidReason);
+    }
+
+    private static string SelectedSummary(int executable, int hidden)
+    {
+        if (hidden <= 0)
+            return L.Format(executable == 1 ? "Main.SelectedOne" : "Main.Selected", executable);
+        var key = (executable == 1, hidden == 1) switch
+        {
+            (true, true) => "Main.SelectedHiddenOneOne",
+            (true, false) => "Main.SelectedHiddenOne",
+            (false, true) => "Main.SelectedHiddenManyOne",
+            _ => "Main.SelectedHidden"
+        };
+        return L.Format(key, executable, hidden);
     }
 
     private static void SetLabel(Label label, string text)

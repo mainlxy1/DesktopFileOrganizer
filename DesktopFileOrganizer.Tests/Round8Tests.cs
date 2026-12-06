@@ -189,7 +189,7 @@ public class Round8Tests
                 Item(grid, "a.txt").IsSelected = false;
                 Assert.Equal("2", pending.Text);
                 var selectedText = Find<LinkLabel>(form, "selectedLink").Text;
-                Assert.True(selectedText.Contains("已选1项", StringComparison.Ordinal) || selectedText.Contains("1 selected", StringComparison.Ordinal), selectedText);
+                Assert.Contains(L.Format("Main.SelectedOne", 1), selectedText, StringComparison.Ordinal);
                 Assert.False(Find<Button>(form, "start").Enabled == false && pending.Text == "0");
                 return pending.Text + " " + Find<LinkLabel>(form, "selectedLink").Text;
             });

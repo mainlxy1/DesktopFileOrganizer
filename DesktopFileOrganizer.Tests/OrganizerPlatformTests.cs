@@ -279,11 +279,11 @@ public class OrganizerPlatformTests
                     var en = name + " | " + enStatus + " | selected=" + selected;
                     Assert.True(report.Contains(zh, StringComparison.Ordinal) || report.Contains(en, StringComparison.Ordinal), name + Environment.NewLine + report);
                 }
-                Expect("launch.lnk", "留在原处", "Leave in place", "False");
-                Expect("PAGE.URL", "留在原处", "Leave in place", "False");
-                Expect("MerchandiseManagementSystem.appref-ms", "留在原处", "Leave in place", "False");
+                Expect("launch.lnk", "保留", "Kept", "False");
+                Expect("PAGE.URL", "保留", "Kept", "False");
+                Expect("MerchandiseManagementSystem.appref-ms", "保留", "Kept", "False");
                 Expect("tool.exe", "需要你确认", "Needs your OK", "False");
-                Expect("proj", "留在原处", "Leave in place", "False");
+                Expect("proj", "保留", "Kept", "False");
                 Expect("a.pdf", "可以整理", "Ready to organize", "True");
                 Expect("docs", "可以整理", "Ready to organize", "True");
                 Assert.Contains("SIZE 1200x800 OK", report);

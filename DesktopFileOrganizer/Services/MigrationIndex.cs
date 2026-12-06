@@ -144,6 +144,10 @@ public sealed class MigrationIndex
         }
     }
 
+    internal static string? HoldPath { get; set; }
+
+    internal static Action? WhileOpen { get; set; }
+
     internal static Dictionary<string, JournalLine> ReadLastLines(string journalPath)
     {
         var map = new Dictionary<string, JournalLine>(StringComparer.Ordinal);
@@ -157,6 +161,8 @@ public sealed class MigrationIndex
         // Share the journal with a writer. File.ReadLines uses FileShare.Read and makes an organize or undo append fail.
         using var stream = new FileStream(journalPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         using var reader = new StreamReader(stream);
+        if (WhileOpen != null && string.Equals(journalPath, HoldPath, StringComparison.OrdinalIgnoreCase))
+            WhileOpen();
         while (reader.ReadLine() is { } raw)
         {
             if (pending.Length == 0 && string.IsNullOrWhiteSpace(raw))

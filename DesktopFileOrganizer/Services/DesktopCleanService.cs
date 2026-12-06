@@ -213,10 +213,9 @@ public sealed class DesktopCleanService
                 var shown = string.IsNullOrWhiteSpace(actual) ? L.Get("Z10cf5477a8") : actual;
                 if (!string.IsNullOrWhiteSpace(actual))
                     item.TargetPath = actual;
-                var text = L.Get("Z921dcebeb1");
-                text += string.IsNullOrWhiteSpace(staging)
-                    ? L.Get("Z73e031450d") + shown
-                    : L.Get("Z942f7e3f3e") + staging + L.Get("Z4ad34a90bf");
+                var text = string.IsNullOrWhiteSpace(staging)
+                    ? L.Format("Organize.StillOpenTarget", shown)
+                    : L.Format("Organize.StillOpenCopy", staging);
                 Mark(item, ItemStatus.Protected, text, text);
                 item.IsSelected = false;
                 if (!TryPersist(session, item))

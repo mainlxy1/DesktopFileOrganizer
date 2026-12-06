@@ -10,8 +10,15 @@ public sealed class FrmAttention : Form
     private readonly IReadOnlyList<string> _whitelist;
     private readonly ListView _list = new();
     private readonly Label _hint = new();
+    private readonly CheckBox _showDismissed = new();
     private List<AttentionRow> _rows = new();
     private CancellationTokenSource _loadCancel = new();
+
+    internal static bool AutomateDialogs { get; set; }
+
+    internal static DialogResult AutomatedAnswer { get; set; } = DialogResult.Yes;
+
+    internal static List<string> Dialogs { get; } = new();
 
     public FrmAttention(CleanHistoryService history, CleanExecutionHost host, IEnumerable<string>? whitelist)
     {
@@ -64,11 +71,17 @@ public sealed class FrmAttention : Form
         temporary.Click += (_, _) => OpenSelected(row => row.TemporaryCopy);
         archive.Click += (_, _) => OpenSelected(row => row.ArchiveFolder);
         original.Click += (_, _) => OpenSelected(row => row.OriginalFolder);
+        _showDismissed.Name = "showDismissed";
+        _showDismissed.Text = L.Get("Attention.ShowDismissed");
+        _showDismissed.AutoSize = true;
+        _showDismissed.Margin = new Padding(0, 8, 16, 0);
+        _showDismissed.CheckedChanged += async (_, _) => await ReloadAsync();
         buttons.Controls.Add(close);
         buttons.Controls.Add(dismiss);
         buttons.Controls.Add(temporary);
         buttons.Controls.Add(archive);
         buttons.Controls.Add(original);
+        buttons.Controls.Add(_showDismissed);
         root.Controls.Add(_hint, 0, 0);
         root.Controls.Add(listHost, 0, 1);
         root.Controls.Add(buttons, 0, 2);
@@ -84,10 +97,11 @@ public sealed class FrmAttention : Form
         _loadCancel = new CancellationTokenSource();
         var token = _loadCancel.Token;
         _hint.Text = L.Get("Attention.Loading");
+        var includeDismissed = _showDismissed.Checked;
         List<AttentionRow> rows;
         try
         {
-            rows = await Task.Run(() => LoadRows(_history, _whitelist, token), token).ConfigureAwait(true);
+            rows = await Task.Run(() => LoadRows(_history, _whitelist, token, includeDismissed), token).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
         {
@@ -102,7 +116,7 @@ public sealed class FrmAttention : Form
             return;
         }
 
-        if (IsDisposed)
+        if (IsDisposed || token.IsCancellationRequested)
             return;
         _rows = rows;
         _list.Items.Clear();
@@ -116,11 +130,11 @@ public sealed class FrmAttention : Form
         _hint.Text = rows.Count == 0 ? L.Get("Attention.Empty") : L.Count(rows.Count, "Attention.CountOne", "Attention.Count");
     }
 
-    private static List<AttentionRow> LoadRows(CleanHistoryService history, IEnumerable<string>? whitelist, CancellationToken cancellationToken)
+    private static List<AttentionRow> LoadRows(CleanHistoryService history, IEnumerable<string>? whitelist, CancellationToken cancellationToken, bool includeDismissed)
     {
         var rows = new List<AttentionRow>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var finding in history.InspectRecovery(cancellationToken))
+        foreach (var finding in history.InspectRecovery(cancellationToken, includeDismissed))
         {
             var key = finding.BatchId + "|" + finding.ItemId;
             if (!seen.Add(key))
@@ -128,7 +142,7 @@ public sealed class FrmAttention : Form
             rows.Add(new AttentionRow
             {
                 Name = DisplayName(finding.Source, finding.Target, finding.ItemId),
-                Explanation = finding.Message,
+                Explanation = Note(finding.Dismissed, finding.Message),
                 OriginalFolder = Folder(finding.Source),
                 ArchiveFolder = Folder(finding.Target),
                 TemporaryCopy = finding.Staging ?? string.Empty,
@@ -137,7 +151,7 @@ public sealed class FrmAttention : Form
             });
         }
 
-        foreach (var finding in history.InspectResidualDirectories(whitelist, cancellationToken))
+        foreach (var finding in history.InspectResidualDirectories(whitelist, cancellationToken, includeDismissed))
         {
             var key = finding.BatchId + "|" + finding.ItemId;
             if (!seen.Add(key))
@@ -145,7 +159,7 @@ public sealed class FrmAttention : Form
             rows.Add(new AttentionRow
             {
                 Name = string.IsNullOrWhiteSpace(finding.Name) ? L.Get("Attention.Unnamed") : finding.Name,
-                Explanation = finding.Reason,
+                Explanation = Note(finding.Dismissed, finding.Reason),
                 OriginalFolder = Folder(finding.Source),
                 ArchiveFolder = Folder(finding.Target),
                 TemporaryCopy = string.Empty,
@@ -157,43 +171,45 @@ public sealed class FrmAttention : Form
         return rows;
     }
 
+    private static string Note(bool dismissed, string text)
+        => dismissed ? L.Format("Attention.DismissedNote", text) : text;
+
     private void DismissSelected()
     {
         if (_list.SelectedItems.Count == 0 || _list.SelectedItems[0].Tag is not AttentionRow row)
         {
-            MessageBox.Show(this, L.Get("Attention.PickOne"), L.Get("Attention.Title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        var explain = string.IsNullOrWhiteSpace(row.TemporaryCopy)
-            ? L.Format("Attention.DismissExplain", row.Name)
-            : L.Format("Attention.DismissExplainCopy", row.Name, row.TemporaryCopy);
-        var answer = MessageBox.Show(this, explain, L.Get("Attention.Dismiss"), MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-        if (answer != DialogResult.Yes)
-            return;
-        if (string.IsNullOrWhiteSpace(row.BatchFile) || string.IsNullOrWhiteSpace(row.ItemId))
-        {
-            MessageBox.Show(this, L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ask(L.Get("Attention.PickOne"), L.Get("Attention.Title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            MessageBox.Show(this, L.Get("Zb921e3730b"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ask(L.Get("Zb921e3730b"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         try
         {
-            if (_history.AcknowledgeItem(row.BatchFile, row.ItemId) == 0)
+            var explain = string.IsNullOrWhiteSpace(row.TemporaryCopy)
+                ? L.Format("Attention.DismissExplain", row.Name)
+                : L.Format("Attention.DismissExplainCopy", row.Name, row.TemporaryCopy);
+            if (Ask(explain, L.Get("Attention.Dismiss"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes)
+                return;
+            if (string.IsNullOrWhiteSpace(row.BatchFile) || string.IsNullOrWhiteSpace(row.ItemId))
             {
-                MessageBox.Show(this, L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Ask(L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
+
+            var result = _history.DismissItem(row.BatchFile, row.ItemId);
+            if (result == 0)
+                Ask(L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            else if (result < 0)
+                Ask(L.Get("Attention.AlreadyDismissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, ex.Message, L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Ask(ex.Message, L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
         finally
@@ -202,6 +218,17 @@ public sealed class FrmAttention : Form
         }
 
         _ = ReloadAsync();
+    }
+
+    private DialogResult Ask(string text, string title, MessageBoxButtons buttons, MessageBoxIcon icon)
+    {
+        if (AutomateDialogs)
+        {
+            Dialogs.Add(text);
+            return buttons == MessageBoxButtons.YesNo ? AutomatedAnswer : DialogResult.OK;
+        }
+
+        return MessageBox.Show(this, text, title, buttons, icon);
     }
 
     private void OpenSelected(Func<AttentionRow, string> pathOf)

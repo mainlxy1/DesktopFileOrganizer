@@ -50,8 +50,10 @@ public sealed class FrmHistory : Form
         {
             if (e.KeyCode != Keys.F5)
                 return;
-            Reload();
             e.Handled = true;
+            if (_undoing)
+                return;
+            Reload();
         };
 
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 2, BackColor = UiTheme.AppBack };
@@ -67,6 +69,7 @@ public sealed class FrmHistory : Form
         open.Name = "openArchive";
         _attention.Name = "needsAttention";
         close.Name = "closeHistory";
+        CancelButton = close;
         undo.Click += async (_, _) => await UndoSelectedAsync();
         open.Click += (_, _) => OpenSelected();
         _attention.Click += (_, _) => ShowAttention();
@@ -257,7 +260,7 @@ public sealed class FrmHistory : Form
 
         var when = entry.Time.ToString("yyyy-MM-dd HH:mm");
         var count = _history.CountUndoCandidates(entry.FilePath);
-        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format("Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7")))
+        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7")))
         {
             if (confirm.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -265,6 +268,7 @@ public sealed class FrmHistory : Form
 
         if (!EnterExclusive())
             return;
+        _countCancel.Cancel();
         SetLocked(true);
         using var cancel = new CancellationTokenSource();
         _undoCancel = cancel;
@@ -349,7 +353,7 @@ public sealed class FrmHistory : Form
 
         if (IsDisposed || token.IsCancellationRequested)
             return;
-        _attention.Text = L.Format("History.NeedsAttention", count);
+        _attention.Text = L.Format(count == 1 ? "History.NeedsAttentionOne" : "History.NeedsAttention", count);
     }
 
     private bool EnterExclusive()
@@ -394,7 +398,7 @@ public sealed class FrmHistory : Form
 
     private void LeaveExclusive()
     {
-        _host?.End();
+        _host.End();
         var stillOpen = !IsDisposed && Visible;
         try
         {
@@ -405,6 +409,28 @@ public sealed class FrmHistory : Form
             _ = ex.Message;
         }
     }
+
+#if DFO_TEST_DRIVER
+    public async Task UndoForTestAsync(string batchFile)
+    {
+        if (!EnterExclusive())
+            return;
+        _countCancel.Cancel();
+        SetLocked(true);
+        using var cancel = new CancellationTokenSource();
+        _undoCancel = cancel;
+        try
+        {
+            await UiUndo.RunAsync(this, _history, batchFile, _ => true, cancel);
+        }
+        finally
+        {
+            _undoCancel = null;
+            SetLocked(false);
+            LeaveExclusive();
+        }
+    }
+#endif
 }
 
 public static class HistoryLabels

@@ -217,7 +217,7 @@ public class Round5Tests
                 var second = area.Execute(area.Preview(), mode: CleanMode.Manual);
                 var again = Probe.One(second, "again.txt");
                 Assert.Equal(ItemStatus.Protected, again.StatusCode);
-                LegacyDisplay.Contains(again.Remark, "未完成迁移");
+                Assert.True(LegacyDisplay.Shows(again.Remark, "Organize.StillOpenTarget") || LegacyDisplay.Shows(again.Remark, "Organize.StillOpenCopy"), again.Remark);
                 Assert.Contains(Probe.One(first, "again.txt").TargetPath, again.Remark);
                 Assert.Equal(1, Directory.EnumerateFiles(area.Archive, "again.txt", SearchOption.AllDirectories)
                     .Count(file => !file.Contains(".dfo-staging", StringComparison.OrdinalIgnoreCase)));

@@ -95,6 +95,10 @@ public sealed class CleanHistoryService
 
     public Action<int>? AfterUndoItemSaved { get; set; }
 
+    public Action? BeforeUndoWork { get; set; }
+
+    internal const string DismissedDetail = "dismissed";
+
     public int LastIndexReads { get; private set; }
 
     public void InvalidateIndex()
@@ -150,6 +154,48 @@ public sealed class CleanHistoryService
         if (count > 0)
             return count;
         return AppendAcknowledged(batchFile, itemId);
+    }
+
+    public int DismissItem(string batchFile, string itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId))
+            return 0;
+        CleanBatchRecord? record;
+        try
+        {
+            record = LoadBatch(batchFile);
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new IOException(ex.Message, ex);
+        }
+
+        if (record == null || string.IsNullOrWhiteSpace(record.BatchId))
+            return 0;
+        var item = record.Items.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.Ordinal));
+        if (item == null)
+            return 0;
+        var journal = Path.Combine(_logsDirectory, "batches", record.BatchId + ".journal.jsonl");
+        if (File.Exists(journal))
+        {
+            var last = ReadLastLines(journal);
+            if (last.TryGetValue(itemId, out var line) && IsDismissed(line))
+                return -1;
+        }
+
+        BatchSession.Append(journal, new JournalLine
+        {
+            Time = DateTime.Now,
+            ItemId = itemId,
+            Stage = MoveStages.Acknowledged,
+            Source = item.SourcePath,
+            Target = item.ActualTargetPath,
+            Staging = item.StagingPath,
+            ContentHash = item.ContentHash,
+            Detail = DismissedDetail
+        });
+        InvalidateIndex();
+        return 1;
     }
 
     private int AppendAcknowledged(string batchFile, string itemId)
@@ -232,10 +278,10 @@ public sealed class CleanHistoryService
 
     public int CountNeedsAttention(IEnumerable<string>? whitelist, CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        var open = ListOpenStages().Count;
-        cancellationToken.ThrowIfCancellationRequested();
-        return open + InspectResidualDirectories(whitelist, cancellationToken).Count;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        CollectRecoveryKeys(seen, includeDismissed: false, cancellationToken);
+        CollectResidualKeys(seen, whitelist, includeDismissed: false, cancellationToken);
+        return seen.Count;
     }
 
     public int CountUndoCandidates(string batchFile)
@@ -246,7 +292,7 @@ public sealed class CleanHistoryService
         return record.Items.Count(UndoCandidate);
     }
 
-    public IReadOnlyList<ResidualDirectoryFinding> InspectResidualDirectories(IEnumerable<string>? whitelist = null, CancellationToken cancellationToken = default)
+    public IReadOnlyList<ResidualDirectoryFinding> InspectResidualDirectories(IEnumerable<string>? whitelist = null, CancellationToken cancellationToken = default, bool includeDismissed = false)
     {
         var names = WhiteNames(whitelist);
         var findings = new List<ResidualDirectoryFinding>();
@@ -268,12 +314,42 @@ public sealed class CleanHistoryService
 
             if (record == null)
                 continue;
+            var journal = Path.Combine(batchDir, record.BatchId + ".journal.jsonl");
+            Dictionary<string, JournalLine> last = new(StringComparer.Ordinal);
+            if (File.Exists(journal))
+            {
+                try
+                {
+                    last = ReadLastLines(journal);
+                }
+                catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+                {
+                    _ = ex.Message;
+                }
+            }
+
             foreach (var item in record.Items)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!IsDirectoryItem(item) || HistoryCodes.Status(item) != ItemStatus.PartialComplete || item.ResidualCleaned)
+                last.TryGetValue(item.ItemId, out var line);
+                var dismissed = IsDismissed(line);
+                if (!IncludeResidual(item, dismissed, includeDismissed))
                     continue;
-                findings.Add(DescribeResidual(file, record, item, names));
+                var finding = DescribeResidual(file, record, item, names, cancellationToken);
+                findings.Add(new ResidualDirectoryFinding
+                {
+                    BatchFile = finding.BatchFile,
+                    BatchId = finding.BatchId,
+                    ItemId = finding.ItemId,
+                    Name = finding.Name,
+                    Source = finding.Source,
+                    Target = finding.Target,
+                    OriginalFailure = finding.OriginalFailure,
+                    FailureCode = finding.FailureCode,
+                    CanClean = finding.CanClean,
+                    Reason = finding.Reason,
+                    Dismissed = dismissed
+                });
             }
         }
 
@@ -301,7 +377,7 @@ public sealed class CleanHistoryService
     private static bool IsDirectoryItem(CleanBatchItemRecord item)
         => HistoryCodes.Kind(item) == ItemKind.Directory;
 
-    private ResidualDirectoryFinding DescribeResidual(string file, CleanBatchRecord record, CleanBatchItemRecord item, ISet<string> whitelist)
+    private ResidualDirectoryFinding DescribeResidual(string file, CleanBatchRecord record, CleanBatchItemRecord item, ISet<string> whitelist, CancellationToken cancellationToken)
     {
         var finding = new ResidualDirectoryFinding
         {
@@ -315,7 +391,7 @@ public sealed class CleanHistoryService
             FailureCode = item.FailureCode
         };
         string reason;
-        var can = ResidualEligible(item, whitelist, out reason);
+        var can = ResidualEligible(item, whitelist, cancellationToken, out reason);
         return new ResidualDirectoryFinding
         {
             BatchFile = finding.BatchFile,
@@ -331,7 +407,7 @@ public sealed class CleanHistoryService
         };
     }
 
-    private bool ResidualEligible(CleanBatchItemRecord item, ISet<string> whitelist, out string reason)
+    private bool ResidualEligible(CleanBatchItemRecord item, ISet<string> whitelist, CancellationToken cancellationToken, out string reason)
     {
         reason = string.Empty;
         if (item.ResidualCleaned)
@@ -454,7 +530,7 @@ public sealed class CleanHistoryService
         string hash;
         try
         {
-            hash = _move.ComputeContentHash(item.ActualTargetPath, true);
+            hash = _move.ComputeContentHash(item.ActualTargetPath, true, cancellationToken);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -636,7 +712,7 @@ public sealed class CleanHistoryService
             {
                 try
                 {
-                    var record = JsonHelper.Deserialize<CleanBatchRecord>(File.ReadAllText(file));
+                    var record = JsonHelper.Deserialize<CleanBatchRecord>(AtomicFile.ReadAllText(file));
                     if (record == null || record.SchemaVersion < 2)
                     {
                         result.Add(Unreadable(file, L.Get("Z20ad80abc7")));
@@ -672,7 +748,7 @@ public sealed class CleanHistoryService
             {
                 try
                 {
-                    var text = File.ReadAllText(file);
+                    var text = AtomicFile.ReadAllText(file);
                     if (!text.TrimStart().StartsWith('['))
                         continue;
                     var items = JsonHelper.Deserialize<List<CleanLogItem>>(text) ?? new List<CleanLogItem>();
@@ -708,7 +784,7 @@ public sealed class CleanHistoryService
 
     public CleanBatchRecord? LoadBatch(string path)
     {
-        var record = JsonHelper.Deserialize<CleanBatchRecord>(File.ReadAllText(path));
+        var record = JsonHelper.Deserialize<CleanBatchRecord>(AtomicFile.ReadAllText(path));
         if (record == null)
             return null;
         OverlayJournal(record, Path.ChangeExtension(path, ".journal.jsonl"));
@@ -717,7 +793,7 @@ public sealed class CleanHistoryService
 
     public string ReadDetail(HistoryEntry entry)
     {
-        return File.ReadAllText(entry.FilePath);
+        return AtomicFile.ReadAllText(entry.FilePath);
     }
 
     public UndoResult Undo(string batchFilePath, Func<CleanBatchItemRecord, bool>? confirmModified, CancellationToken cancellationToken)
@@ -741,6 +817,7 @@ public sealed class CleanHistoryService
 
         var outcomes = new List<UndoItemOutcome>();
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        BeforeUndoWork?.Invoke();
         foreach (var item in record.Items.Where(UndoCandidate).ToList())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -764,11 +841,11 @@ public sealed class CleanHistoryService
             Items = outcomes,
             Message = outcomes.Count == 0
                 ? L.Get("Zb9fa457c95")
-                : L.Format("Undo.Finished", restored, failed)
+                : L.Format(restored == 1 ? "Undo.FinishedOne" : "Undo.Finished", restored, failed)
         };
     }
 
-    public IReadOnlyList<RecoveryFinding> InspectRecovery(CancellationToken cancellationToken = default)
+    public IReadOnlyList<RecoveryFinding> InspectRecovery(CancellationToken cancellationToken = default, bool includeDismissed = false)
     {
         var findings = new List<RecoveryFinding>();
         var batchDir = Path.Combine(_logsDirectory, "batches");
@@ -798,10 +875,7 @@ public sealed class CleanHistoryService
                 var sourceExists = !string.IsNullOrWhiteSpace(line.Source) && (File.Exists(line.Source) || Directory.Exists(line.Source));
                 var stagingExists = !string.IsNullOrWhiteSpace(line.Staging) && (File.Exists(line.Staging) || Directory.Exists(line.Staging));
                 var targetExists = !string.IsNullOrWhiteSpace(line.Target) && (File.Exists(line.Target) || Directory.Exists(line.Target));
-                if (line.Stage == MoveStages.Completed)
-                    continue;
-                var unfinished = line.Stage is MoveStages.Verified or MoveStages.Copying or MoveStages.Planned or MoveStages.SourceDeleting or MoveStages.Partial or MoveStages.Committed;
-                if (!unfinished && !stagingExists)
+                if (!IncludeRecovery(line, sourceExists, stagingExists, includeDismissed))
                     continue;
 
                 var samePath = false;
@@ -818,8 +892,8 @@ public sealed class CleanHistoryService
                 }
 
                 var hasHash = !string.IsNullOrWhiteSpace(line.ContentHash);
-                var sourceHashMatches = hasHash && sourceExists && ContentHashMatches(line.Source, line.ContentHash);
-                var stagingHashMatches = hasHash && stagingExists && !samePath && ContentHashMatches(line.Staging, line.ContentHash);
+                var sourceHashMatches = hasHash && sourceExists && ContentHashMatches(line.Source, line.ContentHash, cancellationToken);
+                var stagingHashMatches = hasHash && stagingExists && !samePath && ContentHashMatches(line.Staging, line.ContentHash, cancellationToken);
                 var canDelete = false;
 
                 findings.Add(new RecoveryFinding
@@ -832,6 +906,7 @@ public sealed class CleanHistoryService
                     Staging = line.Staging,
                     Stage = line.Stage,
                     ContentHash = line.ContentHash,
+                    Dismissed = IsDismissed(line),
                     SourceExists = sourceExists,
                     CanDeleteStaging = canDelete,
                     Kind = ClassifyRecovery(line.Stage, sourceExists, stagingExists),
@@ -1048,14 +1123,121 @@ public sealed class CleanHistoryService
         CountsKnown = false
     };
 
-    private bool ContentHashMatches(string path, string expectedHash)
+    private static bool IsDismissed(JournalLine? line)
+        => line != null && string.Equals(line.Detail, DismissedDetail, StringComparison.Ordinal);
+
+    private static bool IncludeRecovery(JournalLine line, bool sourceExists, bool stagingExists, bool includeDismissed)
+    {
+        if (line.Stage == MoveStages.Completed)
+            return false;
+        if (IsDismissed(line))
+            return includeDismissed && (sourceExists || stagingExists);
+        if (line.Stage is MoveStages.Partial or MoveStages.Committed)
+            return sourceExists || stagingExists;
+        var unfinished = line.Stage is MoveStages.Verified or MoveStages.Copying or MoveStages.Planned or MoveStages.SourceDeleting;
+        return unfinished || stagingExists;
+    }
+
+    private static bool IncludeResidual(CleanBatchItemRecord item, bool dismissed, bool includeDismissed)
+    {
+        if (dismissed && !includeDismissed)
+            return false;
+        if (!IsDirectoryItem(item) || HistoryCodes.Status(item) != ItemStatus.PartialComplete || item.ResidualCleaned)
+            return false;
+        return !string.IsNullOrWhiteSpace(item.SourcePath) && Directory.Exists(item.SourcePath);
+    }
+
+    private void CollectRecoveryKeys(HashSet<string> seen, bool includeDismissed, CancellationToken cancellationToken)
+    {
+        var batchDir = Path.Combine(_logsDirectory, "batches");
+        if (!Directory.Exists(batchDir))
+            return;
+        foreach (var journal in Directory.GetFiles(batchDir, "*.journal.jsonl"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Dictionary<string, JournalLine> last;
+            try
+            {
+                last = ReadLastLines(journal);
+            }
+            catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+            {
+                _ = ex.Message;
+                seen.Add("|");
+                continue;
+            }
+
+            var batchId = Path.GetFileNameWithoutExtension(journal).Replace(".journal", string.Empty, StringComparison.Ordinal);
+            foreach (var line in last.Values)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var sourceExists = !string.IsNullOrWhiteSpace(line.Source) && (File.Exists(line.Source) || Directory.Exists(line.Source));
+                var stagingExists = !string.IsNullOrWhiteSpace(line.Staging) && (File.Exists(line.Staging) || Directory.Exists(line.Staging));
+                if (!IncludeRecovery(line, sourceExists, stagingExists, includeDismissed))
+                    continue;
+                seen.Add(batchId + "|" + line.ItemId);
+            }
+        }
+    }
+
+    private void CollectResidualKeys(HashSet<string> seen, IEnumerable<string>? whitelist, bool includeDismissed, CancellationToken cancellationToken)
+    {
+        _ = whitelist;
+        var batchDir = Path.Combine(_logsDirectory, "batches");
+        if (!Directory.Exists(batchDir))
+            return;
+        foreach (var file in Directory.GetFiles(batchDir, "*.json"))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (file.EndsWith(".journal.jsonl", StringComparison.OrdinalIgnoreCase))
+                continue;
+            CleanBatchRecord? record;
+            try
+            {
+                record = LoadBatch(file);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                _ = ex.Message;
+                seen.Add("|");
+                continue;
+            }
+
+            if (record == null)
+                continue;
+            Dictionary<string, JournalLine> last = new(StringComparer.Ordinal);
+            var journal = Path.Combine(batchDir, record.BatchId + ".journal.jsonl");
+            if (File.Exists(journal))
+            {
+                try
+                {
+                    last = ReadLastLines(journal);
+                }
+                catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
+                {
+                    _ = ex.Message;
+                }
+            }
+
+            foreach (var item in record.Items)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                last.TryGetValue(item.ItemId, out var line);
+                if (!IncludeResidual(item, IsDismissed(line), includeDismissed))
+                    continue;
+                seen.Add(record.BatchId + "|" + item.ItemId);
+            }
+        }
+    }
+
+    private bool ContentHashMatches(string path, string expectedHash, CancellationToken cancellationToken)
     {
         try
         {
             if (string.IsNullOrWhiteSpace(path) || (!File.Exists(path) && !Directory.Exists(path)))
                 return false;
             var isDirectory = Directory.Exists(path);
-            var actual = _move.ComputeContentHash(path, isDirectory);
+            var actual = _move.ComputeContentHash(path, isDirectory, cancellationToken);
             return string.Equals(actual, expectedHash, StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)

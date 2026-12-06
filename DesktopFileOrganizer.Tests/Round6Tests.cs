@@ -30,8 +30,8 @@ public class Round6Tests
             var second = area.Execute(area.Preview());
             var blocked = Probe.One(second, "bundle");
             Assert.Equal(ItemStatus.Protected, blocked.StatusCode);
-            LegacyDisplay.Contains(blocked.Remark, "临时副本：");
-            LegacyDisplay.Contains(blocked.Remark, "不会自动删除");
+            Assert.True(LegacyDisplay.Shows(blocked.Remark, "Organize.StillOpenCopy"), blocked.Remark);
+            Assert.True(blocked.Remark.Contains("不会删除", StringComparison.Ordinal) || blocked.Remark.Contains("Nothing is deleted", StringComparison.Ordinal), blocked.Remark);
             Assert.Contains(Path.GetDirectoryName(before[0])!, blocked.Remark);
             var after = Directory.EnumerateFiles(stagingRoot, "*", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToList();
             Assert.Equal(before, after);

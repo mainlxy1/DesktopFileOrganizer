@@ -634,7 +634,7 @@ public class VerificationFollowUpTests
     }
 
     [Fact]
-    public void Changed_file_undo_asks_on_an_sta_thread()
+    public void Changed_file_undo_confirm_runs_on_the_caller_thread()
     {
         Exception? error = null;
         var done = new ManualResetEventSlim(false);
@@ -680,9 +680,50 @@ public class VerificationFollowUpTests
     [Fact]
     public void Journal_reader_shares_the_file_with_a_writer()
     {
-        var root = ResourceCompletenessTests.RepoRoot();
-        var source = File.ReadAllText(Path.Combine(root, "DesktopFileOrganizer", "Services", "MigrationIndex.cs"));
-        Assert.Contains("FileShare.ReadWrite", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.ReadLines", source, StringComparison.Ordinal);
+        var dir = Path.Combine(Path.GetTempPath(), "dfo-journal-share-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var journal = Path.Combine(dir, "kept.journal.jsonl");
+        File.WriteAllText(journal, string.Empty);
+        MigrationIndex.HoldPath = journal;
+        MigrationIndex.WhileOpen = () => BatchSession.Append(journal, new JournalLine
+        {
+            Time = DateTime.Now,
+            ItemId = "kept",
+            Stage = MoveStages.Planned
+        });
+        try
+        {
+            MigrationIndex.ReadLastLines(journal);
+            Assert.Contains("\"kept\"", File.ReadAllText(journal), StringComparison.Ordinal);
+        }
+        finally
+        {
+            MigrationIndex.WhileOpen = null;
+            MigrationIndex.HoldPath = null;
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void Batch_reader_shares_the_file_with_a_replace()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "dfo-batch-share-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var batch = Path.Combine(dir, "kept.json");
+        File.WriteAllText(batch, "{\"before\":true}");
+        AtomicFile.HoldPath = batch;
+        AtomicFile.WhileFileOpen = () => AtomicFile.WriteAllText(batch, "{\"after\":true}");
+        try
+        {
+            var text = AtomicFile.ReadAllText(batch);
+            Assert.Contains("before", text, StringComparison.Ordinal);
+            Assert.Contains("after", File.ReadAllText(batch), StringComparison.Ordinal);
+        }
+        finally
+        {
+            AtomicFile.WhileFileOpen = null;
+            AtomicFile.HoldPath = null;
+            Directory.Delete(dir, true);
+        }
     }
 }

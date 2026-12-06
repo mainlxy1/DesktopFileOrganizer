@@ -18,8 +18,15 @@ public sealed class SafeMoveService
         _paths = paths ?? new PathValidationService();
     }
 
+    public static int ContentHashCalls => System.Threading.Interlocked.CompareExchange(ref _contentHashCalls, 0, 0);
+
+    public static void ResetContentHashCalls() => System.Threading.Interlocked.Exchange(ref _contentHashCalls, 0);
+
+    private static int _contentHashCalls;
+
     public string ComputeContentHash(string path, bool isDirectory, CancellationToken cancellationToken = default)
     {
+        System.Threading.Interlocked.Increment(ref _contentHashCalls);
         return HashTree(path, isDirectory, cancellationToken).Hash;
     }
 

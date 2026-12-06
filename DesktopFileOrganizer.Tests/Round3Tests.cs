@@ -187,7 +187,7 @@ public class Round3Tests
             var preview = area.Preview();
             var item = Probe.One(preview, "deep-notes");
             Assert.Equal(ItemStatus.NeedsFullScan, item.StatusCode);
-            LegacyDisplay.Contains(item.Remark, "需要完整安全扫描");
+            LegacyDisplay.Contains(item.Remark, "需要先检查这个大文件夹");
             area.Service.ApplyFullScan(item, area.Setting, CancellationToken.None, null);
             Assert.Equal(ItemStatus.PendingMove, item.StatusCode);
             Assert.True(item.FullScanAccepted);
