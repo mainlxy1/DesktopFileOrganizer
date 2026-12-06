@@ -11,6 +11,8 @@ public sealed class FrmAttention : Form
     private readonly ListView _list = new();
     private readonly Label _hint = new();
     private readonly CheckBox _showDismissed = new();
+    private readonly Button _dismiss;
+    private readonly Button _openOriginal;
     private List<AttentionRow> _rows = new();
     private CancellationTokenSource _loadCancel = new();
 
@@ -59,28 +61,29 @@ public sealed class FrmAttention : Form
         var close = UiTheme.LightButton(L.Get("Common.Close"));
         close.Name = "close";
         close.DialogResult = DialogResult.Cancel;
-        var dismiss = UiTheme.LightButton(L.Get("Attention.Dismiss"));
-        dismiss.Name = "dismiss";
+        _dismiss = UiTheme.LightButton(L.Get("Attention.Dismiss"));
+        _dismiss.Name = "dismiss";
         var temporary = UiTheme.LightButton(L.Get("Attention.OpenTemporary"));
         temporary.Name = "openTemporary";
-        var archive = UiTheme.LightButton(L.Get("Attention.OpenArchive"));
+        var archive = UiTheme.LightButton(L.Get("History.OpenArchive"));
         archive.Name = "openArchive";
-        var original = UiTheme.LightButton(L.Get("Attention.OpenOriginal"));
-        original.Name = "openOriginal";
-        dismiss.Click += (_, _) => DismissSelected();
+        _openOriginal = UiTheme.LightButton(L.Get("Attention.OpenOriginal"));
+        _openOriginal.Name = "openOriginal";
+        _dismiss.Click += (_, _) => DismissSelected();
         temporary.Click += (_, _) => OpenSelected(row => row.TemporaryCopy);
         archive.Click += (_, _) => OpenSelected(row => row.ArchiveFolder);
-        original.Click += (_, _) => OpenSelected(row => row.OriginalFolder);
+        _openOriginal.Click += (_, _) => OpenSelected(row => row.OriginalFolder);
+        _list.SelectedIndexChanged += (_, _) => UpdateActions();
         _showDismissed.Name = "showDismissed";
         _showDismissed.Text = L.Get("Attention.ShowDismissed");
         _showDismissed.AutoSize = true;
         _showDismissed.Margin = new Padding(0, 8, 16, 0);
         _showDismissed.CheckedChanged += async (_, _) => await ReloadAsync();
         buttons.Controls.Add(close);
-        buttons.Controls.Add(dismiss);
+        buttons.Controls.Add(_dismiss);
         buttons.Controls.Add(temporary);
         buttons.Controls.Add(archive);
-        buttons.Controls.Add(original);
+        buttons.Controls.Add(_openOriginal);
         buttons.Controls.Add(_showDismissed);
         root.Controls.Add(_hint, 0, 0);
         root.Controls.Add(listHost, 0, 1);
@@ -128,7 +131,18 @@ public sealed class FrmAttention : Form
         }
 
         _hint.Text = rows.Count == 0 ? L.Get("Attention.Empty") : L.Count(rows.Count, "Attention.CountOne", "Attention.Count");
+        UpdateActions();
     }
+
+    private void UpdateActions()
+    {
+        var unreadable = SelectedRow()?.ItemId == CleanHistoryService.UnreadableItemId;
+        _dismiss.Enabled = !unreadable;
+        _openOriginal.Text = unreadable ? L.Get("Attention.OpenHistory") : L.Get("Attention.OpenOriginal");
+    }
+
+    private AttentionRow? SelectedRow()
+        => _list.SelectedItems.Count == 0 ? null : _list.SelectedItems[0].Tag as AttentionRow;
 
     private static List<AttentionRow> LoadRows(CleanHistoryService history, IEnumerable<string>? whitelist, CancellationToken cancellationToken, bool includeDismissed)
     {
@@ -139,12 +153,15 @@ public sealed class FrmAttention : Form
             var key = finding.BatchId + "|" + finding.ItemId;
             if (!seen.Add(key))
                 continue;
+            var undo = finding.ItemId.EndsWith("#undo", StringComparison.Ordinal);
+            var desktop = undo ? finding.Target : finding.Source;
+            var archivePath = undo ? finding.Source : finding.Target;
             rows.Add(new AttentionRow
             {
-                Name = string.IsNullOrWhiteSpace(finding.Title) ? DisplayName(finding.Source, finding.Target, finding.ItemId) : finding.Title,
+                Name = string.IsNullOrWhiteSpace(finding.Title) ? DisplayName(desktop, archivePath, finding.ItemId) : finding.Title,
                 Explanation = Note(finding.Dismissed, finding.Message),
-                OriginalFolder = Folder(finding.Source),
-                ArchiveFolder = Folder(finding.Target),
+                OriginalFolder = Folder(desktop),
+                ArchiveFolder = Folder(archivePath),
                 TemporaryCopy = finding.Staging ?? string.Empty,
                 BatchFile = BatchFile(finding.JournalPath),
                 ItemId = finding.ItemId
@@ -182,11 +199,14 @@ public sealed class FrmAttention : Form
 
     private void DismissSelected()
     {
-        if (_list.SelectedItems.Count == 0 || _list.SelectedItems[0].Tag is not AttentionRow row)
+        if (SelectedRow() is not AttentionRow row)
         {
             Ask(L.Get("Attention.PickOne"), L.Get("Attention.Title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
+
+        if (row.ItemId == CleanHistoryService.UnreadableItemId)
+            return;
 
         var explain = string.IsNullOrWhiteSpace(row.TemporaryCopy)
             ? HasKeptCopy(row)
@@ -203,7 +223,7 @@ public sealed class FrmAttention : Form
 
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Ask(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ask(L.Get("Phrase.OrganizeTaskAlreadyRunning"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 

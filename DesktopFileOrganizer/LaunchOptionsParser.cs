@@ -101,7 +101,7 @@ internal static class LaunchOptionsParser
             {
                 if (!int.TryParse(arg["--hold-ms=".Length..], out var parsed))
                 {
-                    error =L.Format("Phrase.UnrecognizedArgument2", arg);
+                    error = L.Format("Phrase.UnrecognizedArgument", arg);
                     break;
                 }
 
@@ -109,7 +109,7 @@ internal static class LaunchOptionsParser
             }
             else
             {
-                error =L.Format("Phrase.UnrecognizedArgument", arg);
+                error = L.Format("Phrase.UnrecognizedArgument", arg);
                 break;
             }
         }

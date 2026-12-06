@@ -14,7 +14,7 @@
   <data name="Batch.CancelledPartial" xml:space="preserve"><value>取消，部分完成</value></data>
   <data name="Batch.Completed" xml:space="preserve"><value>成功</value></data>
   <data name="Batch.CompletedWithErrors" xml:space="preserve"><value>完成，有失败</value></data>
-  <data name="Batch.Empty" xml:space="preserve"><value>—</value></data>
+  <data name="Batch.Empty" xml:space="preserve"><value>无</value></data>
   <data name="Batch.Failed" xml:space="preserve"><value>失败</value></data>
   <data name="Batch.Interrupted" xml:space="preserve"><value>已中断</value></data>
   <data name="Batch.Legacy" xml:space="preserve"><value>旧版本</value></data>
@@ -62,7 +62,6 @@
   <data name="Cleanup.UnknownCleanupFailure" xml:space="preserve"><value>未知清理失败</value></data>
   <data name="Cleanup.Unrecorded" xml:space="preserve"><value>未记录具体检查</value></data>
   <data name="Common.Cancel" xml:space="preserve"><value>取消</value></data>
-  <data name="Execute.Cancelled" xml:space="preserve"><value>已取消</value></data>
   <data name="Execute.CancelledUnconfirmed" xml:space="preserve"><value>已取消。源数据状态未确认。请打开“需要处理”。</value></data>
   <data name="Execute.HistoryNotWritten" xml:space="preserve"><value>历史无法写入，未移动</value></data>
   <data name="Filter.AllCategories" xml:space="preserve"><value>全部分类</value></data>
@@ -84,7 +83,7 @@
   <data name="Language.System" xml:space="preserve"><value>跟随系统</value></data>
   <data name="Language.ZhHans" xml:space="preserve"><value>简体中文</value></data>
   <data name="Mode.Auto" xml:space="preserve"><value>定时</value></data>
-  <data name="Mode.Empty" xml:space="preserve"><value>—</value></data>
+  <data name="Mode.Empty" xml:space="preserve"><value>无</value></data>
   <data name="Mode.Legacy" xml:space="preserve"><value>旧版本</value></data>
   <data name="Mode.Manual" xml:space="preserve"><value>你</value></data>
   <data name="Move.JournalFailed" xml:space="preserve"><value>移动成功，但恢复记录写入失败：{0}</value></data>
@@ -153,22 +152,20 @@
   <data name="Phrase.TheScanWasCancelledFoldersThat" xml:space="preserve"><value>扫描已取消。没查完的文件夹仍需检查，不能当作已通过</value></data>
   
   <data name="Phrase.TheSettingsFileIsDamagedAuto" xml:space="preserve"><value>配置文件损坏，自动整理已暂停</value></data>
-  <data name="Phrase.Ready" xml:space="preserve"><value>待整理</value></data>
   <data name="Phrase.PreviewCleared" xml:space="preserve"><value>预览已清除</value></data>
   <data name="Phrase.IsolatedSampleBRunAtStartup" xml:space="preserve"><value>隔离示例 B：未启用开机启动</value></data>
   <data name="Phrase.TheActualDestinationWasFixedBefore" xml:space="preserve"><value>提交前已确定实际目标</value></data>
-  <data name="Phrase.CouldNotReadTheFolderS2" xml:space="preserve"><value>无法读取目录备用数据流</value></data>
+  <data name="Phrase.FolderAlternateStreamsUnreadable" xml:space="preserve"><value>无法读取目录备用数据流</value></data>
   <data name="Phrase.TheContentChangedAfterArchivingSo" xml:space="preserve"><value>归档后内容已被修改，未撤销</value></data>
   <data name="Phrase.TemporaryFilesOrUnfinishedDownloadsAre" xml:space="preserve"><value>临时文件或未完成下载，已保护</value></data>
   <data name="Phrase.TheSourceChangedBeforeCommitThe" xml:space="preserve"><value>提交前源内容发生变化，已保留源文件</value></data>
   <data name="Phrase.TheDestinationFolderCannotBeThe" xml:space="preserve"><value>目标目录不能与来源目录相同</value></data>
   <data name="Phrase.TheArchiveContentDoesNotMatch" xml:space="preserve"><value>归档内容与历史校验不一致</value></data>
   <data name="Phrase.OpenArchiveFolder" xml:space="preserve"><value>打开归档目录</value></data>
-  <data name="Phrase.CouldNotReadAlternateDataStreams2" xml:space="preserve"><value>无法读取备用数据流</value></data>
+  <data name="Phrase.AlternateDataStreamsUnreadable" xml:space="preserve"><value>无法读取备用数据流</value></data>
   <data name="Phrase.TheDestinationChangedAfterCommitSource" xml:space="preserve"><value>目标在提交后发生变化，已停止清理源文件</value></data>
-  <data name="Phrase.RestoreAnyway" xml:space="preserve"><value>仍然移回</value></data>
   <data name="Phrase.PostCommitCheck" xml:space="preserve"><value>提交后检查</value></data>
-  <data name="Phrase.ThePathCouldNotBeResolved2" xml:space="preserve"><value>路径无法安全解析，已拒绝使用</value></data>
+  <data name="Phrase.PathUnresolvedRefused" xml:space="preserve"><value>路径无法安全解析，已拒绝使用</value></data>
   <data name="Phrase.WaitingForConfirmation" xml:space="preserve"><value>正在等待用户确认</value></data>
   <data name="Phrase.Verified" xml:space="preserve"><value>已校验</value></data>
   <data name="Phrase.HideToTheTrayWhenMinimized" xml:space="preserve"><value>最小化时隐藏到系统托盘</value></data>
@@ -182,7 +179,7 @@
   <data name="Phrase.RecentlyModifiedProtected" xml:space="preserve"><value>最近修改，已保护</value></data>
   <data name="Phrase.PleaseWait" xml:space="preserve"><value>请稍后</value></data>
   <data name="Phrase.TheLogSaysTheItemWas" xml:space="preserve"><value>日志显示已提交。请你确认源和目标，程序不会自动删除</value></data>
-  <data name="Phrase.TheDeleteMarkIsSetBut2" xml:space="preserve"><value>删除标记已设置但目录仍然存在</value></data>
+  <data name="Phrase.DeleteMarkFolderStillExists" xml:space="preserve"><value>删除标记已设置但目录仍然存在</value></data>
   <data name="Phrase.CrossVolumeCopyFullVerificationAnd" xml:space="preserve"><value>跨卷复制、全文校验并清理源完成。已复制下载标记和自由访问控制项。未复制所有者和 SACL，也没有把它们作为删除条件。同卷移动才会原样保留压缩、稀疏、所有者和硬链接</value></data>
   <data name="Phrase.StartupWasNotChanged" xml:space="preserve"><value>自启动未修改</value></data>
   <data name="Phrase.NoSettingsWereSelectedToCarry" xml:space="preserve"><value>没有选中要导入的配置</value></data>
@@ -193,11 +190,10 @@
   <data name="Phrase.TheFolderPermissionsDoNotMatch" xml:space="preserve"><value>目录权限与历史记录不一致</value></data>
   <data name="Phrase.ContainsAlternateDataStreamsProtected" xml:space="preserve"><value>包含备用数据流，已保护</value></data>
   <data name="Phrase.Focus" xml:space="preserve"><value>焦点</value></data>
-  <data name="Phrase.AllStatuses" xml:space="preserve"><value>全部状态</value></data>
   <data name="Phrase.Sample" xml:space="preserve"><value>样本 </value></data>
   <data name="Phrase.NotNow" xml:space="preserve"><value>暂不导入</value></data>
   <data name="Phrase.NotMovedYet" xml:space="preserve"><value>尚未移动</value></data>
-  <data name="Phrase.Name2" xml:space="preserve"><value>名称</value></data>
+  <data name="Column.Name" xml:space="preserve"><value>名称</value></data>
   <data name="Phrase.TheArchiveLocationDoesNotExist" xml:space="preserve"><value>归档位置尚不存在。</value></data>
   <data name="Phrase.AutoCleanResumedTheSchedulerState" xml:space="preserve"><value>已恢复自动整理。调度状态保存失败</value></data>
   <data name="Phrase.HardLinksCannotBeMovedWithout" xml:space="preserve"><value>硬链接无法原样移动，已保留</value></data>
@@ -212,19 +208,16 @@
   <data name="Phrase.RoundedControlCheck" xml:space="preserve"><value>圆角控件验收</value></data>
   <data name="Phrase.AutoCleanSkippedSettingsAreBeing" xml:space="preserve"><value>已跳过自动整理：正在编辑设置</value></data>
   <data name="Phrase.NothingToOrganize" xml:space="preserve"><value>无需整理</value></data>
-  <data name="Phrase.CheckingLargeFolders" xml:space="preserve"><value>正在检查大文件夹</value></data>
   <data name="Phrase.TheFolderDownloadMarkDoesNot" xml:space="preserve"><value>目录下载标记与历史记录不一致</value></data>
   <data name="Phrase.ExcludedByTheWhitelist" xml:space="preserve"><value>白名单已排除</value></data>
   <data name="Phrase.ThisLargeFolderHasBeenChecked" xml:space="preserve"><value>这个大文件夹已经检查过</value></data>
-  <data name="Phrase.TheSourceIsAReparsePoint" xml:space="preserve"><value>源是重解析点</value></data>
   <data name="Phrase.On" xml:space="preserve"><value>开启</value></data>
   <data name="Phrase.AutoCleanDoesNotIncludeOrdinary" xml:space="preserve"><value>自动整理未包含普通文件夹</value></data>
   <data name="Phrase.TheFolderItselfHasAlternateData" xml:space="preserve"><value>目录自身存在备用数据流</value></data>
   <data name="Phrase.TestModeDoesNotRunAuto" xml:space="preserve"><value>测试模式不执行自动整理</value></data>
-  <data name="Phrase.Details2" xml:space="preserve"><value>说明</value></data>
+  <data name="Column.Details" xml:space="preserve"><value>说明</value></data>
   <data name="Phrase.SettingsDamaged" xml:space="preserve"><value>配置损坏</value></data>
   <data name="Phrase.YouAreViewingThePreviewAuto" xml:space="preserve"><value>正在查看预览，自动整理将在空闲 </value></data>
-  <data name="Phrase.AlternateDataStreamsChanged" xml:space="preserve"><value>备用数据流变化</value></data>
   <data name="Phrase.PreviewAgain" xml:space="preserve"><value>需要重新预览</value></data>
   <data name="Phrase.CouldNotConfirmFreeSpaceOn" xml:space="preserve"><value>无法确认目标磁盘可用空间，已保留源文件</value></data>
   <data name="Phrase.StartupFailed" xml:space="preserve"><value>自启动失败</value></data>
@@ -240,7 +233,6 @@
   <data name="Phrase.SourceCleanup" xml:space="preserve"><value>源清理</value></data>
   <data name="Phrase.TheTemporaryFolderExistsButThe" xml:space="preserve"><value>临时目录存在但源文件不在，已禁止自动删除</value></data>
   <data name="Phrase.SameVolumeMoveFinished" xml:space="preserve"><value>同卷移动完成</value></data>
-  <data name="Phrase.Skip" xml:space="preserve"><value>跳过</value></data>
   <data name="Phrase.TheNewLocationAlreadyHasSettings" xml:space="preserve"><value>新位置已经有配置，不会覆盖</value></data>
   <data name="Phrase.TheTestSourceOverlapsTheData" xml:space="preserve"><value>测试来源与数据目录重叠，已拒绝使用</value></data>
   <data name="Phrase.ThisLargeFolderHasNotBeen" xml:space="preserve"><value>需要先检查这个大文件夹。自动整理不会移动还没检查过的普通文件夹</value></data>
@@ -256,7 +248,6 @@
   <data name="Phrase.TheSameNamedFolderIsNot" xml:space="preserve"><value>同名目录已不是当初整理留下的目录</value></data>
   <data name="Phrase.TheFolderContainsAlternateDataStreams" xml:space="preserve"><value>目录内存在备用数据流</value></data>
   <data name="Phrase.CopyStarted" xml:space="preserve"><value>开始复制</value></data>
-  <data name="Phrase.Failed2" xml:space="preserve"><value>失败</value></data>
   <data name="Phrase.SelectAll" xml:space="preserve"><value>全选</value></data>
   <data name="Phrase.TheFileTimeIsInvalidProtected" xml:space="preserve"><value>文件时间异常，已保护</value></data>
   <data name="Phrase.PublishedTemplate" xml:space="preserve"><value>发布模板</value></data>
@@ -270,13 +261,12 @@
   <data name="Phrase.DoNotSetADataDirectory" xml:space="preserve"><value>不能同时指定数据目录和单独的配置或日志目录</value></data>
   <data name="Phrase.Folder" xml:space="preserve"><value>目录</value></data>
   <data name="Phrase.Scanning" xml:space="preserve"><value>正在扫描</value></data>
-  <data name="Phrase.Category2" xml:space="preserve"><value>分类</value></data>
+  <data name="Column.Category" xml:space="preserve"><value>分类</value></data>
   <data name="Phrase.AfterYouTurnThisOnThe" xml:space="preserve"><value>启用后，程序会按间隔自动移动桌面上未受保护的文件。项目目录、快捷方式和应用程序默认不会自动移动。确定启用？</value></data>
   <data name="Phrase.TheDestinationSettingsAlreadyExistAnd" xml:space="preserve"><value>目标配置已存在，未覆盖</value></data>
   <data name="Phrase.SettingsWereSavedRunAtStartup" xml:space="preserve"><value>配置文件已保存。开机自启动状态未能读取，本次没有修改注册表。</value></data>
   <data name="Phrase.NoHistoryYet" xml:space="preserve"><value>暂无整理记录</value></data>
   <data name="Phrase.AnotherVersionOrCopyIsRunning" xml:space="preserve"><value>发现正在运行的其他版本或副本：</value></data>
-  <data name="Phrase.File" xml:space="preserve"><value>文件</value></data>
   <data name="Phrase.TheLeftoverFolderHasAlreadyBeen" xml:space="preserve"><value>留下的文件夹已经清理</value></data>
   
   <data name="Phrase.RunAtStartup" xml:space="preserve"><value>开机自启动</value></data>
@@ -286,11 +276,9 @@
   <data name="Phrase.ClearFilter" xml:space="preserve"><value>清除筛选</value></data>
   <data name="Phrase.TheFolderContainsAHardLink" xml:space="preserve"><value>目录内存在硬链接</value></data>
   <data name="Phrase.TheScanWasCancelledPreviewAgain" xml:space="preserve"><value>扫描已取消，请重新预览</value></data>
-  <data name="Phrase.Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Phrase.TheFolderContainsAnEncryptedFile" xml:space="preserve"><value>目录内存在加密文件</value></data>
   <data name="Phrase.OpenArchive" xml:space="preserve"><value>打开归档</value></data>
   <data name="Phrase.TheSettingsExportPathIsInvalid" xml:space="preserve"><value>设置导出路径无效，已拒绝启动，不会使用正式用户目录</value></data>
-  <data name="Phrase.ScanningTheDesktop" xml:space="preserve"><value>正在扫描桌面</value></data>
   
   <data name="Phrase.Organizing" xml:space="preserve"><value>正在整理</value></data>
   <data name="Phrase.ThereIsNoSuccessfulItemThat" xml:space="preserve"><value>没有可撤销的成功项目</value></data>
@@ -298,9 +286,7 @@
   <data name="Phrase.TheFolderContainsASparseFile" xml:space="preserve"><value>目录内存在稀疏文件，跨卷无法无损保留</value></data>
   
   <data name="Phrase.CouldNotResolveTheDestinationParent" xml:space="preserve"><value>无法解析目标父目录</value></data>
-  <data name="Phrase.Succeeded2" xml:space="preserve"><value>成功</value></data>
-  <data name="Phrase.AnOrganizeTaskIsAlreadyRunning" xml:space="preserve"><value>已有整理任务</value></data>
-  <data name="Phrase.PartiallyComplete2" xml:space="preserve"><value>部分完成</value></data>
+  <data name="Label.PartiallyComplete" xml:space="preserve"><value>部分完成</value></data>
   <data name="Phrase.LegacyLog" xml:space="preserve"><value>旧版日志</value></data>
   <data name="Phrase.Pressed" xml:space="preserve"><value>按下</value></data>
   <data name="Phrase.NamedStreamsWereRead" xml:space="preserve"><value>已读取命名流</value></data>
@@ -317,7 +303,7 @@
   <data name="Phrase.TheOriginalFolderNoLongerExists" xml:space="preserve"><value>原目录已经不存在</value></data>
   <data name="Phrase.TheTestSourceOverlapsTheArchive" xml:space="preserve"><value>测试来源与归档目录重叠，已拒绝使用</value></data>
   <data name="Phrase.SucceededWin320" xml:space="preserve"><value>成功 win32=0</value></data>
-  <data name="Phrase.ThisLargeFolderHasNotBeen2" xml:space="preserve"><value>需要先检查这个大文件夹</value></data>
+  <data name="Phrase.LargeFolderNotCheckedShort" xml:space="preserve"><value>需要先检查这个大文件夹</value></data>
   <data name="Phrase.ThereIsNoPreviewYetClick" xml:space="preserve"><value>还没有预览结果。请先点击预览整理。</value></data>
   <data name="Phrase.TheDestinationPathIsNotInside" xml:space="preserve"><value>目标路径不在归档目录内</value></data>
   <data name="Phrase.CouldNotTellWhetherAFile" xml:space="preserve"><value>无法判断文件是否为硬链接</value></data>
@@ -332,8 +318,6 @@
   <data name="Phrase.TheDestinationChangedBeforeTheCommit" xml:space="preserve"><value>目标在记录提交状态前发生变化</value></data>
   <data name="Phrase.TheTemporaryFolderIsNotOn" xml:space="preserve"><value>临时目录不在归档卷内，已中止</value></data>
   <data name="Phrase.CancelledNothingWasMoved" xml:space="preserve"><value>已取消，未移动任何项目</value></data>
-  <data name="Phrase.Undone" xml:space="preserve"><value>已撤销</value></data>
-  <data name="Phrase.Phrase6" xml:space="preserve"><value>、</value></data>
   <data name="Phrase.Committed" xml:space="preserve"><value>已提交</value></data>
   <data name="Phrase.TheNameColumnIsTooNarrow" xml:space="preserve"><value>名称列过窄</value></data>
   <data name="Phrase.CheckingItemsThatDidNotFinish" xml:space="preserve"><value>正在检查还没结束的整理</value></data>
@@ -341,21 +325,18 @@
   <data name="Phrase.ThePreviewIsStalePreviewAgain" xml:space="preserve"><value>预览已失效，请重新预览</value></data>
   <data name="Phrase.EncryptedFilesCannotBeMovedWithout" xml:space="preserve"><value>加密文件无法原样移动，已保留</value></data>
   <data name="Phrase.Planned" xml:space="preserve"><value>已计划</value></data>
-  <data name="Phrase.Status3" xml:space="preserve"><value>状态</value></data>
+  <data name="Column.Status" xml:space="preserve"><value>状态</value></data>
   <data name="Phrase.TestModeRequiresAnIsolatedData" xml:space="preserve"><value>测试模式必须提供隔离数据目录，不会使用正式用户目录</value></data>
-  <data name="Phrase.Preparing" xml:space="preserve"><value>正在准备整理</value></data>
   <data name="Phrase.TheSourceFolderCannotBeInside" xml:space="preserve"><value>来源目录不能位于目标目录内部</value></data>
   <data name="Phrase.TwoOldSettingsWereFoundCarrying" xml:space="preserve"><value>发现两份旧配置。导入设置不会移动桌面或归档文件，也不会自动开启整理。</value></data>
   <data name="Phrase.CleanupOfTheVerifiedSourceStarted" xml:space="preserve"><value>开始清理已校验的源文件</value></data>
   <data name="Phrase.SymbolicLinksAndJunctionsAreProtected" xml:space="preserve"><value>符号链接或联接点受保护，不允许移动</value></data>
-  <data name="Phrase.DestinationIdentityDoesNotMatch" xml:space="preserve"><value>目标身份不一致</value></data>
   <data name="Phrase.TheDestinationPathIsASymbolic" xml:space="preserve"><value>目标路径是符号链接或联接点，已拒绝写入</value></data>
   <data name="Phrase.NoSeparateByteProgress" xml:space="preserve"><value>无单独字节进度</value></data>
   <data name="Phrase.CouldNotConfirmTheDestinationIdentity" xml:space="preserve"><value>无法确认目标身份，已停止删除源文件</value></data>
   
   <data name="Phrase.TheFolderContainsRecentlyModifiedContent" xml:space="preserve"><value>目录内存在最近修改的内容，已保护</value></data>
   <data name="Phrase.ChooseArchiveFolder" xml:space="preserve"><value>选择归档目录</value></data>
-  <data name="Phrase.Close" xml:space="preserve"><value>关闭</value></data>
   <data name="Phrase.TheSourceFolderStillExistsAfter" xml:space="preserve"><value>源目录在删除确认后仍然存在或无法确认已消失</value></data>
   <data name="Phrase.IntervalMinutes" xml:space="preserve"><value>间隔（分钟）</value></data>
   
@@ -375,7 +356,6 @@
   <data name="Phrase.DeleteConfirmation" xml:space="preserve"><value>删除确认</value></data>
   <data name="Phrase.TheCopyThatWasLeftDoes" xml:space="preserve"><value>留下的副本与记录的校验不一致，已保留源文件和留下的副本</value></data>
   <data name="Phrase.TheReturnedLengthExceedsTheBuffer" xml:space="preserve"><value>返回长度超出缓冲区</value></data>
-  <data name="Phrase.UndoResult" xml:space="preserve"><value>撤销结果</value></data>
   <data name="Phrase.TheOriginalFolderHasAnUnknown" xml:space="preserve"><value>原目录存在未知备用数据流</value></data>
   <data name="Phrase.CouldNotReadTheSourceAccess" xml:space="preserve"><value>无法读取源访问控制列表</value></data>
   <data name="Phrase.ComputingHash" xml:space="preserve"><value>正在计算哈希</value></data>
@@ -384,7 +364,6 @@
   <data name="Phrase.OrganizeSettings" xml:space="preserve"><value>整理设置</value></data>
   <data name="Phrase.EnterAFileOrFolderName" xml:space="preserve"><value>输入文件或文件夹名称</value></data>
   <data name="Phrase.All" xml:space="preserve"><value>全部</value></data>
-  <data name="Phrase.FileContentChanged" xml:space="preserve"><value>文件内容变化</value></data>
   <data name="Phrase.CouldNotResolveTheOriginalLocation" xml:space="preserve"><value>无法解析原位置</value></data>
   <data name="Phrase.SelectNone" xml:space="preserve"><value>取消全选</value></data>
   <data name="Phrase.Start" xml:space="preserve"><value>开始</value></data>
@@ -402,15 +381,15 @@
   <data name="Phrase.CancellingSafely" xml:space="preserve"><value>正在安全取消</value></data>
   <data name="Phrase.TheArchiveFolderDoesNotExist" xml:space="preserve"><value>归档目录不存在。</value></data>
   <data name="Phrase.ThePathIsNotValid" xml:space="preserve"><value>路径不合法</value></data>
-  <data name="Phrase.AutoClean2" xml:space="preserve"><value>自动整理</value></data>
+  <data name="Label.AutoClean" xml:space="preserve"><value>自动整理</value></data>
   <data name="Phrase.OrganizingHadFailures" xml:space="preserve"><value>整理出现失败</value></data>
-  <data name="Phrase.NothingToOrganize2" xml:space="preserve"><value>没有可整理项目</value></data>
+  <data name="Phrase.NoItemsCanBeOrganized" xml:space="preserve"><value>没有可整理项目</value></data>
   <data name="Phrase.PauseAutoClean" xml:space="preserve"><value>暂停自动整理</value></data>
   <data name="Phrase.TheOldLogLacksReliableRecovery" xml:space="preserve"><value>旧版本日志缺少可靠恢复信息，不能自动撤销</value></data>
-  <data name="Phrase.Sample0" xml:space="preserve"><value>样本 0</value></data>
+  <data name="Phrase.SampleItem" xml:space="preserve"><value>样本 0</value></data>
   <data name="Phrase.CancelledDuringCleanup" xml:space="preserve"><value>清理过程中取消</value></data>
   <data name="Phrase.TheSourcePathAndTheDestination" xml:space="preserve"><value>源路径与目标路径相同</value></data>
-  <data name="Phrase.CouldNotTellWhetherTheFile2" xml:space="preserve"><value>无法判断文件是否为硬链接，已保护</value></data>
+  <data name="Phrase.HardLinkUnconfirmedProtected" xml:space="preserve"><value>无法判断文件是否为硬链接，已保护</value></data>
   <data name="Phrase.AutoCleanResumed" xml:space="preserve"><value>已恢复自动整理</value></data>
   <data name="Phrase.TheSourceFileDoesNotExist" xml:space="preserve"><value>源文件不存在</value></data>
   <data name="Phrase.Empty" xml:space="preserve"><value>空</value></data>
@@ -419,21 +398,17 @@
   <data name="Phrase.CloudPlaceholderFileProtected" xml:space="preserve"><value>云端占位文件，已保护</value></data>
   <data name="Phrase.HistoryHasNoDownloadMarkSo" xml:space="preserve"><value>历史没有记录下载标记，不能确认当前目录</value></data>
   <data name="Phrase.EnumeratingTheDesktop" xml:space="preserve"><value>正在枚举桌面</value></data>
-  <data name="Phrase.CleaningTheSource" xml:space="preserve"><value>正在清理源文件</value></data>
-  <data name="Phrase.CouldNotConfirmTheDestinationIdentity2" xml:space="preserve"><value>无法确认目标身份</value></data>
+  <data name="Phrase.DestinationIdentityUnconfirmed" xml:space="preserve"><value>无法确认目标身份</value></data>
   <data name="Phrase.CannotUndo" xml:space="preserve"><value>不能撤销</value></data>
   <data name="Phrase.Checking" xml:space="preserve"><value>正在检查</value></data>
   <data name="Phrase.ReadyToMove" xml:space="preserve"><value>待移动</value></data>
-  <data name="Phrase.Time2" xml:space="preserve"><value>时间</value></data>
+  <data name="Column.Time" xml:space="preserve"><value>时间</value></data>
   <data name="Phrase.No" xml:space="preserve"><value>否</value></data>
   <data name="Phrase.DeletePendingWin32303" xml:space="preserve"><value>删除挂起 win32=303</value></data>
   <data name="Phrase.OrganizeSelected" xml:space="preserve"><value>整理选中项</value></data>
   <data name="Phrase.ANormalLaunchCannotUseTest" xml:space="preserve"><value>正式启动不能使用测试参数</value></data>
-  <data name="Phrase.ContentChanged" xml:space="preserve"><value>内容已变化</value></data>
   <data name="Phrase.SettingsSavedPreviewAgain" xml:space="preserve"><value>设置已保存，请重新预览</value></data>
-  <data name="Phrase.CancelledTheSourceStateIsUnconfirmed" xml:space="preserve"><value>已取消。源数据状态未确认。请打开“需要处理”。</value></data>
   <data name="Phrase.ThatNameIsAlreadyOnThe" xml:space="preserve"><value>白名单中已有相同名称。</value></data>
-  <data name="Phrase.AutoCleanWasCancelled" xml:space="preserve"><value>自动整理已取消</value></data>
   <data name="Phrase.FinalDelete" xml:space="preserve"><value>最终删除</value></data>
   <data name="Phrase.StartMinimizedDoesNotChangeRun" xml:space="preserve"><value>启动时最小化（不改变开机启动）</value></data>
   <data name="Phrase.AutoCleanWasPausedByYou" xml:space="preserve"><value>用户已暂停自动整理</value></data>
@@ -444,22 +419,20 @@
   <data name="Phrase.LightBlueBackground" xml:space="preserve"><value>浅蓝背景</value></data>
   
   <data name="Phrase.TheFolderContainsACompressedFile" xml:space="preserve"><value>目录内存在压缩文件，跨卷会展开</value></data>
-  <data name="Phrase.ACompressedFileWouldBeExpanded2" xml:space="preserve"><value>压缩文件跨卷会展开，已保护</value></data>
+  <data name="Phrase.CompressedAcrossVolumesProtected" xml:space="preserve"><value>压缩文件跨卷会展开，已保护</value></data>
   <data name="Phrase.Add" xml:space="preserve"><value>添加</value></data>
   
-  <data name="Phrase.TheFolderContainsNewItems" xml:space="preserve"><value>目录中存在新增项目</value></data>
   <data name="Phrase.TheWindowIsHiddenInThe" xml:space="preserve"><value>窗口已隐藏到托盘。结束程序请使用托盘菜单中的“退出程序”。</value></data>
   <data name="Phrase.ATaskIsAlreadyRunning" xml:space="preserve"><value>已有任务正在执行。</value></data>
   <data name="Phrase.Dismissed" xml:space="preserve"><value>已忽略</value></data>
-  <data name="Phrase.FileIdentityDoesNotMatch" xml:space="preserve"><value>文件身份不一致</value></data>
   <data name="Phrase.LightGrayBackground" xml:space="preserve"><value>浅灰背景</value></data>
   <data name="Phrase.DataDirectory" xml:space="preserve"><value>数据目录</value></data>
-  <data name="Phrase.ScanFailed5" xml:space="preserve"><value>扫描失败</value></data>
+  <data name="Label.ScanFailed" xml:space="preserve"><value>扫描失败</value></data>
   <data name="Phrase.FoundSettings" xml:space="preserve"><value>发现的配置</value></data>
   <data name="Phrase.TheOldLogCannotBeUndone" xml:space="preserve"><value>旧版本日志不能自动撤销</value></data>
   <data name="Phrase.AutoCleanWasStillOnAfter" xml:space="preserve"><value>导入设置后自动整理仍为开启，已停止</value></data>
   <data name="Phrase.TheDestinationChangedBeforeTheRetry" xml:space="preserve"><value>目标在重试前发生变化</value></data>
-  <data name="Phrase.TheArchiveFolderDoesNotExist2" xml:space="preserve"><value>归档目录不存在</value></data>
+  <data name="Phrase.ArchiveFolderMissing" xml:space="preserve"><value>归档目录不存在</value></data>
   <data name="Phrase.TheHistoryLogHasUnbalancedBrackets" xml:space="preserve"><value>历史日志的括号不匹配</value></data>
   <data name="Phrase.TheDestinationPathCouldNotBe" xml:space="preserve"><value>目标路径无法安全解析</value></data>
   <data name="Phrase.AddedToTheWhitelistPreviewAgain" xml:space="preserve"><value>已加入白名单，请重新预览</value></data>
@@ -475,7 +448,6 @@
   <data name="Phrase.OpenArchiveLocation" xml:space="preserve"><value>打开归档位置</value></data>
   <data name="Phrase.CouldNotSave" xml:space="preserve"><value>无法保存</value></data>
   <data name="Phrase.WaitingToOrganize" xml:space="preserve"><value>等待整理</value></data>
-  <data name="Phrase.Cancelled2" xml:space="preserve"><value>已取消</value></data>
   <data name="Phrase.TheDestinationChangedBeforeTheSource" xml:space="preserve"><value>目标在删除源之前发生变化</value></data>
   <data name="Phrase.ShowActivity" xml:space="preserve"><value>显示活动</value></data>
   <data name="Phrase.TheCopyThatWasLeftChanged" xml:space="preserve"><value>提交前留下的副本发生变化，已保留源文件</value></data>
@@ -485,23 +457,22 @@
   <data name="Phrase.Notice" xml:space="preserve"><value>提示</value></data>
   <data name="Phrase.TheseTwoSettingsHaveTheSame" xml:space="preserve"><value>这两份配置的整理选项相同</value></data>
   
-  <data name="Phrase.ASparseFileCannotBePreserved2" xml:space="preserve"><value>稀疏文件跨卷无法无损保留，已保护</value></data>
+  <data name="Phrase.SparseAcrossVolumesProtected" xml:space="preserve"><value>稀疏文件跨卷无法无损保留，已保护</value></data>
   <data name="Phrase.WaitingForConfirmationAutoCleanIs" xml:space="preserve"><value>正在等待确认，自动整理已暂停</value></data>
   <data name="Phrase.OnlyPartOfTheSourceWas" xml:space="preserve"><value>源文件只清理了一部分。已停止自动删除，请你确认</value></data>
-  <data name="Phrase.Modified2" xml:space="preserve"><value>修改时间</value></data>
+  <data name="Column.Modified" xml:space="preserve"><value>修改时间</value></data>
   <data name="Phrase.PreDeleteInspection" xml:space="preserve"><value>删除前预检</value></data>
-  <data name="Phrase.Mode2" xml:space="preserve"><value>方式</value></data>
+  <data name="Column.Mode" xml:space="preserve"><value>方式</value></data>
   <data name="Phrase.CouldNotResolveTheFileS" xml:space="preserve"><value>无法解析文件所在目录。</value></data>
   <data name="Phrase.NoLargeFolderNeedsToBe" xml:space="preserve"><value>没有需要检查的大文件夹</value></data>
   <data name="Phrase.SameVolumeMove" xml:space="preserve"><value>同卷移动</value></data>
   <data name="Phrase.TheTypeChangedAfterPreview" xml:space="preserve"><value>预览后类型已变化</value></data>
   <data name="Phrase.EnableAutoClean" xml:space="preserve"><value>启用自动整理</value></data>
   <data name="Phrase.DestinationVerificationFailedTheSourceWa" xml:space="preserve"><value>目标校验失败，已保留源文件</value></data>
-  <data name="Phrase.TheDestinationChangedBeforeTheSource2" xml:space="preserve"><value>目标在删除源之前发生变化，已停止删除</value></data>
-  <data name="Phrase.CouldNotReadAlternateDataStreams3" xml:space="preserve"><value>无法读取备用数据流，已保护</value></data>
+  <data name="Phrase.DestinationChangedDeletionStopped" xml:space="preserve"><value>目标在删除源之前发生变化，已停止删除</value></data>
+  <data name="Phrase.AlternateDataStreamsProtected" xml:space="preserve"><value>无法读取备用数据流，已保护</value></data>
   <data name="Phrase.P0Selected" xml:space="preserve"><value>已选0项</value></data>
-  <data name="Phrase.Copying" xml:space="preserve"><value>正在复制</value></data>
-  <data name="Phrase.AnOrganizeTaskIsAlreadyRunning2" xml:space="preserve"><value>已有整理任务正在执行。</value></data>
+  <data name="Phrase.OrganizeTaskAlreadyRunning" xml:space="preserve"><value>已有整理任务正在执行。</value></data>
   <data name="Phrase.AutoCleanIsIdle" xml:space="preserve"><value>自动整理待命</value></data>
   <data name="Phrase.ThereIsNoCompletedItemThat" xml:space="preserve"><value>没有可撤销的已完成项目</value></data>
   <data name="Phrase.ConfirmOrganize" xml:space="preserve"><value>确认整理</value></data>
@@ -515,7 +486,7 @@
   <data name="Phrase.NoNamedAlternateDataStreams" xml:space="preserve"><value>没有命名备用数据流</value></data>
   <data name="Phrase.TheSelectedItemsWillBeOrganized" xml:space="preserve"><value>将整理所选项目。请核对数量、目标目录和无法撤销的风险后再继续。</value></data>
   <data name="Phrase.TheDestinationWasCommittedButThe" xml:space="preserve"><value>目标已提交，但源文件仍在。状态：已复制，源未完全清理</value></data>
-  <data name="Phrase.TheSourceAndDestinationBothExist2" xml:space="preserve"><value>源和目标同时存在，需要你确认</value></data>
+  <data name="Phrase.SourceAndDestinationNeedCheck" xml:space="preserve"><value>源和目标同时存在，需要你确认</value></data>
   <data name="Phrase.ProjectFoldersShortcutsProgramsAndThe" xml:space="preserve"><value>项目目录、快捷方式、程序和白名单仍按原规则保护，本页不改变这些规则。</value></data>
   <data name="Phrase.TheDestinationIsAReparsePoint" xml:space="preserve"><value>目标是重解析点</value></data>
   <data name="Phrase.ANormalLaunchCannotUseA" xml:space="preserve"><value>正式启动不能使用自定义互斥名称</value></data>
@@ -526,9 +497,9 @@
   <data name="Phrase.TheOrganizeSourceIsInvalid" xml:space="preserve"><value>整理来源无效</value></data>
   <data name="Phrase.TheDestinationPathIsEmpty" xml:space="preserve"><value>目标路径为空</value></data>
   <data name="Phrase.TheGridSLeftSideIs" xml:space="preserve"><value>表格左侧仍被配置区占用</value></data>
-  <data name="Phrase.TheSchedulerStateCouldNotBe2" xml:space="preserve"><value>{0}。调度状态保存失败，自动整理已暂停</value></data>
+  <data name="Phrase.SchedulerStateNotSavedPaused" xml:space="preserve"><value>{0}。调度状态保存失败，自动整理已暂停</value></data>
   <data name="Phrase.SettingsSaved" xml:space="preserve"><value>设置已保存</value></data>
-  <data name="Phrase.AParentOfTheTestPath2" xml:space="preserve"><value>测试路径的上级目录是重解析点，已拒绝启动</value></data>
+  <data name="Phrase.TestPathParentIsReparse" xml:space="preserve"><value>测试路径的上级目录是重解析点，已拒绝启动</value></data>
   <data name="Phrase.LeftoverFoldersAreInspectedOnlyThe" xml:space="preserve"><value>留下的文件夹只提供核对，程序不会删除。请你确认原目录和归档目录后再决定。</value></data>
   <data name="Phrase.AutoCleanSkippedATaskIs" xml:space="preserve"><value>已跳过自动整理：已有整理任务</value></data>
   <data name="Phrase.TheSchedulerStateIsDamagedAuto" xml:space="preserve"><value>调度状态文件损坏，自动整理保持暂停</value></data>
@@ -542,35 +513,33 @@
   <data name="Phrase.WhiteBackground" xml:space="preserve"><value>白色背景</value></data>
   <data name="Phrase.Hover" xml:space="preserve"><value>悬停</value></data>
   
-  <data name="Phrase.Unknown" xml:space="preserve"><value>未知</value></data>
   <data name="Phrase.TestModeAutoCleanIsOff" xml:space="preserve"><value>测试模式，未启用自动整理</value></data>
   <data name="Phrase.TheSourceChangedDuringTheCopy" xml:space="preserve"><value>复制过程中源内容发生变化，已保留源文件</value></data>
-  <data name="Phrase.NothingIsSelectedTheProgramWill2" xml:space="preserve"><value>尚未选择。程序不会自动采用任何一份，包括发布模板。</value></data>
+  <data name="Phrase.NothingSelectedIgnoresPublishedTemplate" xml:space="preserve"><value>尚未选择。程序不会自动采用任何一份，包括发布模板。</value></data>
   <data name="Phrase.AutoCleanIsPaused" xml:space="preserve"><value>自动整理已暂停</value></data>
   <data name="Phrase.TheTestArchiveOverlapsTheData" xml:space="preserve"><value>测试归档目录与数据目录重叠，已拒绝使用</value></data>
   <data name="Phrase.TheArchiveFolderIsAReparse" xml:space="preserve"><value>归档目录是重解析点</value></data>
   <data name="Phrase.AFolderCannotBeMovedInto" xml:space="preserve"><value>不能把文件夹移动到自身内部</value></data>
-  <data name="Phrase.TheArchiveFolderDoesNotExist3" xml:space="preserve"><value>归档目录尚不存在。执行整理时才会创建。</value></data>
+  <data name="Phrase.ArchiveFolderCreatedWhenOrganizing" xml:space="preserve"><value>归档目录尚不存在。执行整理时才会创建。</value></data>
   <data name="Phrase.OrganizingFinished" xml:space="preserve"><value>整理完成</value></data>
   <data name="Phrase.Preview" xml:space="preserve"><value>预览</value></data>
   <data name="Phrase.History" xml:space="preserve"><value>整理历史</value></data>
-  <data name="Phrase.ArchiveFolder2" xml:space="preserve"><value>目标归档目录</value></data>
+  <data name="Label.ArchiveFolder" xml:space="preserve"><value>目标归档目录</value></data>
   <data name="Phrase.CopyPath" xml:space="preserve"><value>复制路径</value></data>
-  <data name="Phrase.CouldNotCheckAclsOrAlternate" xml:space="preserve"><value>无法核对ACL或备用数据流</value></data>
   <data name="Phrase.CouldNotAllocateALogFile" xml:space="preserve"><value>无法分配日志文件名</value></data>
   <data name="Phrase.TheSourceOrDestinationPathChanged" xml:space="preserve"><value>源或目标路径发生变化</value></data>
   <data name="Phrase.TheOriginalFolderIsAReparse" xml:space="preserve"><value>原目录是重解析点</value></data>
   <data name="Phrase.IsolatedSample" xml:space="preserve"><value>隔离示例</value></data>
-  <data name="Phrase.OrganizingFailed2" xml:space="preserve"><value>整理失败</value></data>
+  <data name="Phrase.OrganizingFailedTitle" xml:space="preserve"><value>整理失败</value></data>
   <data name="Phrase.HideToTheTrayWhenThe" xml:space="preserve"><value>关闭窗口时隐藏到系统托盘</value></data>
   <data name="Phrase.Scheduled" xml:space="preserve"><value>待安排</value></data>
   <data name="Phrase.CanBeOrganizedTheDownloadMark" xml:space="preserve"><value>可整理，跨卷时保留下载标记</value></data>
-  <data name="Phrase.TestModeRequiresAnIsolatedData2" xml:space="preserve"><value>测试模式必须提供隔离数据目录，不会创建正式用户目录</value></data>
+  <data name="Phrase.TestModeWillNotCreateUserDirectory" xml:space="preserve"><value>测试模式必须提供隔离数据目录，不会创建正式用户目录</value></data>
   <data name="Phrase.CancellingSafelyThenClosing" xml:space="preserve"><value>正在安全取消，完成后关闭</value></data>
-  <data name="Phrase.Protected2" xml:space="preserve"><value>已保护</value></data>
+  <data name="Label.Protected" xml:space="preserve"><value>已保护</value></data>
   <data name="Phrase.TheSourceDirectoryIsInvalidStartup" xml:space="preserve"><value>来源目录无效，已拒绝启动，不会使用正式用户目录</value></data>
   <data name="Phrase.TheFileIsInUseProtected" xml:space="preserve"><value>文件正在被占用，已保护</value></data>
-  <data name="Phrase.TheSourceDoesNotMatchThe2" xml:space="preserve"><value>源内容与记录不一致，留下的副本可能仍有唯一数据，已保留，请你确认</value></data>
+  <data name="Phrase.SourceDoesNotMatchRecordKept" xml:space="preserve"><value>源内容与记录不一致，留下的副本可能仍有唯一数据，已保留，请你确认</value></data>
   <data name="Phrase.UnconfirmedItemsWereSkipped" xml:space="preserve"><value>待确认项目未确认，已跳过</value></data>
   <data name="Phrase.Completed" xml:space="preserve"><value>已完成</value></data>
   <data name="Phrase.TheFolderIsUnderASystem" xml:space="preserve"><value>目录位于系统、程序或本程序目录</value></data>
@@ -593,21 +562,20 @@
   <data name="Phrase.SettingsWereCarriedOverAnd" xml:space="preserve"><value>已导入设置，并复制 </value></data>
   <data name="Phrase.OrganizeOrdinaryFoldersAutomaticallyOffB" xml:space="preserve"><value>自动整理普通文件夹（默认关闭。还没检查过的普通文件夹不会自动整理，项目文件夹始终排除）</value></data>
   <data name="Phrase.HideActivity" xml:space="preserve"><value>隐藏活动</value></data>
-  <data name="Phrase.Phrase7" xml:space="preserve"><value>｜</value></data>
   <data name="Phrase.ConfigDirectory" xml:space="preserve"><value>配置目录</value></data>
   <data name="Phrase.ThisMayBeAProgramFolder" xml:space="preserve"><value>可能是程序目录，确认后可手动归档</value></data>
   <data name="Phrase.CheckFinished" xml:space="preserve"><value>检查完成</value></data>
   <data name="Phrase.NotCalled" xml:space="preserve"><value>未调用</value></data>
-  <data name="Phrase.TheOldLogLacksAReliable2" xml:space="preserve"><value>旧日志缺少可靠校验信息，不能自动清理</value></data>
+  <data name="Phrase.OldLogChecksumCannotClean" xml:space="preserve"><value>旧日志缺少可靠校验信息，不能自动清理</value></data>
   <data name="Phrase.OldSettingsCanBeCarriedOver" xml:space="preserve"><value>找到可以导入的旧配置</value></data>
   <data name="Phrase.ASuccessfulItemIsMissingA" xml:space="preserve"><value>成功项目缺少校验或实际目标路径，不能自动撤销</value></data>
-  <data name="Phrase.CouldNotConfirmTheFolderIs2" xml:space="preserve"><value>无法确认目录已消失 win32=5</value></data>
+  <data name="Phrase.FolderGoneUnconfirmed" xml:space="preserve"><value>无法确认目录已消失 win32=5</value></data>
   <data name="Phrase.TheLogDirectoryIsInvalidStartup" xml:space="preserve"><value>日志目录无效，已拒绝启动，不会使用正式用户目录</value></data>
   
   
   <data name="Phrase.ViewDetails" xml:space="preserve"><value>查看详情</value></data>
   <data name="Phrase.TheSourceChangedBeforeCleanup" xml:space="preserve"><value>源在清理前发生变化</value></data>
-  <data name="Phrase.Size2" xml:space="preserve"><value>大小</value></data>
+  <data name="Column.Size" xml:space="preserve"><value>大小</value></data>
   <data name="Phrase.AnIsolatedLaunchMustSetBoth" xml:space="preserve"><value>隔离启动必须同时指定配置目录和日志目录</value></data>
   <data name="Phrase.DestinationCheckBeforeDelete" xml:space="preserve"><value>删除前目标检查</value></data>
   <data name="Common.Close" xml:space="preserve"><value>关闭</value></data>
@@ -634,7 +602,6 @@
   <data name="History.UndoThis" xml:space="preserve"><value>撤销这次整理</value></data>
   <data name="History.OpenArchive" xml:space="preserve"><value>打开归档文件夹</value></data>
   <data name="History.NeedsAttention" xml:space="preserve"><value>需要处理（{0}）</value></data>
-  <data name="History.NeedsAttentionPending" xml:space="preserve"><value>需要处理</value></data>
   <data name="History.ItemLine" xml:space="preserve"><value>{0}｜{1}｜{2}</value></data>
   <data name="Attention.Title" xml:space="preserve"><value>需要处理</value></data>
   <data name="Attention.Loading" xml:space="preserve"><value>正在查找没有完成的项目。</value></data>
@@ -645,7 +612,6 @@
   <data name="Attention.Dismiss" xml:space="preserve"><value>忽略</value></data>
   <data name="Attention.DismissExplain" xml:space="preserve"><value>忽略 {0}？不会删除任何文件。同名项目可以再次整理。</value></data>
   <data name="Attention.OpenOriginal" xml:space="preserve"><value>打开原始文件夹</value></data>
-  <data name="Attention.OpenArchive" xml:space="preserve"><value>打开归档文件夹</value></data>
   <data name="Attention.OpenTemporary" xml:space="preserve"><value>打开留下的副本</value></data>
   <data name="Attention.PickOne" xml:space="preserve"><value>请先选择一项。</value></data>
   <data name="Attention.FolderMissing" xml:space="preserve"><value>这个文件夹已经不在了。</value></data>
@@ -675,14 +641,12 @@
   <data name="Attention.DismissExplainKept" xml:space="preserve"><value>忽略 {0}？不会删除任何文件。原件留在桌面：{1}。归档副本留在归档里：{2}。同名项目可以再次整理。</value></data>
   <data name="Attention.NoneHere" xml:space="preserve"><value>没有</value></data>
   <data name="Attention.UnreadableName" xml:space="preserve"><value>无法读取的记录</value></data>
-  <data name="Attention.Unreadable" xml:space="preserve"><value>这条记录无法读取。请打开原始文件夹查看。{0}</value></data>
+  <data name="Attention.Unreadable" xml:space="preserve"><value>这条记录无法读取。请打开历史文件夹查看。{0}</value></data>
   <data name="Organize.Blocked" xml:space="preserve"><value>{0} 个项目这次整理还没结束，已取消选择。请打开“需要处理”决定怎么办。不会删除任何文件。</value></data>
   <data name="Organize.BlockedOne" xml:space="preserve"><value>{0} 个项目这次整理还没结束，已取消选择。请打开“需要处理”决定怎么办。不会删除任何文件。</value></data>
   <data name="Phrase.UnrecognizedArgument" xml:space="preserve"><value>无法识别的启动参数：{0}</value></data>
-  <data name="Phrase.UnrecognizedArgument2" xml:space="preserve"><value>无法识别的启动参数：{0}</value></data>
   <data name="Phrase.IsNotAnAbsolutePathThe" xml:space="preserve"><value>{0}不是绝对路径，已拒绝使用正式用户目录</value></data>
   <data name="Phrase.FailedWin32" xml:space="preserve"><value>失败 win32={0}</value></data>
-  <data name="Phrase.FailedWin322" xml:space="preserve"><value>失败 win32={0}</value></data>
   <data name="Phrase.UnknownAlternateDataStream" xml:space="preserve"><value>存在未知备用数据流 {0}</value></data>
   <data name="Phrase.CouldNotReadAlternateDataStreams" xml:space="preserve"><value>{0}备用数据流无法读取：{1}</value></data>
   <data name="Phrase.CouldNotConfirmTheFolderIs" xml:space="preserve"><value>无法确认目录已消失 win32={0} {1}</value></data>
@@ -690,7 +654,6 @@
   <data name="Phrase.FolderDeleteFailed" xml:space="preserve"><value>目录删除失败 {0}</value></data>
   <data name="Phrase.CouldNotOpenWin32" xml:space="preserve"><value>无法打开 win32={0}</value></data>
   <data name="Phrase.OtherNativeWindowsError" xml:space="preserve"><value>其他原生Windows错误 {0}</value></data>
-  <data name="Phrase.OtherNativeWindowsError2" xml:space="preserve"><value>其他原生Windows错误 {0}</value></data>
   <data name="Phrase.CouldNotWriteTheDestinationAccess" xml:space="preserve"><value>无法写入目标访问控制列表，错误 {0}</value></data>
   <data name="Phrase.Filedispositioninfo" xml:space="preserve"><value>{0}{1}；FileDispositionInfo {2}</value></data>
   <data name="Phrase.FileVersionExitItNormallyBefore" xml:space="preserve"><value>{0}{1}，文件版本 {2}。请先正常退出后再整理。本程序不会强制结束可能正在移动文件的程序。</value></data>
@@ -702,7 +665,6 @@
   <data name="Phrase.ArchiveAutoCleanIntervalMinutesStartup" xml:space="preserve"><value>{0} | {1} | 归档 {2} | 自动整理 {3} | 间隔 {4} 分钟 | 开机启动 {5} | 最近修改保护 {6} 分钟 | 白名单 {7}</value></data>
   <data name="Phrase.HistoryFilesThatWereNotAlready" xml:space="preserve"><value>{0}{1} 个尚未存在的历史文件。自动整理保持关闭，除非另行确认。</value></data>
   <data name="Phrase.CouldNotBeRead" xml:space="preserve"><value>{0} 无法读取：{1}</value></data>
-  <data name="Phrase.TheFolderIsInUseWin32" xml:space="preserve"><value>目录被占用 win32={0}</value></data>
   <data name="Phrase.TheCopyThatWasLeftCould" xml:space="preserve"><value>{0}。留下的副本无法证明可安全删除，已保留。位置：{1}。阶段：{2}</value></data>
   <data name="Phrase.TheSourceStateIsUnconfirmedCheck" xml:space="preserve"><value>{0}。源数据状态未确认。请打开“需要处理”。</value></data>
   <data name="Phrase.TheSourceDoesNotMatchThe" xml:space="preserve"><value>{0}。源内容与开始时不一致</value></data>
@@ -710,9 +672,7 @@
   <data name="Phrase.TheDestinationFolderIsNotWritable" xml:space="preserve"><value>目标目录不可写：{0}</value></data>
   <data name="Phrase.StoppedBecauseASymbolicLinkOr" xml:space="preserve"><value>发现符号链接或联接点，已中止：{0}</value></data>
   <data name="Phrase.CouldNotConfirmTheFolderIdentity" xml:space="preserve"><value>无法确认目录身份，已中止：{0}</value></data>
-  <data name="Phrase.StoppedBecauseASymbolicLinkOr2" xml:space="preserve"><value>发现符号链接或联接点，已中止：{0}</value></data>
   <data name="Phrase.CouldNotConfirmTheFileIdentity" xml:space="preserve"><value>无法确认文件身份，已中止：{0}</value></data>
-  <data name="Phrase.StoppedBecauseASymbolicLinkOr3" xml:space="preserve"><value>发现符号链接或联接点，已中止：{0}</value></data>
   <data name="Phrase.StoppedBecauseAlternateDataStreamsCannot" xml:space="preserve"><value>发现无法原样移动的备用数据流，已中止：{0}</value></data>
   <data name="Phrase.AHardLinkWasFoundStopped" xml:space="preserve"><value>发现硬链接，已中止：{0}</value></data>
   <data name="Phrase.CouldNotTellWhetherTheFile" xml:space="preserve"><value>无法判断硬链接，已中止：{0}</value></data>
@@ -720,24 +680,18 @@
   <data name="Phrase.ASparseFileCannotBePreserved" xml:space="preserve"><value>稀疏文件跨卷无法无损保留，已中止：{0}</value></data>
   <data name="Phrase.ACloudPlaceholderFileWasFound" xml:space="preserve"><value>发现云端占位文件，已中止：{0}</value></data>
   <data name="Phrase.AnEncryptedFileWasFoundStopped" xml:space="preserve"><value>发现加密文件，已中止：{0}</value></data>
-  <data name="Phrase.StoppedBecauseASymbolicLinkOr4" xml:space="preserve"><value>发现符号链接或联接点，已中止：{0}</value></data>
   <data name="Phrase.TheDownloadSecurityMarkDidNot" xml:space="preserve"><value>下载安全标记校验失败，已中止：{0}</value></data>
   <data name="Phrase.CouldNotReadTheDownloadSecurity" xml:space="preserve"><value>无法读取下载安全标记，已中止：{0}</value></data>
-  <data name="Phrase.StoppedBecauseAlternateDataStreamsCannot2" xml:space="preserve"><value>发现无法原样移动的备用数据流，已中止：{0}</value></data>
   <data name="Phrase.CouldNotPreservePermissionsStopped" xml:space="preserve"><value>无法保留访问权限，已中止：{0}</value></data>
   <data name="Phrase.CouldNotPreserveFolderPermissionsStopped" xml:space="preserve"><value>无法保留目录访问权限，已中止：{0}</value></data>
   <data name="Phrase.CouldNotPreserveFolderTimes" xml:space="preserve"><value>无法保留目录时间：{0}</value></data>
   <data name="Phrase.StoppedTheCopyBecauseASymbolic" xml:space="preserve"><value>发现符号链接或联接点，已中止复制：{0}</value></data>
-  <data name="Phrase.TheCopyThatWasLeftCould2" xml:space="preserve"><value>{0}。留下的副本无法证明可安全删除，已保留。位置：{1}。阶段：失败</value></data>
+  <data name="Phrase.CopyLeftKeptAfterFailedStage" xml:space="preserve"><value>{0}。留下的副本无法证明可安全删除，已保留。位置：{1}。阶段：失败</value></data>
   <data name="Phrase.TheCheckAfterTheDestinationWas" xml:space="preserve"><value>目标提交后的检查中断，已停止清理源文件：{0}</value></data>
   <data name="Phrase.CouldNotWriteTheActualDestination" xml:space="preserve"><value>无法写入实际目标路径，已保留源文件和留下的副本：{0}</value></data>
   <data name="Phrase.CouldNotWriteTheRecoveryRecord" xml:space="preserve"><value>无法写入恢复记录，已保留源文件：{0}</value></data>
-  <data name="Phrase.CouldNotWriteTheRecoveryRecord2" xml:space="preserve"><value>无法写入恢复记录，已保留源文件：{0}</value></data>
   <data name="Phrase.TheMoveSucceededButTheRecovery" xml:space="preserve"><value>移动成功，但恢复记录写入失败：{0}</value></data>
   <data name="Phrase.TheMoveSucceededButTheCheck" xml:space="preserve"><value>移动成功，但移动后的检查中断：{0}</value></data>
-  <data name="Phrase.TheSourceStateIsUnconfirmedCheck2" xml:space="preserve"><value>{0}。源数据状态未确认。请打开“需要处理”。</value></data>
-  <data name="Phrase.CouldNotWriteTheRecoveryRecord3" xml:space="preserve"><value>无法写入恢复记录，已保留源文件：{0}</value></data>
-  <data name="Phrase.TheSourceStateIsUnconfirmedCheck3" xml:space="preserve"><value>{0}。源数据状态未确认。请打开“需要处理”。</value></data>
   <data name="Phrase.CouldNotResolveTheProgramFolder" xml:space="preserve"><value>无法解析程序运行目录：{0}</value></data>
   <data name="Phrase.ThePathCouldNotBeResolved" xml:space="preserve"><value>路径无法解析：{0}</value></data>
   <data name="Phrase.CouldNotReadTheFileContent" xml:space="preserve"><value>无法读取文件内容特征，已保护：{0}</value></data>
@@ -747,21 +701,17 @@
   <data name="Phrase.CouldNotReadTheFileTime" xml:space="preserve"><value>无法读取文件时间，已保护：{0}</value></data>
   <data name="Phrase.CouldNotReadTheFileProtected" xml:space="preserve"><value>无法读取文件，已保护：{0}</value></data>
   <data name="Phrase.CouldNotReadFileAttributesProtected" xml:space="preserve"><value>无法读取文件属性，已保护：{0}</value></data>
-  <data name="Phrase.CouldNotReadFileAttributesProtected2" xml:space="preserve"><value>无法读取文件属性，已保护：{0}</value></data>
   <data name="Phrase.TheRestoredPathDiffersFromThe" xml:space="preserve"><value>实际恢复路径与原路径不同：{0}</value></data>
   <data name="Phrase.CouldNotVerifyTheArchiveContent" xml:space="preserve"><value>无法校验归档内容：{0}</value></data>
   <data name="Phrase.CouldNotReadThisOrganizeRun" xml:space="preserve"><value>无法读取这次整理的记录：{0}</value></data>
   <data name="Phrase.CouldNotReadTheHistoryLog" xml:space="preserve"><value>无法读取历史日志：{0}</value></data>
-  <data name="Phrase.CouldNotReadThisOrganizeRun2" xml:space="preserve"><value>无法读取这次整理的记录：{0}</value></data>
   <data name="Phrase.CouldNotRecheckTheArchiveContent" xml:space="preserve"><value>无法重新核对归档内容：{0}</value></data>
   <data name="Phrase.CouldNotReadTheFolderS" xml:space="preserve"><value>无法读取目录备用数据流：{0}</value></data>
   <data name="Phrase.CouldNotConfirmTheOriginalFolder" xml:space="preserve"><value>无法确认原目录为空：{0}</value></data>
   <data name="Phrase.CouldNotReadHistorySoAn" xml:space="preserve"><value>无法读取历史日志，不能把还没结束的整理当成不存在：{0}</value></data>
-  <data name="Phrase.CouldNotReadHistorySoAn2" xml:space="preserve"><value>无法读取历史日志，不能把还没结束的整理当成不存在：{0}</value></data>
   <data name="Phrase.CouldNotSaveTheSchedulerState" xml:space="preserve"><value>调度状态保存失败：{0}</value></data>
-  <data name="Phrase.CouldNotSaveTheSchedulerState2" xml:space="preserve"><value>{0}。调度状态保存失败</value></data>
+  <data name="Phrase.SchedulerStateNotSaved" xml:space="preserve"><value>{0}。调度状态保存失败</value></data>
   <data name="Phrase.AutoCleanIsOnNext" xml:space="preserve"><value>自动整理已启用，下次：{0}</value></data>
-  <data name="Phrase.CouldNotSaveTheSchedulerState3" xml:space="preserve"><value>{0}。调度状态保存失败</value></data>
   <data name="Phrase.AutoCleanPausedAfterRepeatedFailures" xml:space="preserve"><value>自动整理连续失败已暂停：{0}</value></data>
   <data name="Phrase.AutoCleanSkippedThePreviewIs" xml:space="preserve"><value>已跳过自动整理：正在查看预览，剩余空闲 {0} 秒。下次：{1}</value></data>
   <data name="Phrase.SecondsOfIdleTimeNext" xml:space="preserve"><value>{0}{1} 秒后继续。下次：{2}</value></data>
@@ -769,7 +719,6 @@
   <data name="Phrase.ActualDestinationRecoverItOrHandle" xml:space="preserve"><value>{0}。实际目标：{1}。请在整理历史里恢复或查看</value></data>
   <data name="Phrase.ActualDestination" xml:space="preserve"><value>{0}。实际目标：{1}</value></data>
   <data name="Phrase.CouldNotReadHistoryNothingWas" xml:space="preserve"><value>无法读取历史日志，本次未移动：{0}</value></data>
-  <data name="Phrase.CouldNotReadHistoryNothingWas2" xml:space="preserve"><value>无法读取历史日志，本次未移动：{0}</value></data>
   <data name="Phrase.CouldNotReadHistoryOrganizingStopped" xml:space="preserve"><value>无法读取历史日志，已停止整理，没有移动任何项目：{0}</value></data>
   <data name="Phrase.ScanFailed" xml:space="preserve"><value>扫描失败：{0}</value></data>
   <data name="Phrase.CouldNotReadTheSettingsBack" xml:space="preserve"><value>保存后重新读取配置失败：{0}</value></data>
@@ -778,8 +727,7 @@
   <data name="Phrase.CouldNotReadTheDetails" xml:space="preserve"><value>无法读取详情：{0}</value></data>
   <data name="Phrase.TheRemainingItemsAreNotExpanded" xml:space="preserve"><value>其余 {0} 项没有展开。</value></data>
   <data name="Phrase.LeftoverEmptyFolderCleaned" xml:space="preserve"><value>{0}｜留下的空文件夹已清理｜{1}</value></data>
-  <data name="Phrase.Phrase" xml:space="preserve"><value>{0}｜{1}</value></data>
-  <data name="Phrase.Phrase2" xml:space="preserve"><value>{0}｜{1}</value></data>
+  <data name="Format.Append" xml:space="preserve"><value>{0}｜{1}</value></data>
   <data name="Phrase.Archive" xml:space="preserve"><value>归档：{0}</value></data>
   <data name="Phrase.Cancelled" xml:space="preserve"><value>取消：{0}</value></data>
   <data name="Phrase.Failed" xml:space="preserve"><value>失败：{0}</value></data>
@@ -803,9 +751,6 @@
   <data name="Phrase.XVisibleTotalSelectedStatus" xml:space="preserve"><value>{0}x{1} 可见={2} 总计={3} 已选={4} 状态={5}
 </value></data>
   <data name="Phrase.CarryingSettingsOverDoesNotMove" xml:space="preserve"><value>{0}。导入设置不会移动桌面或归档文件，也不会自动开启整理。</value></data>
-  <data name="Phrase.DifferencesFromTheOtherCopy" xml:space="preserve"><value>
-与另一份的差异：
-{0}</value></data>
   <data name="Phrase.Selected" xml:space="preserve"><value>{0} | {1} | 选中={2} | {3}</value></data>
   <data name="Phrase.ArchiveFolderExists" xml:space="preserve"><value>归档目录存在={0}</value></data>
   <data name="Phrase.PreviewValid" xml:space="preserve"><value>预览有效={0}</value></data>
@@ -818,19 +763,10 @@
   <data name="Phrase.TheWhitelistAlreadyContains" xml:space="preserve"><value>白名单已包含：{0}</value></data>
   <data name="Phrase.PathCopied" xml:space="preserve"><value>已复制路径：{0}</value></data>
   <data name="Phrase.SucceededFailedSkippedCancelledPartially" xml:space="preserve"><value>{0} | 成功 {1} | 失败 {2} | 跳过 {3} | 取消 {4} | 部分完成 {5}</value></data>
-  <data name="Phrase.SucceededFailedSkippedCancelledPartially2" xml:space="preserve"><value>{0}｜成功 {1}｜失败 {2}｜跳过 {3}｜取消 {4}｜部分完成 {5}</value></data>
-  <data name="Phrase.Phrase3" xml:space="preserve"><value>{0}｜{1}</value></data>
-  <data name="Phrase.Phrase4" xml:space="preserve"><value>（{0}/{1}）</value></data>
-  <data name="Phrase.S" xml:space="preserve"><value>｜{0}/秒</value></data>
   <data name="Phrase.Overall" xml:space="preserve"><value>{0}｜总体 {1}/{2}</value></data>
-  <data name="Phrase.Archive2" xml:space="preserve"><value>归档：{0}</value></data>
   <data name="Phrase.ThisItemIsSkippedByDefault" xml:space="preserve"><value>该项目默认不整理，确认后才会加入本次手动整理：
 {0}</value></data>
-  <data name="Phrase.ScanFailed2" xml:space="preserve"><value>扫描失败：{0}</value></data>
-  <data name="Phrase.Phrase5" xml:space="preserve"><value>{0}：{1} {2}</value></data>
   <data name="Phrase.CancelledSomeItemsWereAlreadyFinished" xml:space="preserve"><value>已取消，部分项目已经完成。{0}</value></data>
-  <data name="Phrase.CouldNotReadHistoryOrganizingStopped2" xml:space="preserve"><value>无法读取历史日志，已停止整理，没有移动任何项目：{0}</value></data>
-  <data name="Phrase.CouldNotReadHistoryOrganizingStopped3" xml:space="preserve"><value>无法读取历史日志，已停止整理，没有移动任何项目：{0}</value></data>
   <data name="Phrase.OrganizingFailed" xml:space="preserve"><value>整理失败：{0}</value></data>
   <data name="Phrase.Log" xml:space="preserve"><value>日志：{0}</value></data>
   <data name="Phrase.ThereAreAlsoSelectedItemsOutside" xml:space="preserve"><value>{0}
@@ -840,8 +776,6 @@
   <data name="Phrase.AboutToOrganizeItemsIncludingFolders" xml:space="preserve"><value>即将整理 {0} 个项目，其中文件夹 {1} 个。
 目标：{2}
 不会覆盖已有文件，也不会合并同名文件夹。</value></data>
-  <data name="Phrase.ScanFailed3" xml:space="preserve"><value>扫描失败：{0}</value></data>
-  <data name="Phrase.ScanFailed4" xml:space="preserve"><value>扫描失败：{0}</value></data>
   <data name="Phrase.TheSettingsFileIsDamagedAnd" xml:space="preserve"><value>配置文件损坏，未覆盖原文件：{0}</value></data>
   <data name="Phrase.OriginalPathDestination" xml:space="preserve"><value>{0}
 {1}
@@ -849,38 +783,56 @@
 目标：{3}</value></data>
   <data name="Phrase.VersionSourceCurrentUserDesktop" xml:space="preserve"><value>版本 {0}    来源：当前用户桌面</value></data>
   <data name="Phrase.VersionIsolatedTestModeSource" xml:space="preserve"><value>版本 {0}    隔离测试模式    来源：{1}</value></data>
-  <data name="Phrase.Current" xml:space="preserve"><value>当前：{0}{1}｜{2}{3}</value></data>
   <data name="Phrase.SourceLeftUnchanged" xml:space="preserve"><value>源文件保持原样：{0}</value></data>
   <data name="Phrase.SourceDeleted" xml:space="preserve"><value>源已删除：{0}</value></data>
   <data name="Phrase.FileCount" xml:space="preserve"><value>文件数：{0}</value></data>
   <data name="Phrase.ContentChecksum" xml:space="preserve"><value>内容校验：{0}</value></data>
   <data name="Phrase.Stage" xml:space="preserve"><value>阶段：{0}</value></data>
   <data name="Phrase.MoveMethod" xml:space="preserve"><value>移动方式：{0}</value></data>
-  <data name="Phrase.ActualDestination2" xml:space="preserve"><value>实际目标：{0}</value></data>
+  <data name="Phrase.ActualDestinationValue" xml:space="preserve"><value>实际目标：{0}</value></data>
   <data name="Phrase.PlannedDestination" xml:space="preserve"><value>计划目标：{0}</value></data>
   <data name="Phrase.OriginalPath" xml:space="preserve"><value>原路径：{0}</value></data>
   <data name="Phrase.Error" xml:space="preserve"><value>错误：{0}</value></data>
   <data name="Phrase.CleanupDetails" xml:space="preserve"><value>清理详情：{0}</value></data>
   <data name="Phrase.CleanupCode" xml:space="preserve"><value>清理代码：{0}</value></data>
   <data name="Phrase.Details" xml:space="preserve"><value>说明：{0}</value></data>
-  <data name="Phrase.Status2" xml:space="preserve"><value>状态：{0}</value></data>
   <data name="Phrase.Modified" xml:space="preserve"><value>修改时间：{0}</value></data>
   <data name="Phrase.Size" xml:space="preserve"><value>大小：{0}</value></data>
   <data name="Phrase.Category" xml:space="preserve"><value>分类：{0}</value></data>
   <data name="Phrase.Type" xml:space="preserve"><value>类型：{0}</value></data>
   <data name="Phrase.Name" xml:space="preserve"><value>名称：{0}</value></data>
-  <data name="Phrase.TheTestPathIsOutsideThe2" xml:space="preserve"><value>测试路径不在专用测试工作区，已拒绝启动：{0}</value></data>
+  <data name="Phrase.TheTestPathIsOutsideThe" xml:space="preserve"><value>测试路径不在专用测试工作区，已拒绝启动：{0}</value></data>
   <data name="Phrase.Joined" xml:space="preserve"><value>{0}{1}</value></data>
-  <data name="Phrase.SourceContentWasNotFullyCleaned2" xml:space="preserve"><value>源内容未完全清理。{0}</value></data>
-  <data name="Phrase.SourceCleanupStateIsUnconfirmed2" xml:space="preserve"><value>源清理状态未确认。{0}</value></data>
-  <data name="Phrase.TheDestinationPathCouldNotBe3" xml:space="preserve"><value>目标路径无法解析：{0}</value></data>
-  <data name="Phrase.AutoCleanSkipped2" xml:space="preserve"><value>已跳过自动整理：{0}</value></data>
-  <data name="Phrase.AutoCleanFailed2" xml:space="preserve"><value>自动整理失败：{0}</value></data>
-  <data name="Phrase.AutoCleanPartiallyComplete2" xml:space="preserve"><value>自动整理部分完成：{0}</value></data>
-  <data name="Phrase.LastAutoClean2" xml:space="preserve"><value>上一次自动整理：{0}</value></data>
-  <data name="Phrase.CouldNotReadRunAtStartup2" xml:space="preserve"><value>无法读取开机自启动：{0}</value></data>
-  <data name="Phrase.ThisIsALegacyLogThe2" xml:space="preserve"><value>旧版日志。下面是原始内容，没有改写文件。
+  <data name="Phrase.SourceContentWasNotFullyCleaned" xml:space="preserve"><value>源内容未完全清理。{0}</value></data>
+  <data name="Phrase.SourceCleanupStateIsUnconfirmed" xml:space="preserve"><value>源清理状态未确认。{0}</value></data>
+  <data name="Phrase.DestinationPathUnresolved" xml:space="preserve"><value>目标路径无法解析：{0}</value></data>
+  <data name="Phrase.AutoCleanSkipped" xml:space="preserve"><value>已跳过自动整理：{0}</value></data>
+  <data name="Phrase.AutoCleanFailed" xml:space="preserve"><value>自动整理失败：{0}</value></data>
+  <data name="Phrase.AutoCleanPartiallyComplete" xml:space="preserve"><value>自动整理部分完成：{0}</value></data>
+  <data name="Phrase.LastAutoClean" xml:space="preserve"><value>上一次自动整理：{0}</value></data>
+  <data name="Phrase.CouldNotReadRunAtStartup" xml:space="preserve"><value>无法读取开机自启动：{0}</value></data>
+  <data name="Phrase.ThisIsALegacyLogThe" xml:space="preserve"><value>旧版日志。下面是原始内容，没有改写文件。
 
 {0}</value></data>
-  <data name="Phrase.Joined2" xml:space="preserve"><value>{0}{1}</value></data>
+  <data name="Format.Current" xml:space="preserve"><value>当前：{0}｜{1}</value></data>
+  <data name="Format.CurrentIndexed" xml:space="preserve"><value>当前：{0}（{1}/{2}）｜{3}</value></data>
+  <data name="Format.CurrentRate" xml:space="preserve"><value>当前：{0}｜{1}｜{2}/秒</value></data>
+  <data name="Format.CurrentFull" xml:space="preserve"><value>当前：{0}（{1}/{2}）｜{3}｜{4}/秒</value></data>
+  <data name="Log.NameStatusDetail" xml:space="preserve"><value>{0}：{1} {2}</value></data>
+  <data name="List.Append" xml:space="preserve"><value>{0}、{1}</value></data>
+  <data name="Format.SummaryAndDiff" xml:space="preserve"><value>{0}
+与另一份的差异：
+{1}</value></data>
+  <data name="Filter.NoneOfStatusOne" xml:space="preserve"><value>当前筛选条件下没有这个{0}项目</value></data>
+  <data name="Phrase.TheRemainingItemIsNotExpanded" xml:space="preserve"><value>还有 {0} 项没有展开。</value></data>
+  <data name="Phrase.AboutToOrganizeOneItemOneFolder" xml:space="preserve"><value>即将整理 {0} 个项目，其中包括 {1} 个文件夹。
+目标：{2}
+不会覆盖已有文件，也不会合并同名文件夹。</value></data>
+  <data name="Phrase.AboutToOrganizeOneItemFolders" xml:space="preserve"><value>即将整理 {0} 个项目，其中文件夹 {1} 个。
+目标：{2}
+不会覆盖已有文件，也不会合并同名文件夹。</value></data>
+  <data name="Phrase.AboutToOrganizeItemsOneFolder" xml:space="preserve"><value>即将整理 {0} 个项目，其中包括 {1} 个文件夹。
+目标：{2}
+不会覆盖已有文件，也不会合并同名文件夹。</value></data>
+  <data name="Attention.OpenHistory" xml:space="preserve"><value>打开历史文件夹</value></data>
 </root>

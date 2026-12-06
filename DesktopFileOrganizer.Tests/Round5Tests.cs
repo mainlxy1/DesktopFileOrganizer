@@ -318,7 +318,7 @@ public class Round5Tests
             var item = Probe.One(result, "pack");
             Assert.Equal(ItemStatus.PartialComplete, item.StatusCode);
             LegacyDisplay.Contains(item.Remark, "清理过程中取消");
-            LegacyDisplay.DoesNotContain(item.Remark, "源数据完整保留");
+            Assert.False(LegacyDisplay.Shows(item.Remark, "Phrase.TheSnapshotWasCheckedAgainThe"), item.Remark);
             Assert.True(Directory.Exists(root));
             var finding = area.History.InspectRecovery().Single(x => x.Source.Equals(root, StringComparison.OrdinalIgnoreCase));
             Assert.Equal(MoveStages.Partial, finding.Stage);

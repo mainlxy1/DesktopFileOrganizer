@@ -24,6 +24,26 @@ public static class L
     public static string Count(int count, string oneKey, string manyKey)
         => Format(count == 1 ? oneKey : manyKey, count);
 
+    public static string JoinList(IEnumerable<string>? parts)
+    {
+        var items = new List<string>();
+        if (parts != null)
+        {
+            foreach (var part in parts)
+            {
+                if (!string.IsNullOrEmpty(part))
+                    items.Add(part);
+            }
+        }
+
+        if (items.Count == 0)
+            return string.Empty;
+        var text = items[0];
+        for (var index = 1; index < items.Count; index++)
+            text = Format("List.Append", text, items[index]);
+        return text;
+    }
+
     public static string Status(ItemStatus status) => Get("Status." + status);
 
     public static string Kind(ItemKind kind) => Get("Kind." + kind);

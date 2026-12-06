@@ -9,6 +9,9 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args.Any(arg => arg.Equals("--probe-bundle", StringComparison.OrdinalIgnoreCase)))
+            Environment.Exit(BundleProbe.Run());
+
         UiLanguageBoot.Apply(args);
 #if !DFO_TEST_DRIVER
         if (IsDriverSwitch(args))

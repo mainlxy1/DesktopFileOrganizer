@@ -264,7 +264,7 @@ public sealed class AutoCleanScheduler : IDisposable
         }
         catch (OperationCanceledException)
         {
-            return Record(AutoRunResult.Cancel(L.Get("Phrase.Cancelled2")));
+            return Record(AutoRunResult.Cancel(L.Get("Batch.Cancelled")));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
         {
@@ -293,19 +293,19 @@ public sealed class AutoCleanScheduler : IDisposable
         if (failure && _state.ConsecutiveFailures >= 3)
         {
             Pause(L.Format("Phrase.AutoCleanPausedAfterRepeatedFailures", outcome.Detail));
-            return saved ? Status : Update(L.Format("Phrase.CouldNotSaveTheSchedulerState3", Status));
+            return saved ? Status : Update(L.Format("Phrase.SchedulerStateNotSaved", Status));
         }
 
         var text = outcome.Kind switch
         {
-            AutoRunKind.Success =>L.Format("Phrase.LastAutoClean2", (LastRun.HasValue ? LastRun.Value.ToString("yyyy-MM-dd HH:mm:ss") : outcome.Detail)),
+            AutoRunKind.Success =>L.Format("Phrase.LastAutoClean", (LastRun.HasValue ? LastRun.Value.ToString("yyyy-MM-dd HH:mm:ss") : outcome.Detail)),
             AutoRunKind.NothingToDo => L.Get("Phrase.NothingToOrganize"),
-            AutoRunKind.Partial =>L.Format("Phrase.AutoCleanPartiallyComplete2", outcome.Detail),
-            AutoRunKind.Failed =>L.Format("Phrase.AutoCleanFailed2", outcome.Detail),
+            AutoRunKind.Partial =>L.Format("Phrase.AutoCleanPartiallyComplete", outcome.Detail),
+            AutoRunKind.Failed =>L.Format("Phrase.AutoCleanFailed", outcome.Detail),
             AutoRunKind.Cancelled => string.IsNullOrWhiteSpace(outcome.Detail)
                 ? L.Get("Auto.Cancelled")
                 : L.Format("Auto.CancelledDetail", outcome.Detail),
-            AutoRunKind.Busy =>L.Format("Phrase.AutoCleanSkipped2", outcome.Detail),
+            AutoRunKind.Busy =>L.Format("Phrase.AutoCleanSkipped", outcome.Detail),
             AutoRunKind.Skipped => outcome.Detail,
             AutoRunKind.Deferred => outcome.Detail,
             _ => outcome.Detail
@@ -317,7 +317,7 @@ public sealed class AutoCleanScheduler : IDisposable
             Activity = AppActivity.AutoPaused;
             StopTimer();
             NextRun = null;
-            text = L.Format("Phrase.TheSchedulerStateCouldNotBe2", text);
+            text = L.Format("Phrase.SchedulerStateNotSavedPaused", text);
         }
         return Update(text);
     }
@@ -431,7 +431,7 @@ public sealed class AutoCleanScheduler : IDisposable
         NextRun = null;
         _state.NextPlanned = null;
         var saved = SaveState();
-        Update(saved ? status :L.Format("Phrase.CouldNotSaveTheSchedulerState2", status));
+        Update(saved ? status : L.Format("Phrase.SchedulerStateNotSaved", status));
     }
 
     private void LoadState()
@@ -472,7 +472,7 @@ public sealed class AutoCleanScheduler : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Status =L.Format("Phrase.CouldNotSaveTheSchedulerState", ex.Message);
+            Status = L.Format("Phrase.CouldNotSaveTheSchedulerState", ex.Message);
             if (_ui != null)
                 _ui.Post(_ => StatusChanged?.Invoke(), null);
             else

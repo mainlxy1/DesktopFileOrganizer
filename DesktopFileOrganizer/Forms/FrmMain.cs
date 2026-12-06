@@ -306,7 +306,7 @@ public partial class FrmMain : Form
         var title = new Label { Text = L.Get("Phrase.DesktopFileOrganizer"), Font = UiTheme.Title, ForeColor = UiTheme.Text, AutoSize = true };
         var version = AssemblyVersionText();
         var sourceText = _options.Automation
-            ?L.Format("Phrase.VersionIsolatedTestModeSource", version, _sourceRoot):L.Format("Phrase.VersionSourceCurrentUserDesktop", version);
+            ? L.Format("Phrase.VersionIsolatedTestModeSource", version, _sourceRoot): L.Format("Phrase.VersionSourceCurrentUserDesktop", version);
         _lblVersion = new Label { Text = sourceText, ForeColor = UiTheme.Muted, AutoSize = true };
         var left = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         left.Controls.Add(title);
@@ -568,12 +568,12 @@ public partial class FrmMain : Form
         typeof(DataGridView).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.SetProperty, null, _grid, new object[] { true });
         _grid.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#F8FAFC");
         _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colSelect", DataPropertyName = "IsSelected", HeaderText = L.Get("Phrase.Select"), FillWeight = 6, MinimumWidth = 48 });
-        AddTextColumn("colName", "Name", L.Get("Phrase.Name2"), 42, 220);
-        AddTextColumn("colCategory", "CategoryName", L.Get("Phrase.Category2"), 8, 64);
-        AddTextColumn("colSize", "SizeText", L.Get("Phrase.Size2"), 8, 56);
-        AddTextColumn("colTime", "ModifiedText", L.Get("Phrase.Modified2"), 12, 96);
-        AddTextColumn("colStatus", "StatusText", L.Get("Phrase.Status3"), 12, 88);
-        AddTextColumn("colRemark", "Remark", L.Get("Phrase.Details2"), 20, 140);
+        AddTextColumn("colName", "Name", L.Get("Column.Name"), 42, 220);
+        AddTextColumn("colCategory", "CategoryName", L.Get("Column.Category"), 8, 64);
+        AddTextColumn("colSize", "SizeText", L.Get("Column.Size"), 8, 56);
+        AddTextColumn("colTime", "ModifiedText", L.Get("Column.Modified"), 12, 96);
+        AddTextColumn("colStatus", "StatusText", L.Get("Column.Status"), 12, 88);
+        AddTextColumn("colRemark", "Remark", L.Get("Column.Details"), 20, 140);
         _binding.DataSource = _view;
         _grid.DataSource = _binding;
         _grid.CellBeginEdit += (_, e) =>
@@ -605,7 +605,7 @@ public partial class FrmMain : Form
         {
             if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not FileMoveItem item)
                 return;
-            e.ToolTipText =L.Format("Phrase.OriginalPathDestination", item.Name, item.Remark, item.SourcePath, item.TargetPath);
+            e.ToolTipText = L.Format("Phrase.OriginalPathDestination", item.Name, item.Remark, item.SourcePath, item.TargetPath);
         };
         _grid.DataError += (_, e) => e.ThrowException = false;
         _grid.DataBindingComplete += (_, _) => LockProtectedCheckboxes();
@@ -724,7 +724,7 @@ public partial class FrmMain : Form
         if (loaded.IsCorrupt)
         {
             _previewValid = false;
-            _invalidReason =L.Format("Phrase.TheSettingsFileIsDamagedAnd", loaded.Error);
+            _invalidReason = L.Format("Phrase.TheSettingsFileIsDamagedAnd", loaded.Error);
             Log(_invalidReason);
             if (!_options.Automation)
                 MessageBox.Show(this, _invalidReason, L.Get("Phrase.SettingsDamaged"), MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -769,8 +769,8 @@ public partial class FrmMain : Form
         _manualPreviewActive = false;
         _scheduler.SetActivity(AppActivity.Scanning);
         _runCts = new CancellationTokenSource();
-        BeginScanChrome(L.Get("Phrase.ScanningTheDesktop"));
-        var finalStatus = L.Get("Phrase.ScanFailed5");
+        BeginScanChrome(L.Get("Phase.Enumerating"));
+        var finalStatus = L.Get("Label.ScanFailed");
         PreviewResult? result = null;
         Exception? error = null;
         try
@@ -797,20 +797,20 @@ public partial class FrmMain : Form
                 else if (error != null)
                 {
                     _previewValid = false;
-                    _invalidReason =L.Format("Phrase.ScanFailed4", error.Message);
+                    _invalidReason = L.Format("Phrase.ScanFailed", error.Message);
                     finalStatus = _invalidReason;
                     Log(finalStatus);
                 }
                 else if (result == null || !result.Success)
                 {
-                    var message = result?.Error ?? L.Get("Phrase.ScanFailed5");
+                    var message = result?.Error ?? L.Get("Label.ScanFailed");
                     var cancelled = result?.Cancelled == true;
                     _previewValid = false;
                     _invalidReason = cancelled ? L.Get("Phrase.TheScanWasCancelledPreviewAgain") : message;
-                    finalStatus = cancelled ? _invalidReason :L.Format("Phrase.ScanFailed3", message);
+                    finalStatus = cancelled ? _invalidReason : L.Format("Phrase.ScanFailed", message);
                     Log(finalStatus);
                     if (!cancelled && !_options.Automation)
-                        MessageBox.Show(this, message, L.Get("Phrase.ScanFailed5"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, message, L.Get("Label.ScanFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else
                 {
@@ -825,7 +825,7 @@ public partial class FrmMain : Form
                     var scanCount = result.Items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
                     var previewKey = result.Items.Count == 1 ? "Scan.PreviewDoneOne" : "Scan.PreviewDone";
                     finalStatus = L.Format(previewKey, result.Items.Count, pending, protectedCount, confirmCount, scanCount, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
-                    Log(finalStatus.Replace(L.Get("Phrase.Phrase7"), " | ", StringComparison.Ordinal));
+                    Log(finalStatus);
                 }
             }
             finally
@@ -922,14 +922,17 @@ public partial class FrmMain : Form
 
             ApplyBlocked(prepared);
             if (prepared.BlockedIds.Count > 0)
-                Notice(L.Format(prepared.BlockedIds.Count == 1 ? "Organize.BlockedOne" : "Organize.Blocked", prepared.BlockedIds.Count), L.Get("History.NeedsAttentionPending"));
+                Notice(L.Format(prepared.BlockedIds.Count == 1 ? "Organize.BlockedOne" : "Organize.Blocked", prepared.BlockedIds.Count), L.Get("Attention.Title"));
             if (prepared.SelectedCount == 0)
             {
-                SetStatus(prepared.BlockedIds.Count > 0 ? L.Get("Phrase.ItemsThatDidNotFinishWere") : L.Get("Phrase.NothingToOrganize2"));
+                SetStatus(prepared.BlockedIds.Count > 0 ? L.Get("Phrase.ItemsThatDidNotFinishWere") : L.Get("Phrase.NoItemsCanBeOrganized"));
                 return;
             }
 
-            var message =L.Format("Phrase.AboutToOrganizeItemsIncludingFolders", prepared.SelectedCount, prepared.Folders, _applied.ArchiveRootPath);
+            var organizeKey = prepared.SelectedCount == 1
+                ? prepared.Folders == 1 ? "Phrase.AboutToOrganizeOneItemOneFolder" : "Phrase.AboutToOrganizeOneItemFolders"
+                : prepared.Folders == 1 ? "Phrase.AboutToOrganizeItemsOneFolder" : "Phrase.AboutToOrganizeItemsIncludingFolders";
+            var message = L.Format(organizeKey, prepared.SelectedCount, prepared.Folders, _applied.ArchiveRootPath);
             if (prepared.SameVolume != true)
                 message = L.Format("Phrase.TheDestinationIsNotOnThe", message);
             if (prepared.Hidden > 0)
@@ -944,7 +947,7 @@ public partial class FrmMain : Form
 #if DFO_TEST_DRIVER
                 _options.ExitDuringClean ||
 #endif
-                (!_options.DeclineConfirm && Confirm(L.Get("Phrase.OrganizeSelected"), message, L.Get("Phrase.OrganizeSelected"), L.Get("Phrase.Cancel"), "confirm-clean.png"));
+                (!_options.DeclineConfirm && Confirm(L.Get("Phrase.OrganizeSelected"), message, L.Get("Phrase.OrganizeSelected"), L.Get("Common.Cancel"), "confirm-clean.png"));
             _scheduler.SetActivity(AppActivity.ManualClean);
             if (!accepted || token.IsCancellationRequested)
             {
@@ -1011,9 +1014,9 @@ public partial class FrmMain : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            SetStatus(L.Get("Phrase.OrganizingFailed2"));
+            SetStatus(L.Get("Phrase.OrganizingFailedTitle"));
             Log(L.Format("Phrase.OrganizingFailed", ex.Message));
-            MessageBox.Show(this, ex.Message, L.Get("Phrase.OrganizingFailed2"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, L.Get("Phrase.OrganizingFailedTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -1040,7 +1043,7 @@ public partial class FrmMain : Form
         _history.InvalidateIndex();
         var index = _history.EnsureIndex();
         if (index.Unreadable)
-            return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped3", index.UnreadableDetail));
+            return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped", index.UnreadableDetail));
 
         var blocked = new List<string>();
         foreach (var item in snapshot)
@@ -1050,7 +1053,7 @@ public partial class FrmMain : Form
                 continue;
             var hit = index.Find(item.SourcePath);
             if (hit.Unreadable)
-                return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped2", hit.Detail));
+                return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped", hit.Detail));
             if (!hit.IsOpen)
                 continue;
             item.IsSelected = false;
@@ -1114,7 +1117,7 @@ public partial class FrmMain : Form
         _btnSettings.Enabled = false;
         _btnUndo.Enabled = false;
         _btnHistory.Enabled = false;
-        SetStatus(L.Get("Phrase.Preparing"));
+        SetStatus(L.Get("Stage.Preparing"));
         SetCurrent(string.Empty);
         _moveMail.Reset();
         _moveEpoch = _moveMail.Epoch;
@@ -1134,7 +1137,7 @@ public partial class FrmMain : Form
         if (legacy != null)
             return AutoRunResult.Fail(legacy);
         if (_host.IsRunning)
-            return AutoRunResult.Busy(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning"));
+            return AutoRunResult.Busy(L.Get("Auto.Busy"));
 
         var outcome = AutoRunResult.Fail(L.Get("Phrase.AutoCleanDidNotReturnA"));
         await UiAsync(async () =>
@@ -1193,7 +1196,7 @@ public partial class FrmMain : Form
             }
             catch (OperationCanceledException)
             {
-                outcome = AutoRunResult.Cancel(L.Get("Phrase.AutoCleanWasCancelled"));
+                outcome = AutoRunResult.Cancel(L.Get("Auto.Cancelled"));
             }
             finally
             {
@@ -1274,12 +1277,12 @@ public partial class FrmMain : Form
         }
 
         var count = _history.CountUndoCandidates(latest.FilePath);
-        if (!Confirm(L.Get("Main.UndoLast"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Phrase.Cancel"), "confirm-undo.png"))
+        if (!Confirm(L.Get("Main.UndoLast"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Common.Cancel"), "confirm-undo.png"))
             return;
 
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Notice(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), L.Get("Phrase.CannotUndo"));
+            Notice(L.Get("Phrase.OrganizeTaskAlreadyRunning"), L.Get("Phrase.CannotUndo"));
             return;
         }
 
@@ -1291,7 +1294,7 @@ public partial class FrmMain : Form
         try
         {
             result = await UiUndo.RunAsync(this, _history, latest.FilePath, item =>
-                Confirm(L.Get("Phrase.ContentChanged"), L.Format("Undo.ChangedBody", item.Name), L.Get("Phrase.RestoreAnyway"), L.Get("Phrase.Skip"), "confirm-undo-changed.png"), _runCts);
+                Confirm(L.Get("History.ContentChangedTitle"), L.Format("Undo.ChangedBody", item.Name), L.Get("History.RestoreAnyway"), L.Get("History.Skip"), "confirm-undo-changed.png"), _runCts);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -1316,7 +1319,7 @@ public partial class FrmMain : Form
         if (IsDisposed)
             return;
         Log(result.Message);
-        Notice(result.Message, L.Get("Phrase.UndoResult"));
+        Notice(result.Message, L.Get("History.UndoResult"));
     }
 
     private void Notice(string message, string title)
@@ -1376,7 +1379,7 @@ public partial class FrmMain : Form
         _scheduler.SetActivity(AppActivity.Scanning);
         _runCts = new CancellationTokenSource();
         var scanToken = _runCts.Token;
-        BeginScanChrome(L.Get("Phrase.CheckingLargeFolders"));
+        BeginScanChrome(L.Get("Phase.FullScan"));
         var finalStatus = L.Get("Phrase.CheckFinished");
         var reporter = new ScanReporter(_scanMail);
         Exception? error = null;
@@ -1391,7 +1394,7 @@ public partial class FrmMain : Form
                 {
                     if (decision != null)
                         _clean.ApplyFullScanDecision(item, decision);
-                    Log(L.Format("Phrase.Phrase5", item.Name, item.StatusText, item.Remark));
+                    Log(L.Format("Log.NameStatusDetail", item.Name, item.StatusText, item.Remark));
                     ApplyFilter();
                 });
             }
@@ -1412,7 +1415,7 @@ public partial class FrmMain : Form
             }
             else if (error != null)
             {
-                finalStatus =L.Format("Phrase.ScanFailed2", error.Message);
+                finalStatus = L.Format("Phrase.ScanFailed", error.Message);
                 Log(finalStatus);
             }
 
@@ -1461,7 +1464,7 @@ public partial class FrmMain : Form
         var path = _applied.ArchiveRootPath;
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
         {
-            MessageBox.Show(this, L.Get("Phrase.TheArchiveFolderDoesNotExist3"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.ArchiveFolderCreatedWhenOrganizing"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1485,7 +1488,7 @@ public partial class FrmMain : Form
 
         if (item.StatusCode == ItemStatus.PendingConfirm && item.IsSelected && !item.UserConfirmed)
         {
-            var answer = MessageBox.Show(this,L.Format("Phrase.ThisItemIsSkippedByDefault", item.Remark), L.Get("Phrase.ConfirmationNeeded"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            var answer = MessageBox.Show(this, L.Format("Phrase.ThisItemIsSkippedByDefault", item.Remark), L.Get("Phrase.ConfirmationNeeded"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (answer != DialogResult.Yes)
             {
                 item.IsSelected = false;
@@ -1580,7 +1583,11 @@ public partial class FrmMain : Form
         else if (selectedOnly)
             message = L.Get("Phrase.NothingIsSelected");
         else if (status?.Status != null)
-            message = L.Format("Filter.NoneOfStatus", status.ToString());
+        {
+            var named = status.ToString();
+            var ofStatus = _items.Count(item => item.StatusCode == status.Status);
+            message = L.Format(ofStatus == 1 ? "Filter.NoneOfStatusOne" : "Filter.NoneOfStatus", named);
+        }
         else if (text.Length > 0 || category?.Key != null)
             message = L.Get("Phrase.NothingMatchesTheCurrentFilter");
         else
@@ -1841,7 +1848,7 @@ public partial class FrmMain : Form
         _btnSettings.Enabled = !_host.IsRunning;
         _btnUndo.Enabled = !_host.IsRunning;
         _btnHistory.Enabled = !_host.IsRunning;
-        _lblArchive.Text =L.Format("Phrase.Archive2", (string.IsNullOrWhiteSpace(_applied.ArchiveRootPath) ? L.Get("Phrase.NotSet") : _applied.ArchiveRootPath));
+        _lblArchive.Text = L.Format("Phrase.Archive", (string.IsNullOrWhiteSpace(_applied.ArchiveRootPath) ? L.Get("Phrase.NotSet") : _applied.ArchiveRootPath));
         if (!_host.IsRunning)
         {
             string reason;
@@ -1951,7 +1958,7 @@ public partial class FrmMain : Form
         _progress.Visible = true;
         _progress.Indeterminate = true;
         _btnCancel.Visible = true;
-        _btnCancel.Text = L.Get("Phrase.Cancel");
+        _btnCancel.Text = L.Get("Common.Cancel");
     }
 
     private void StopMoveUi()
@@ -2040,13 +2047,24 @@ public partial class FrmMain : Form
         if (stageCode is MoveStage.Done or MoveStage.SavingRecord)
             doneItems = planned;
         SetStatus(L.Format("Phrase.Overall", stage, doneItems, Math.Max(planned, 1)));
-        var speed = bytesKnown && _smoothSpeed > 1 ?L.Format("Phrase.S", ByteSize.Format((long)_smoothSpeed)): string.Empty;
+        var rate = bytesKnown && _smoothSpeed > 1 ? ByteSize.Format((long)_smoothSpeed) : string.Empty;
         var bytes = bytesKnown ? ByteSize.Format(info.BytesDone) + "/" + ByteSize.Format(info.BytesTotal) : L.Get("Phrase.NoSeparateByteProgress");
         var current = string.IsNullOrWhiteSpace(info.ItemName) ? stage : info.ItemName;
         var file = string.IsNullOrWhiteSpace(info.CurrentFile) ? string.Empty : Path.GetFileName(info.CurrentFile);
-        SetCurrent(L.Format("Phrase.Current", current, (planned > 0 ?L.Format("Phrase.Phrase4", (Math.Min(info.ItemIndex + 1, Math.Max(planned, 1))), Math.Max(planned, 1)): string.Empty), bytes, speed));
+        var index = Math.Min(info.ItemIndex + 1, Math.Max(planned, 1));
+        var plannedTotal = Math.Max(planned, 1);
+        string line;
+        if (planned > 0 && rate.Length > 0)
+            line = L.Format("Format.CurrentFull", current, index, plannedTotal, bytes, rate);
+        else if (planned > 0)
+            line = L.Format("Format.CurrentIndexed", current, index, plannedTotal, bytes);
+        else if (rate.Length > 0)
+            line = L.Format("Format.CurrentRate", current, bytes, rate);
+        else
+            line = L.Format("Format.Current", current, bytes);
+        SetCurrent(line);
         if (!string.IsNullOrWhiteSpace(file))
-            SetCurrent(L.Format("Phrase.Phrase3", _lblCurrent.Text, file));
+            SetCurrent(L.Format("Format.Append", _lblCurrent.Text, file));
 #if DFO_TEST_DRIVER
         if (_options.ExitDuringClean && !_closeAfterCancel && stageCode == MoveStage.Copying)
         {
@@ -2071,7 +2089,7 @@ public partial class FrmMain : Form
         var skipped = items.Count(x => x.StatusCode == ItemStatus.Skipped);
         var cancelled = items.Count(x => x.StatusCode == ItemStatus.Cancelled);
         var partial = items.Count(x => x.StatusCode == ItemStatus.PartialComplete);
-        SetStatus(L.Format("Phrase.SucceededFailedSkippedCancelledPartially2", title, success, failed, skipped, cancelled, partial));
+        SetStatus(L.Format("Phrase.SucceededFailedSkippedCancelledPartially", title, success, failed, skipped, cancelled, partial));
         Log(L.Format("Phrase.SucceededFailedSkippedCancelledPartially", title, success, failed, skipped, cancelled, partial));
         if (failed > 0)
         {
@@ -2197,7 +2215,7 @@ public partial class FrmMain : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this,L.Format("Phrase.CouldNotSaveTheWhitelist", ex.Message), L.Get("Phrase.SaveFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, L.Format("Phrase.CouldNotSaveTheWhitelist", ex.Message), L.Get("Phrase.SaveFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -2231,7 +2249,7 @@ public partial class FrmMain : Form
         Check(_btnStart, L.Get("Phrase.Start"));
         Check(_btnSettings, L.Get("Phrase.Settings"));
         Check(_grid, L.Get("Phrase.Grid"));
-        Check(_lblStatus, L.Get("Phrase.Status3"));
+        Check(_lblStatus, L.Get("Column.Status"));
         if (_grid.Width < client.Width * 0.75)
             issues.Add(L.Format("Phrase.TheGridIsNotWideEnough", _grid.Width, client.Width));
         if (RectangleToClient(_grid.RectangleToScreen(_grid.ClientRectangle)).Left > 80)
@@ -2253,7 +2271,7 @@ public partial class FrmMain : Form
     {
         Directory.CreateDirectory(directory);
         var sizes = new[] { new Size(1200, 800), new Size(1600, 900), new Size(1024, 720) };
-        var report = new List<string> { "DPI=" + DeviceDpi,L.Format("Phrase.Source", _sourceRoot)};
+        var report = new List<string> { "DPI=" + DeviceDpi, L.Format("Phrase.Source", _sourceRoot)};
         foreach (var size in sizes)
         {
             ClientSize = size;
@@ -2373,14 +2391,16 @@ public partial class FrmMain : Form
         {
             if (list.SelectedItem is not ConfigCandidate selected)
             {
-                detail.Text = L.Get("Phrase.NothingIsSelectedTheProgramWill2");
+                detail.Text = L.Get("Phrase.NothingSelectedIgnoresPublishedTemplate");
                 return;
             }
 
             var other = plan.Candidates.FirstOrDefault(x => !ReferenceEquals(x, selected));
-            detail.Text =L.Format("Phrase.Joined2", selected.Summary, (other == null ? string.Empty :L.Format("Phrase.DifferencesFromTheOtherCopy", ConfigMigrationService.Compare(selected, other))));
+            detail.Text = other == null
+                ? selected.Summary
+                : L.Format("Format.SummaryAndDiff", selected.Summary, ConfigMigrationService.Compare(selected, other));
         };
-        detail.Text = L.Get("Phrase.NothingIsSelectedTheProgramWill2");
+        detail.Text = L.Get("Phrase.NothingSelectedIgnoresPublishedTemplate");
         var skip = UiTheme.LightButton(L.Get("Phrase.NotNow"));
         var use = UiTheme.PrimaryButton(L.Get("Phrase.UseSelectedSettings"));
         skip.DialogResult = DialogResult.Cancel;
@@ -2390,7 +2410,7 @@ public partial class FrmMain : Form
         buttons.Controls.Add(use);
         dialog.Controls.Add(detail);
         dialog.Controls.Add(list);
-        dialog.Controls.Add(new Label { Dock = DockStyle.Top, Height = 48, Text =L.Format("Phrase.CarryingSettingsOverDoesNotMove", plan.Message)});
+        dialog.Controls.Add(new Label { Dock = DockStyle.Top, Height = 48, Text = L.Format("Phrase.CarryingSettingsOverDoesNotMove", plan.Message)});
         dialog.Controls.Add(buttons);
         dialog.CancelButton = skip;
         if (dialog.ShowDialog(this) != DialogResult.OK || list.SelectedItem is not ConfigCandidate chosen)
@@ -2635,7 +2655,7 @@ public partial class FrmMain : Form
             ClickButton("invertSelection");
             ClickButton("selectNone");
             ClickButton("selectAll");
-            File.AppendAllText(log,L.Format("Phrase.XVisibleTotalSelectedStatus", size.Width, size.Height, _view.Count, _items.Count, _items.Count(SelectionPolicy.IsExecutableSelection), _lblSelected.Text));
+            File.AppendAllText(log, L.Format("Phrase.XVisibleTotalSelectedStatus", size.Width, size.Height, _view.Count, _items.Count, _items.Count(SelectionPolicy.IsExecutableSelection), _lblSelected.Text));
             SaveFormImage(this, Path.Combine(directory, "main-" + size.Width + "x" + size.Height + ".png"));
             if (_items.Any(x => x.StatusCode == ItemStatus.NeedsFullScan))
             {
@@ -2687,13 +2707,13 @@ public partial class FrmMain : Form
                 if (item.Name == "trayPause")
                     item.PerformClick();
             }
-            File.AppendAllText(log,L.Format("Phrase.TrayPause", _scheduler.Status));
+            File.AppendAllText(log, L.Format("Phrase.TrayPause", _scheduler.Status));
             foreach (ToolStripItem item in _tray.ContextMenuStrip.Items)
             {
                 if (item.Name == "trayResume")
                     item.PerformClick();
             }
-            File.AppendAllText(log,L.Format("Phrase.TrayResume", _scheduler.Status));
+            File.AppendAllText(log, L.Format("Phrase.TrayResume", _scheduler.Status));
         }
 
         if (_items.Any(SelectionPolicy.IsExecutableSelection))
@@ -2701,7 +2721,7 @@ public partial class FrmMain : Form
             SelectStatus(ItemStatus.Protected);
             await StartAsync();
             SelectStatus(null);
-            File.AppendAllText(log,L.Format("Phrase.SucceededAfterOrganizeFailed", _items.Count(x => x.StatusCode == ItemStatus.Success), _items.Count(x => x.StatusCode == ItemStatus.Failed)));
+            File.AppendAllText(log, L.Format("Phrase.SucceededAfterOrganizeFailed", _items.Count(x => x.StatusCode == ItemStatus.Success), _items.Count(x => x.StatusCode == ItemStatus.Failed)));
             SaveFormImage(this, Path.Combine(directory, "after-clean.png"));
             OpenChild(new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames), Path.Combine(directory, "history.png"), clickText: null);
             OpenChild(new FrmAttention(_history, _host, _applied.WhiteListNames), Path.Combine(directory, "attention.png"), clickText: "close");
@@ -2717,15 +2737,15 @@ public partial class FrmMain : Form
             FindButton(settings, "saveSettings")?.PerformClick();
             File.AppendAllText(log, L.Format(
                 "Exercise.SaveLog",
-                settings.SavedSetting == null ? L.Get("Phrase.Failed2") : L.Get("Phrase.Succeeded2"),
+                settings.SavedSetting == null ? L.Get("Batch.Failed") : L.Get("Batch.Completed"),
                 settings.SavedSetting?.AutoCleanIntervalMinutes,
                 string.Join(",", settings.SavedSetting?.WhiteListNames ?? new List<string>()),
                 settings.SavedSetting?.EnableAutoClean) + Environment.NewLine);
             _btnUndo.PerformClick();
-            File.AppendAllText(log,L.Format("Phrase.SourceExistsAfterUndo", File.Exists(Path.Combine(_sourceRoot, "note.txt"))));
+            File.AppendAllText(log, L.Format("Phrase.SourceExistsAfterUndo", File.Exists(Path.Combine(_sourceRoot, "note.txt"))));
         }
 
-        File.AppendAllText(log,L.Get("Phrase.ExerciseFinishedAutoCleanWasNot"));
+        File.AppendAllText(log, L.Get("Phrase.ExerciseFinishedAutoCleanWasNot"));
     }
 #endif
 
@@ -2905,7 +2925,7 @@ public partial class FrmMain : Form
 
         if (!info.TotalKnown || info.Total <= 0)
         {
-            _lblStatus.Text = string.IsNullOrWhiteSpace(info.Phase) ? L.Get("Phrase.ScanningTheDesktop") : info.Phase;
+            _lblStatus.Text = string.IsNullOrWhiteSpace(info.Phase) ? L.Get("Phase.Enumerating") : info.Phase;
         }
         else
         {

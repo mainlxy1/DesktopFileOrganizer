@@ -194,7 +194,7 @@ public static class IsolationGuard
         }
 
         if (!InWorkspace(full))
-            return L.Format("Phrase.TheTestPathIsOutsideThe2", full);
+            return L.Format("Phrase.TheTestPathIsOutsideThe", full);
 
         var overlap = Overlaps(full, blocked);
         if (overlap != null)
@@ -231,7 +231,7 @@ public static class IsolationGuard
         while (!string.IsNullOrEmpty(cursor))
         {
             if ((Directory.Exists(cursor) || File.Exists(cursor)) && NativeFileSystem.IsReparsePoint(cursor))
-                return L.Get("Phrase.AParentOfTheTestPath2");
+                return L.Get("Phrase.TestPathParentIsReparse");
             var parent = Path.GetDirectoryName(cursor);
             if (string.IsNullOrEmpty(parent) || parent == cursor)
                 break;

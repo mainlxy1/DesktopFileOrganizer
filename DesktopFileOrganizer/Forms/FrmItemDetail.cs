@@ -30,13 +30,13 @@ public sealed class FrmItemDetail : Form
             HideSelection = true,
             TabStop = false,
             Text = string.Join(Environment.NewLine, new[]
-            {L.Format("Phrase.Name", item.Name),L.Format("Phrase.Type", item.KindText),L.Format("Phrase.Category", item.CategoryName),L.Format("Phrase.Size", item.SizeText),L.Format("Phrase.Modified", item.ModifiedText),L.Format("Phrase.Status2", item.StatusText),L.Format("Phrase.Details", item.Remark),L.Format("Phrase.CleanupCode", item.FailureCode),L.Format("Phrase.CleanupDetails", item.FailureDetail),L.Format("Phrase.Error", item.ErrorMessage),L.Format("Phrase.OriginalPath", item.SourcePath),L.Format("Phrase.PlannedDestination", item.PlannedTargetPath),L.Format("Phrase.ActualDestination2", item.TargetPath),L.Format("Phrase.MoveMethod", MoveText(item.MoveMethod)),L.Format("Phrase.Stage", StageText(item.Stage)),L.Format("Phrase.ContentChecksum", item.ContentHash),L.Format("Phrase.FileCount", item.FileCount),L.Format("Phrase.SourceDeleted", (item.SourceDeleted ? L.Get("Phrase.Yes") : L.Get("Phrase.No"))),L.Format("Phrase.SourceLeftUnchanged", (item.SourceIntact ? L.Get("Phrase.Yes") : L.Get("Phrase.No")))})
+            {L.Format("Phrase.Name", item.Name), L.Format("Phrase.Type", item.KindText), L.Format("Phrase.Category", item.CategoryName), L.Format("Phrase.Size", item.SizeText), L.Format("Phrase.Modified", item.ModifiedText), L.Format("Phrase.Status", item.StatusText), L.Format("Phrase.Details", item.Remark), L.Format("Phrase.CleanupCode", item.FailureCode), L.Format("Phrase.CleanupDetails", item.FailureDetail), L.Format("Phrase.Error", item.ErrorMessage), L.Format("Phrase.OriginalPath", item.SourcePath), L.Format("Phrase.PlannedDestination", item.PlannedTargetPath), L.Format("Phrase.ActualDestinationValue", item.TargetPath), L.Format("Phrase.MoveMethod", MoveText(item.MoveMethod)), L.Format("Phrase.Stage", StageText(item.Stage)), L.Format("Phrase.ContentChecksum", item.ContentHash), L.Format("Phrase.FileCount", item.FileCount), L.Format("Phrase.SourceDeleted", (item.SourceDeleted ? L.Get("Phrase.Yes") : L.Get("Phrase.No"))), L.Format("Phrase.SourceLeftUnchanged", (item.SourceIntact ? L.Get("Phrase.Yes") : L.Get("Phrase.No")))})
         };
         var host = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(12), BackColor = Color.White };
         host.Controls.Add(text);
         var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 0), BackColor = UiTheme.AppBack };
         frame.Controls.Add(host);
-        var close = UiTheme.LightButton(L.Get("Phrase.Close"));
+        var close = UiTheme.LightButton(L.Get("Common.Close"));
         close.Name = "close";
         close.DialogResult = DialogResult.Cancel;
         close.Click += (_, _) => Close();
@@ -66,14 +66,14 @@ public sealed class FrmItemDetail : Form
     {
         "" or null => "",
         MoveStages.Planned => L.Get("Phrase.Planned"),
-        MoveStages.Copying => L.Get("Phrase.Copying"),
+        MoveStages.Copying => L.Get("Stage.Copying"),
         MoveStages.Verified => L.Get("Phrase.Verified"),
         MoveStages.Committed => L.Get("Phrase.Committed"),
-        MoveStages.SourceDeleting => L.Get("Phrase.CleaningTheSource"),
+        MoveStages.SourceDeleting => L.Get("Stage.CleaningSource"),
         MoveStages.Completed => L.Get("Phrase.Completed"),
-        MoveStages.Failed => L.Get("Phrase.Failed2"),
-        MoveStages.Cancelled => L.Get("Phrase.Cancelled2"),
-        MoveStages.Partial => L.Get("Phrase.PartiallyComplete2"),
+        MoveStages.Failed => L.Get("Batch.Failed"),
+        MoveStages.Cancelled => L.Get("Batch.Cancelled"),
+        MoveStages.Partial => L.Get("Label.PartiallyComplete"),
         MoveStages.Acknowledged => L.Get("Phrase.Dismissed"),
         _ => stage
     };

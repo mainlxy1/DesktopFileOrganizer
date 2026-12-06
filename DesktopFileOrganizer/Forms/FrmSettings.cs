@@ -91,7 +91,7 @@ public sealed class FrmSettings : Form
         archiveRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         archiveRow.Controls.Add(archiveHost, 0, 0);
         archiveRow.Controls.Add(browse, 1, 0);
-        var archiveCard = Section(L.Get("Phrase.OrganizeSettings"), new Label { Text = L.Get("Phrase.ArchiveFolder2"), AutoSize = true, ForeColor = UiTheme.Muted }, archiveRow);
+        var archiveCard = Section(L.Get("Phrase.OrganizeSettings"), new Label { Text = L.Get("Label.ArchiveFolder"), AutoSize = true, ForeColor = UiTheme.Muted }, archiveRow);
 
         _autoClean.Text = L.Get("Phrase.EnableAutoClean");
         _interval.Minimum = 1;
@@ -101,7 +101,7 @@ public sealed class FrmSettings : Form
         intervalHost.Place(_interval);
         _autoFolders.Text = L.Get("Phrase.OrganizeOrdinaryFoldersAutomaticallyOffB");
         _autoFolders.Height = 52;
-        var autoCard = Section(L.Get("Phrase.AutoClean2"), _autoClean, Row(L.Get("Phrase.IntervalMinutes"), intervalHost), _autoFolders);
+        var autoCard = Section(L.Get("Label.AutoClean"), _autoClean, Row(L.Get("Phrase.IntervalMinutes"), intervalHost), _autoFolders);
 
         _autoStartBox.Text = L.Get("Phrase.RunAtStartup");
         _autoStartBox.CheckedChanged += (_, _) => _autoStartTouched = true;
@@ -160,7 +160,7 @@ public sealed class FrmSettings : Form
         var buttonRow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = UiTheme.AppBack };
         var save = UiTheme.PrimaryButton(L.Get("Phrase.SaveSettings"));
         save.Name = "saveSettings";
-        var cancel = UiTheme.LightButton(L.Get("Phrase.Cancel"));
+        var cancel = UiTheme.LightButton(L.Get("Common.Cancel"));
         cancel.Name = "cancelSettings";
         save.Click += (_, _) => SaveAndClose();
         cancel.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
@@ -291,7 +291,7 @@ public sealed class FrmSettings : Form
         _autoStartState.Text = status.State switch
         {
             AutoStartState.PathMismatch => L.Get("Phrase.TheRegistryPathDoesNotMatch"),
-            AutoStartState.ReadFailed =>L.Format("Phrase.CouldNotReadRunAtStartup2", status.Error),
+            AutoStartState.ReadFailed =>L.Format("Phrase.CouldNotReadRunAtStartup", status.Error),
             _ => string.Empty
         };
         _autoStartTouched = false;
@@ -374,7 +374,7 @@ public sealed class FrmSettings : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _error.Text =L.Format("Phrase.CouldNotSaveSettings", ex.Message);
+            _error.Text = L.Format("Phrase.CouldNotSaveSettings", ex.Message);
             ShowProblem(_error.Text, L.Get("Phrase.SaveFailed"));
             return;
         }

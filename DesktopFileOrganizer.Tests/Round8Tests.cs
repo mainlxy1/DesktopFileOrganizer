@@ -216,7 +216,8 @@ public class Round8Tests
                 }
 
                 var status = Find<Label>(form, "status").Text;
-                LegacyDisplay.DoesNotContain(status, "预览空闲超时");
+                Assert.False(LegacyDisplay.Shows(status, "Phrase.ThePreviewIsStalePreviewAgain"), status);
+                Assert.False(LegacyDisplay.Shows(status, "Auto.PreviewInvalidated"), status);
                 Assert.True(LegacyDisplay.Shows(status, "Scan.PreviewDone") || LegacyDisplay.Shows(status, "Scan.PreviewDoneOne"));
                 Assert.True(Find<Button>(form, "start").Enabled);
                 return status;

@@ -460,7 +460,9 @@ public class OrganizerMoveTests
             LegacyDisplay.Contains(entry.UndoBlockReason, "不能自动撤销");
             var undo = area.History.Undo(legacy, null, CancellationToken.None);
             Assert.False(undo.Started);
-            LegacyDisplay.DoesNotContain(undo.Message, "恢复 1");
+            Assert.Contains(L.Get("Phrase.TheOldLogLacksReliableRecovery"), undo.Message, StringComparison.Ordinal);
+            Assert.False(LegacyDisplay.Shows(undo.Message, "Undo.Finished"), undo.Message);
+            Assert.False(LegacyDisplay.Shows(undo.Message, "Undo.FinishedOne"), undo.Message);
             return entry.UndoBlockReason + "；" + undo.Message;
         });
     }

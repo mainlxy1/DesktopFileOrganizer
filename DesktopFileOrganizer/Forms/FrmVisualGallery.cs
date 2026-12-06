@@ -50,12 +50,12 @@ public sealed class FrmVisualGallery : Form
         var focused = Button(L.Get("Phrase.Focus"), ButtonTone.Neutral, 680, 36);
         var card = new RoundedPanel { Location = new Point(12, 84), Size = new Size(160, 68), BackColor = Color.White };
         card.Controls.Add(new Label { Text = "26", Font = UiTheme.Stat, ForeColor = UiTheme.Primary, Location = new Point(12, 4), AutoSize = true, BackColor = Color.Transparent });
-        card.Controls.Add(new Label { Text = L.Get("Phrase.Ready"), ForeColor = UiTheme.Muted, Location = new Point(12, 28), AutoSize = true, BackColor = Color.Transparent });
+        card.Controls.Add(new Label { Text = L.Get("Stat.Pending"), ForeColor = UiTheme.Muted, Location = new Point(12, 28), AutoSize = true, BackColor = Color.Transparent });
         var box = new TextBox { PlaceholderText = L.Get("Phrase.SearchByName"), BorderStyle = BorderStyle.None, BackColor = Color.White, Width = 140 };
         var host = new RoundedHost { Location = new Point(180, 88), Width = 180, ShowSearchIcon = true };
         host.Place(box);
         var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
-        combo.Items.AddRange(new object[] { L.Get("Phrase.AllStatuses"), L.Get("Phrase.ReadyToMove"), L.Get("Phrase.Protected2") });
+        combo.Items.AddRange(new object[] { L.Get("Filter.AllStatuses"), L.Get("Phrase.ReadyToMove"), L.Get("Label.Protected") });
         combo.SelectedIndex = 0;
         var comboHost = new RoundedHost { Location = new Point(380, 88), Width = 140 };
         comboHost.Place(combo);

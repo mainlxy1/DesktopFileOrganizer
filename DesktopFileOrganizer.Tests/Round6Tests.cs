@@ -82,14 +82,10 @@ public class Round6Tests
             var item = Probe.One(result, "bundle");
             Assert.Equal(ItemStatus.Failed, item.StatusCode);
             Assert.False(item.SourceIntact);
-            LegacyDisplay.DoesNotContain(item.Remark, "源数据保留");
-            LegacyDisplay.DoesNotContain(item.Remark, "源数据完整");
-            Assert.True(LegacyDisplay.Matches(item.Remark, "不一致")
+            Assert.False(LegacyDisplay.Shows(item.Remark, "Phrase.TheSnapshotWasCheckedAgainThe"), item.Remark);
+            Assert.True(LegacyDisplay.Shows(item.Remark, "Phrase.TheSourceDoesNotMatchThe")
                 || LegacyDisplay.Shows(item.Remark, "Phrase.TheSourceStateIsUnconfirmedCheck")
-                || LegacyDisplay.Shows(item.Remark, "Phrase.TheSourceStateIsUnconfirmedCheck2")
-                || LegacyDisplay.Shows(item.Remark, "Phrase.TheSourceStateIsUnconfirmedCheck3")
-                || LegacyDisplay.Shows(item.Remark, "Execute.CancelledUnconfirmed")
-                || LegacyDisplay.Shows(item.Remark, "Phrase.CancelledTheSourceStateIsUnconfirmed"));
+                || LegacyDisplay.Shows(item.Remark, "Execute.CancelledUnconfirmed"), item.Remark);
             return item.Remark;
         });
     }

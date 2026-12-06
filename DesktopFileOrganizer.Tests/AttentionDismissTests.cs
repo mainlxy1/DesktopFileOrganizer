@@ -171,6 +171,109 @@ public class AttentionDismissTests
     }
 
     [Fact]
+    public void An_undo_row_names_the_desktop_as_the_original()
+    {
+        RunSta(() =>
+        {
+            using var area = WorkArea.Create();
+            var desktopFile = Path.Combine(area.Source, "kept.txt");
+            var archiveFile = Path.Combine(area.Archive, "kept.txt");
+            Directory.CreateDirectory(area.Archive);
+            File.WriteAllText(desktopFile, "kept");
+            File.WriteAllText(archiveFile, "archived");
+            var batches = Path.Combine(area.Logs, "batches");
+            Directory.CreateDirectory(batches);
+            File.WriteAllText(Path.Combine(batches, "undo-kept.json"), JsonHelper.Serialize(new CleanBatchRecord
+            {
+                SchemaVersion = 3,
+                BatchId = "undo-kept",
+                State = "Finished",
+                SourceRoot = area.Source,
+                ArchiveRoot = area.Archive,
+                Items =
+                {
+                    new CleanBatchItemRecord
+                    {
+                        ItemId = "kept",
+                        Name = "kept.txt",
+                        StatusCode = nameof(ItemStatus.Success),
+                        Status = LegacyHistoryTokens.EncodeStatus(ItemStatus.Success),
+                        SourcePath = desktopFile,
+                        ActualTargetPath = archiveFile
+                    }
+                }
+            }));
+            File.WriteAllText(Path.Combine(batches, "undo-kept.journal.jsonl"), JsonHelper.Serialize(new JournalLine
+            {
+                Time = DateTime.Now,
+                ItemId = "kept#undo",
+                Stage = MoveStages.Verified,
+                Source = archiveFile,
+                Target = desktopFile
+            }) + Environment.NewLine);
+            FrmAttention.AutomateDialogs = true;
+            FrmAttention.AutomatedAnswer = DialogResult.No;
+            FrmAttention.Dialogs.Clear();
+            using var form = new FrmAttention(area.History, new CleanExecutionHost(), null);
+            try
+            {
+                form.Show();
+                Application.DoEvents();
+                var list = Find<ListView>(form, "");
+                PumpUntil(() => list.Items.Count == 1, 20000);
+                list.Items[0].Selected = true;
+                Find<Button>(form, "dismiss").PerformClick();
+                var text = Assert.Single(FrmAttention.Dialogs);
+                var originalAt = text.IndexOf(area.Source, StringComparison.OrdinalIgnoreCase);
+                var archiveAt = text.IndexOf(area.Archive, StringComparison.OrdinalIgnoreCase);
+                Assert.True(originalAt >= 0 && archiveAt > originalAt, text);
+            }
+            finally
+            {
+                FrmAttention.AutomateDialogs = false;
+                FrmAttention.AutomatedAnswer = DialogResult.Yes;
+                FrmAttention.Dialogs.Clear();
+            }
+        });
+    }
+
+    [Fact]
+    public void An_unreadable_row_cannot_be_dismissed_and_opens_history()
+    {
+        RunSta(() =>
+        {
+            using var area = WorkArea.Create();
+            var batches = Path.Combine(area.Logs, "batches");
+            Directory.CreateDirectory(batches);
+            File.WriteAllText(Path.Combine(batches, "bad.journal.jsonl"), "{");
+            using var form = new FrmAttention(area.History, new CleanExecutionHost(), null);
+            form.Show();
+            Application.DoEvents();
+            var list = Find<ListView>(form, "");
+            PumpUntil(() => list.Items.Count == 1, 20000);
+            var dismiss = Find<Button>(form, "dismiss");
+            var original = Find<Button>(form, "openOriginal");
+            Assert.Equal(L.Get("Attention.OpenOriginal"), original.Text);
+            list.Items[0].Selected = true;
+            Application.DoEvents();
+            Assert.False(dismiss.Enabled);
+            Assert.Equal(L.Get("Attention.OpenHistory"), original.Text);
+            FrmAttention.AutomateDialogs = true;
+            FrmAttention.Dialogs.Clear();
+            try
+            {
+                dismiss.PerformClick();
+                Assert.Empty(FrmAttention.Dialogs);
+            }
+            finally
+            {
+                FrmAttention.AutomateDialogs = false;
+                FrmAttention.Dialogs.Clear();
+            }
+        });
+    }
+
+    [Fact]
     public void Attention_count_does_not_hash_an_empty_leftover_folder()
     {
         using var area = WorkArea.Create();
@@ -305,7 +408,7 @@ public class AttentionDismissTests
                 PumpUntil(() => list.Items.Count > 0, 20000);
                 list.Items[0].Selected = true;
                 Find<Button>(form, "dismiss").PerformClick();
-                Assert.Contains(FrmAttention.Dialogs, text => text.Contains(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), StringComparison.Ordinal));
+                Assert.Contains(FrmAttention.Dialogs, text => text.Contains(L.Get("Phrase.OrganizeTaskAlreadyRunning"), StringComparison.Ordinal));
                 Assert.Contains(area.History.InspectRecovery(), x => x.ItemId == "kept");
                 var batch = Path.Combine(area.Logs, "batches", "kept.json");
                 Assert.Equal(1, area.History.DismissItem(batch, "kept"));

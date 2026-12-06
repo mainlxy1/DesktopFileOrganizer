@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Globalization;
 using System.Resources;
+using System.Text.RegularExpressions;
 
 namespace DesktopFileOrganizer.Tests;
 
@@ -39,10 +40,7 @@ internal static class LegacyDisplay
                 continue;
             if (!chinese.Contains(legacyFragment, StringComparison.Ordinal))
                 continue;
-            var current = L.Get(key);
-            if (string.IsNullOrEmpty(current))
-                continue;
-            if (actual.Contains(current, StringComparison.Ordinal))
+            if (Shows(actual, key))
                 return true;
         }
 
@@ -54,13 +52,30 @@ internal static class LegacyDisplay
         if (string.IsNullOrEmpty(actual))
             return false;
         var template = L.Get(key);
-        if (actual.Contains(template, StringComparison.Ordinal))
-            return true;
-        var brace = template.IndexOf('{');
-        if (brace <= 0)
+        if (template.Length == 0)
             return false;
-        var head = template[..brace];
-        return head.Length > 0 && actual.Contains(head, StringComparison.Ordinal);
+        if (!template.Contains('{'))
+            return actual.Contains(template, StringComparison.Ordinal);
+        return SegmentsFit(actual, template);
+    }
+
+    private static bool SegmentsFit(string actual, string template)
+    {
+        var parts = Regex.Split(template, @"\{\d+\}");
+        var index = 0;
+        var any = false;
+        foreach (var part in parts)
+        {
+            if (part.Length == 0)
+                continue;
+            any = true;
+            var found = actual.IndexOf(part, index, StringComparison.Ordinal);
+            if (found < 0)
+                return false;
+            index = found + part.Length;
+        }
+
+        return any;
     }
 
     private static ResourceSet Chinese()

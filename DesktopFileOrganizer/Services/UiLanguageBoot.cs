@@ -7,7 +7,16 @@ public static class UiLanguageBoot
 {
     public static void Apply(string[] args)
     {
-        var culture = ToCulture(ReadRaw(args));
+        var raw = ReadRaw(args);
+#if DFO_TEST_DRIVER
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            var forced = Environment.GetEnvironmentVariable("DFO_TEST_CULTURE");
+            if (!string.IsNullOrWhiteSpace(forced))
+                raw = forced;
+        }
+#endif
+        var culture = ToCulture(raw);
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         CultureInfo.CurrentUICulture = culture;
     }

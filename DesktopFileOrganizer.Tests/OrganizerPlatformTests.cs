@@ -271,8 +271,8 @@ public class OrganizerPlatformTests
                 var reportPath = Path.Combine(dump, "layout-report.txt");
                 var report = File.Exists(reportPath) ? File.ReadAllText(reportPath) : string.Empty;
                 Assert.True(process.ExitCode == 0, "退出码 " + process.ExitCode + Environment.NewLine + error + Environment.NewLine + report);
-                LegacyDisplay.Contains(report, "预览有效=True");
-                LegacyDisplay.Contains(report, "归档目录存在=False");
+                Assert.Contains(L.Format("Phrase.PreviewValid", true), report, StringComparison.Ordinal);
+                Assert.Contains(L.Format("Phrase.ArchiveFolderExists", false), report, StringComparison.Ordinal);
                 void Expect(string name, string zhStatus, string enStatus, string selected)
                 {
                     var zh = name + " | " + zhStatus + " | 选中=" + selected;

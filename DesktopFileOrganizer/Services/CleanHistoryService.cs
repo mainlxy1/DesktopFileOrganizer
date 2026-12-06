@@ -158,7 +158,7 @@ public sealed class CleanHistoryService
     {
         var hit = LookupOpenMigration(source);
         if (hit.Unreadable)
-            throw new IOException(L.Format("Phrase.CouldNotReadHistorySoAn2", hit.Detail));
+            throw new IOException(L.Format("Phrase.CouldNotReadHistorySoAn", hit.Detail));
         return hit.IsOpen;
     }
 
@@ -461,7 +461,7 @@ public sealed class CleanHistoryService
 
         if (string.IsNullOrWhiteSpace(item.SourcePath) || string.IsNullOrWhiteSpace(item.ActualTargetPath) || string.IsNullOrWhiteSpace(item.ContentHash))
         {
-            reason = L.Get("Phrase.TheOldLogLacksAReliable2");
+            reason = L.Get("Phrase.OldLogChecksumCannotClean");
             return false;
         }
 
@@ -502,14 +502,14 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            reason =L.Format("Phrase.CouldNotConfirmTheOriginalFolder", ex.Message);
+            reason = L.Format("Phrase.CouldNotConfirmTheOriginalFolder", ex.Message);
             return false;
         }
 
         var streams = NativeFileSystem.QueryStreams(item.SourcePath);
         if (!streams.Readable)
         {
-            reason =L.Format("Phrase.CouldNotReadTheFolderS", streams.Reason);
+            reason = L.Format("Phrase.CouldNotReadTheFolderS", streams.Reason);
             return false;
         }
 
@@ -554,7 +554,7 @@ public sealed class CleanHistoryService
 
         if (!Directory.Exists(item.ActualTargetPath))
         {
-            reason = L.Get("Phrase.TheArchiveFolderDoesNotExist2");
+            reason = L.Get("Phrase.ArchiveFolderMissing");
             return false;
         }
 
@@ -571,7 +571,7 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            reason =L.Format("Phrase.CouldNotRecheckTheArchiveContent", ex.Message);
+            reason = L.Format("Phrase.CouldNotRecheckTheArchiveContent", ex.Message);
             return false;
         }
 
@@ -774,7 +774,7 @@ public sealed class CleanHistoryService
                 }
                 catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
                 {
-                    result.Add(Unreadable(file,L.Format("Phrase.CouldNotReadThisOrganizeRun2", ex.Message)));
+                    result.Add(Unreadable(file, L.Format("Phrase.CouldNotReadThisOrganizeRun", ex.Message)));
                 }
             }
         }
@@ -811,7 +811,7 @@ public sealed class CleanHistoryService
                 }
                 catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
                 {
-                    result.Add(Unreadable(file,L.Format("Phrase.CouldNotReadTheHistoryLog", ex.Message)));
+                    result.Add(Unreadable(file, L.Format("Phrase.CouldNotReadTheHistoryLog", ex.Message)));
                 }
             }
         }
@@ -842,7 +842,7 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {
-            return new UndoResult { Message =L.Format("Phrase.CouldNotReadThisOrganizeRun", ex.Message)};
+            return new UndoResult { Message = L.Format("Phrase.CouldNotReadThisOrganizeRun", ex.Message)};
         }
 
         if (record == null || record.SchemaVersion < 2)
@@ -987,7 +987,7 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            return Outcome(item, ItemStatus.Failed,L.Format("Phrase.CouldNotVerifyTheArchiveContent", ex.Message));
+            return Outcome(item, ItemStatus.Failed, L.Format("Phrase.CouldNotVerifyTheArchiveContent", ex.Message));
         }
 
         if (!string.Equals(hash, item.ContentHash, StringComparison.OrdinalIgnoreCase))
@@ -1024,14 +1024,14 @@ public sealed class CleanHistoryService
         if (result.Status == ItemStatus.Success && string.Equals(result.ActualTargetPath, item.SourcePath, StringComparison.OrdinalIgnoreCase))
         {
             item.UndoCompleted = true;
-            item.Remark = L.Get("Phrase.Undone");
+            item.Remark = L.Get("Batch.Undone");
             return Outcome(item, ItemStatus.Success, L.Get("Phrase.RestoredToTheOriginalLocation"));
         }
 
         if (result.Status == ItemStatus.Success)
         {
             item.UndoCompleted = true;
-            item.UndoError =L.Format("Phrase.TheRestoredPathDiffersFromThe", result.ActualTargetPath);
+            item.UndoError = L.Format("Phrase.TheRestoredPathDiffersFromThe", result.ActualTargetPath);
             return Outcome(item, ItemStatus.PartialComplete, item.UndoError);
         }
 
@@ -1313,13 +1313,13 @@ public sealed class CleanHistoryService
         if (stagingExists && sourceExists && !targetExists && sourceHashMatches && stagingHashMatches)
             return L.Format("Attention.CopyKept", staging);
         if (stagingExists && sourceExists && !sourceHashMatches)
-            return L.Get("Phrase.TheSourceDoesNotMatchThe2");
+            return L.Get("Phrase.SourceDoesNotMatchRecordKept");
         if (stagingExists && sourceExists && !stagingHashMatches)
             return L.Get("Phrase.TheCopyThatWasLeftDoes");
         if (stagingExists && !sourceExists)
             return L.Get("Phrase.TheTemporaryFolderExistsButThe");
         if (targetExists && sourceExists)
-            return L.Get("Phrase.TheSourceAndDestinationBothExist2");
+            return L.Get("Phrase.SourceAndDestinationNeedCheck");
         return L.Get("Attention.NeedsReview");
     }
 

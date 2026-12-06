@@ -419,7 +419,7 @@ public class Round3Tests
             Assert.Equal(45, dumped.Setting.AutoCleanIntervalMinutes);
             Assert.Contains("exercise-whitelist", dumped.Setting.WhiteListNames);
             Assert.False(dumped.Setting.EnableAutoClean);
-            LegacyDisplay.Contains(File.ReadAllText(Path.Combine(shots, "exercise-log.txt")), "撤销后源存在=True");
+            Assert.Contains(L.Format("Phrase.SourceExistsAfterUndo", true).Trim(), File.ReadAllText(Path.Combine(shots, "exercise-log.txt")), StringComparison.Ordinal);
             Assert.True(File.Exists(Path.Combine(shots, "confirm-undo.png")));
             return "间隔 45，白名单已恢复，自动整理关闭";
         });

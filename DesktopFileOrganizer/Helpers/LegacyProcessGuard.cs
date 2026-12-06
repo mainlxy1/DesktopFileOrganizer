@@ -22,7 +22,7 @@ public static class LegacyProcessGuard
             try
             {
                 var path = process.MainModule?.FileName ?? string.Empty;
-                var version = string.IsNullOrWhiteSpace(path) ? L.Get("Phrase.Unknown") : FileVersionInfo.GetVersionInfo(path).FileVersion ?? L.Get("Phrase.Unknown");
+                var version = string.IsNullOrWhiteSpace(path) ? L.Get("Size.Unknown") : FileVersionInfo.GetVersionInfo(path).FileVersion ?? L.Get("Size.Unknown");
                 return L.Format("Phrase.FileVersionExitItNormallyBefore", L.Get("Phrase.AnotherVersionOrCopyIsRunning"), path, version);
             }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)

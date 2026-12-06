@@ -51,7 +51,7 @@ public static class UiLatencyProbe
     public static string Summarize(IReadOnlyList<double> samples)
     {
         if (samples.Count == 0)
-            return L.Get("Phrase.Sample0");
+            return L.Get("Phrase.SampleItem");
         var ordered = samples.OrderBy(x => x).ToArray();
         var index = Math.Clamp((int)Math.Ceiling(ordered.Length * 0.95) - 1, 0, ordered.Length - 1);
         return L.Format("Phrase.P95MsMaxMs", L.Get("Phrase.Sample"), ordered.Length, ordered[index].ToString("0.0"), ordered[^1].ToString("0.0"));

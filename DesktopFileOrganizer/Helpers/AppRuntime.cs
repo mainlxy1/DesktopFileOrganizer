@@ -85,7 +85,7 @@ public static class AppRuntime
         Automation = options.Automation;
         if (options.Automation && string.IsNullOrWhiteSpace(options.DataDirectory)
             && (string.IsNullOrWhiteSpace(options.ConfigDirectory) || string.IsNullOrWhiteSpace(options.LogsDirectory)))
-            throw new InvalidOperationException(L.Get("Phrase.TestModeRequiresAnIsolatedData2"));
+            throw new InvalidOperationException(L.Get("Phrase.TestModeWillNotCreateUserDirectory"));
 
         if (!string.IsNullOrWhiteSpace(options.DataDirectory))
         {

@@ -39,6 +39,14 @@ function Invoke-DotNet([string]$name, [string[]]$arguments) {
 Add-Report "# Test report for 1.2.0"
 Add-Report ""
 Add-Report ("Written by TestEvidence/run-verification.ps1 at " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz") + ".")
+$commit = "unknown"
+try {
+    $commit = (& git -C $repo rev-parse HEAD).Trim()
+}
+catch {
+    $commit = "unknown"
+}
+Add-Report ("Commit: " + $commit)
 Add-Report ""
 Set-Content -Path $logPath -Value ("Started " + (Get-Date -Format "yyyy-MM-dd HH:mm:ss zzz")) -Encoding UTF8
 
@@ -115,11 +123,42 @@ Add-Report ""
 Add-Report "## Tests"
 Add-Report ""
 $tests = @("test", "DesktopFileOrganizer.Tests\DesktopFileOrganizer.Tests.csproj", "-c", "Debug", "-p:EnableWindowsTargeting=true", "--results-directory", $PSScriptRoot)
+function Read-TrxCount([string]$fileName) {
+    $path = Join-Path $PSScriptRoot $fileName
+    if (-not (Test-Path $path)) {
+        $found = Get-ChildItem -Path $PSScriptRoot -Filter $fileName -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($null -eq $found) { return $null }
+        $path = $found.FullName
+    }
+    [xml]$doc = Get-Content -Path $path
+    $mgr = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
+    $mgr.AddNamespace("t", "http://microsoft.com/schemas/VisualStudio/TeamTest/2010")
+    $node = $doc.SelectSingleNode("//t:Counters", $mgr)
+    if ($null -eq $node) { return $null }
+    return @{ Passed = [string]$node.passed; Failed = [string]$node.failed; Total = [string]$node.total }
+}
+
 if (-not $buildFailed) {
     $env:DFO_TEST_CULTURE = "en"
     Invoke-Step "Tests en" ($tests + @("--logger", "trx;LogFileName=windows-tests-en.trx")) | Out-Null
+    $englishCounts = Read-TrxCount "windows-tests-en.trx"
+    if ($null -ne $englishCounts) {
+        Add-Report ("  passed " + $englishCounts.Passed + ", failed " + $englishCounts.Failed + ", total " + $englishCounts.Total)
+        if ([int]$englishCounts.Failed -ne 0) { $script:failed = $true }
+    }
+    else {
+        Add-Report "  passed/failed counts were not found in windows-tests-en.trx"
+    }
     $env:DFO_TEST_CULTURE = "zh-Hans"
     Invoke-Step "Tests zh-Hans" ($tests + @("--logger", "trx;LogFileName=windows-tests-zh-Hans.trx")) | Out-Null
+    $chineseCounts = Read-TrxCount "windows-tests-zh-Hans.trx"
+    if ($null -ne $chineseCounts) {
+        Add-Report ("  passed " + $chineseCounts.Passed + ", failed " + $chineseCounts.Failed + ", total " + $chineseCounts.Total)
+        if ([int]$chineseCounts.Failed -ne 0) { $script:failed = $true }
+    }
+    else {
+        Add-Report "  passed/failed counts were not found in windows-tests-zh-Hans.trx"
+    }
     Remove-Item Env:DFO_TEST_CULTURE -ErrorAction SilentlyContinue
 }
 else {
@@ -155,6 +194,7 @@ if (-not $buildFailed -and $publishCode -eq 0 -and (Test-Path $publish)) {
         $probe.Arguments = "--automation --probe-instance --data-dir=`"$data`" --source=`"$source`" --mutex-name=$mutex"
         $probe.UseShellExecute = $false
         $process = $null
+        $instanceOk = $false
         try {
             $process = [System.Diagnostics.Process]::Start($probe)
         }
@@ -170,7 +210,38 @@ if (-not $buildFailed -and $publishCode -eq 0 -and (Test-Path $publish)) {
             }
             else {
                 Add-Report ("--probe-instance exit code: " + $process.ExitCode)
-                if ($process.ExitCode -ne 0) { $failed = $true }
+                if ($process.ExitCode -ne 0) { $failed = $true } else { $instanceOk = $true }
+            }
+        }
+        if ($instanceOk) {
+            $bundleInfo = New-Object System.Diagnostics.ProcessStartInfo
+            $bundleInfo.FileName = $files[0].FullName
+            $bundleInfo.Arguments = "--probe-bundle"
+            $bundleInfo.UseShellExecute = $false
+            $bundleInfo.RedirectStandardOutput = $true
+            $bundleInfo.RedirectStandardError = $true
+            $bundle = $null
+            try {
+                $bundle = [System.Diagnostics.Process]::Start($bundleInfo)
+            }
+            catch {
+                Add-Report ("The bundle self-check did not start: " + $_.Exception.Message)
+                $failed = $true
+            }
+            if ($null -ne $bundle) {
+                $bundleText = $bundle.StandardOutput.ReadToEnd() + $bundle.StandardError.ReadToEnd()
+                if (-not $bundle.WaitForExit(20000)) {
+                    try { $bundle.Kill() } catch { }
+                    Add-Report "The bundle self-check was still running after 20 seconds."
+                    $failed = $true
+                }
+                else {
+                    Add-Report ("--probe-bundle exit code: " + $bundle.ExitCode)
+                    Add-Report ($bundleText.Trim())
+                    if ($bundle.ExitCode -ne 0) { $failed = $true }
+                    if ($bundleText -notmatch "resources=zh-Hans") { $failed = $true }
+                    if ($bundleText -notmatch "icon=") { $failed = $true }
+                }
             }
         }
     }
@@ -186,7 +257,7 @@ if ($failed) {
     exit 1
 }
 
-Add-Report "Result: the build, both test runs, the single-file publish, and --probe-instance succeeded."
+Add-Report "Result: the build, both test runs, the single-file publish, --probe-instance, and --probe-bundle succeeded."
 Save-Report
 Add-Log "`nFinished."
 Write-Host "Verification finished. Report: $reportPath"

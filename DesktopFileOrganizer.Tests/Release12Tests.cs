@@ -121,12 +121,85 @@ public class NoCjkInSourceTests
     }
 
     [Fact]
+    public void Resource_names_are_distinct_and_do_not_start_with_a_separator()
+    {
+        var english = ResourceCompletenessTests.Load("Strings.resx");
+        var chinese = ResourceCompletenessTests.Load("Strings.zh-Hans.resx");
+        Assert.DoesNotContain(english.Keys, key => key is "Phrase.Phrase" or "Phrase.S" || key.StartsWith("Phrase.Phrase", StringComparison.Ordinal));
+        Assert.DoesNotContain(english.Keys, key => key.StartsWith("Phrase.", StringComparison.Ordinal) && char.IsDigit(key[^1]) && !key.Contains("Win32", StringComparison.Ordinal));
+        foreach (var pair in english)
+        {
+            Assert.False(string.IsNullOrEmpty(pair.Value) && string.IsNullOrEmpty(chinese[pair.Key]));
+            if (pair.Value.Length == 0)
+                continue;
+            var first = pair.Value[0];
+            Assert.False(char.IsWhiteSpace(first) || first is '|' or ',' or '(', pair.Key + " " + pair.Value);
+        }
+
+        var prefixes = new[] { "Status.", "Kind.", "Category.", "Segment.", "Rule.", "Stage.", "Phase.", "Cleanup.", "Batch.", "Mode." };
+        foreach (var group in english.GroupBy(pair => pair.Value))
+        {
+            var sameChinese = group.GroupBy(pair => chinese[pair.Key]);
+            foreach (var bucket in sameChinese)
+            {
+                var free = bucket.Select(pair => pair.Key).Where(key => !prefixes.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal))).ToList();
+                var coded = bucket.Select(pair => pair.Key).Where(key => prefixes.Any(prefix => key.StartsWith(prefix, StringComparison.Ordinal))).ToList();
+                if (coded.Count > 0)
+                    Assert.Empty(free);
+                else
+                    Assert.True(free.Count <= 1, string.Join(", ", free));
+            }
+        }
+
+        Assert.True(english.ContainsKey("Filter.NoneOfStatusOne"));
+        Assert.True(english.ContainsKey("Phrase.TheRemainingItemIsNotExpanded"));
+        Assert.True(english.ContainsKey("Phrase.AboutToOrganizeOneItemOneFolder"));
+        Assert.True(english.ContainsKey("Phrase.AboutToOrganizeOneItemFolders"));
+        Assert.True(english.ContainsKey("Phrase.AboutToOrganizeItemsOneFolder"));
+    }
+
+    [Fact]
+    public void A_formatted_sentence_is_not_matched_by_its_opening_words_alone()
+    {
+        var template = L.Get("Scan.PreviewDone");
+        var brace = template.IndexOf('{');
+        Assert.True(brace > 0);
+        Assert.False(LegacyDisplay.Shows(template[..brace] + "not-the-rest", "Scan.PreviewDone"));
+        Assert.True(LegacyDisplay.Shows(L.Format("Scan.PreviewDone", 2, 1, 0, 0, 0, "1.0"), "Scan.PreviewDone"));
+    }
+
+    [Fact]
     public void The_verification_culture_is_applied_when_it_is_set()
     {
         var name = Environment.GetEnvironmentVariable("DFO_TEST_CULTURE");
         if (string.IsNullOrWhiteSpace(name))
             return;
         Assert.Equal(CultureInfo.GetCultureInfo(name).Name, CultureInfo.CurrentUICulture.Name);
+    }
+
+    [Fact]
+    public void An_empty_saved_language_follows_the_verification_culture_in_the_test_build()
+    {
+        var previousUi = CultureInfo.CurrentUICulture;
+        var previousDefault = CultureInfo.DefaultThreadCurrentUICulture;
+        var previous = Environment.GetEnvironmentVariable("DFO_TEST_CULTURE");
+        var directory = Path.Combine(Path.GetTempPath(), "dfo-lang-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, "settings.json"), "{}");
+            Environment.SetEnvironmentVariable("DFO_TEST_CULTURE", "zh-Hans");
+            UiLanguageBoot.Apply(new[] { "--config-dir=" + directory, "--logs-dir=" + directory, "--automation" });
+            Assert.Equal("zh-Hans", CultureInfo.CurrentUICulture.Name);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DFO_TEST_CULTURE", previous);
+            CultureInfo.CurrentUICulture = previousUi;
+            CultureInfo.DefaultThreadCurrentUICulture = previousDefault;
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, true);
+        }
     }
 }
 
@@ -560,6 +633,20 @@ public class SingleFilePublishTest
         Assert.NotNull(exe);
         Assert.True(exe!.WaitForExit(20000));
         Assert.Equal(0, exe.ExitCode);
+
+        var bundle = new System.Diagnostics.ProcessStartInfo(files[0], "--probe-bundle")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        using var check = System.Diagnostics.Process.Start(bundle);
+        Assert.NotNull(check);
+        var bundleOutput = check!.StandardOutput.ReadToEnd() + check.StandardError.ReadToEnd();
+        Assert.True(check.WaitForExit(20000), bundleOutput);
+        Assert.True(check.ExitCode == 0, bundleOutput);
+        Assert.Contains("resources=zh-Hans", bundleOutput, StringComparison.Ordinal);
+        Assert.Contains("icon=", bundleOutput, StringComparison.Ordinal);
     }
 }
 

@@ -155,7 +155,7 @@ public sealed class DesktopCleanService
             return new ExecuteResult
             {
                 Started = false,
-                BlockReason =L.Format("Phrase.CouldNotReadHistoryOrganizingStopped", guard.UnreadableDetail),
+                BlockReason = L.Format("Phrase.CouldNotReadHistoryOrganizingStopped", guard.UnreadableDetail),
                 Items = request.Items
             };
         }
@@ -189,7 +189,7 @@ public sealed class DesktopCleanService
                 guard = _history.EnsureIndex(session.Record.BatchId);
             if (guard.Unreadable)
             {
-                Mark(item, ItemStatus.Skipped,L.Format("Phrase.CouldNotReadHistoryNothingWas2", guard.UnreadableDetail), guard.UnreadableDetail);
+                Mark(item, ItemStatus.Skipped, L.Format("Phrase.CouldNotReadHistoryNothingWas", guard.UnreadableDetail), guard.UnreadableDetail);
                 item.IsSelected = false;
                 results.Add(item);
                 request.OnItemFinished?.Invoke(item);
@@ -199,7 +199,7 @@ public sealed class DesktopCleanService
             var open = guard.Find(item.SourcePath);
             if (open.Unreadable)
             {
-                Mark(item, ItemStatus.Skipped,L.Format("Phrase.CouldNotReadHistoryNothingWas", open.Detail), open.Detail);
+                Mark(item, ItemStatus.Skipped, L.Format("Phrase.CouldNotReadHistoryNothingWas", open.Detail), open.Detail);
                 item.IsSelected = false;
                 results.Add(item);
                 request.OnItemFinished?.Invoke(item);
@@ -228,7 +228,7 @@ public sealed class DesktopCleanService
             if (cancelled || cancellationToken.IsCancellationRequested)
             {
                 cancelled = true;
-                Mark(item, ItemStatus.Cancelled, L.Get("Phrase.Cancelled2"), L.Get("Phrase.CancelledByYouNotMoved"));
+                Mark(item, ItemStatus.Cancelled, L.Get("Batch.Cancelled"), L.Get("Phrase.CancelledByYouNotMoved"));
                 if (!TryPersist(session, item))
                     historyBroken = true;
                 results.Add(item);
@@ -252,7 +252,7 @@ public sealed class DesktopCleanService
             {
                 cancelled = true;
                 if (IsUnresolved(item))
-                    Mark(item, ItemStatus.Cancelled, L.Get("Execute.Cancelled"), L.Get("Execute.CancelledUnconfirmed"));
+                    Mark(item, ItemStatus.Cancelled, L.Get("Batch.Cancelled"), L.Get("Execute.CancelledUnconfirmed"));
                 try
                 {
                     Persist(session, item);
@@ -380,7 +380,7 @@ public sealed class DesktopCleanService
         if (decision.Disposition == ProtectionDisposition.ScanRequired || item.StatusCode == ItemStatus.NeedsFullScan)
         {
             ApplyDecision(item, decision);
-            Mark(item, ItemStatus.NeedsFullScan, L.Get("Phrase.ThisLargeFolderHasNotBeen2"), L.Get("Phrase.AnItemCanBeOrganizedOnly"));
+            Mark(item, ItemStatus.NeedsFullScan, L.Get("Phrase.LargeFolderNotCheckedShort"), L.Get("Phrase.AnItemCanBeOrganizedOnly"));
             item.IsSelected = false;
             Persist(session, item);
             return;
@@ -452,7 +452,7 @@ public sealed class DesktopCleanService
         item.ZoneToken = result.ZoneToken;
         item.AclDigest = result.AclDigest;
         item.Remark = result.Status == ItemStatus.Success && !string.Equals(item.PlannedTargetPath, item.TargetPath, StringComparison.OrdinalIgnoreCase)
-            ?L.Format("Phrase.ActualDestination", result.Remark, item.TargetPath): result.Remark;
+            ? L.Format("Phrase.ActualDestination", result.Remark, item.TargetPath): result.Remark;
         if (result.Status == ItemStatus.PartialComplete && !item.Remark.Contains(item.TargetPath, StringComparison.OrdinalIgnoreCase))
             item.Remark = L.Format("Phrase.ActualDestinationRecoverItOrHandle", item.Remark, item.TargetPath);
         if (result.Status is ItemStatus.Success or ItemStatus.PartialComplete or ItemStatus.Failed or ItemStatus.Cancelled)

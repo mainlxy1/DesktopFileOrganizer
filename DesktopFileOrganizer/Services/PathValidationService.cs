@@ -35,7 +35,7 @@ public sealed class PathValidationService
         var finalSource = NativeFileSystem.TryGetFinalPath(source);
         var finalArchive = NativeFileSystem.TryGetFinalPath(archive);
         if (string.IsNullOrWhiteSpace(finalSource) || string.IsNullOrWhiteSpace(finalArchive))
-            return PathValidationResult.Fail(L.Get("Phrase.ThePathCouldNotBeResolved2"));
+            return PathValidationResult.Fail(L.Get("Phrase.PathUnresolvedRefused"));
 
         if (Same(source, archive) || Same(finalSource, finalArchive))
             return PathValidationResult.Fail(L.Get("Phrase.TheDestinationFolderCannotBeThe"));
@@ -87,7 +87,7 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
         {
-            return L.Format("Phrase.TheDestinationPathCouldNotBe3", ex.Message);
+            return L.Format("Phrase.DestinationPathUnresolved", ex.Message);
         }
 
         var finalSource = NativeFileSystem.TryGetFinalPath(normalizedSource);

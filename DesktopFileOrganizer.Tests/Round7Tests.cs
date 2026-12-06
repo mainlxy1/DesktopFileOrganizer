@@ -57,7 +57,7 @@ public class Round7Tests
                 ClickStat(form, "Failed");
                 Assert.Equal(L.Status(ItemStatus.Failed), status.SelectedItem!.ToString());
                 Assert.Equal(0, grid.Rows.Count);
-                LegacyDisplay.Contains(Find<Label>(form, "emptyText").Text, "没有失败项目");
+                Assert.Equal(L.Format("Filter.NoneOfStatus", L.Status(ItemStatus.Failed)), Find<Label>(form, "emptyText").Text);
                 Assert.True(Find<Panel>(form, "emptyPanel").Visible);
                 Assert.Equal(before, Snap(all));
                 Find<Button>(form, "clearFilter").PerformClick();
@@ -80,7 +80,11 @@ public class Round7Tests
                 Assert.Equal(before, Snap(all));
                 Shot(form, "preview-complete.png");
                 SelectStatus(status, ItemStatus.Failed);
-                LegacyDisplay.Contains(Find<LinkLabel>(form, "selectedLink").Text, "被当前筛选条件隐藏");
+                var hidden = Find<LinkLabel>(form, "selectedLink").Text;
+                Assert.True(LegacyDisplay.Shows(hidden, "Main.SelectedHidden")
+                    || LegacyDisplay.Shows(hidden, "Main.SelectedHiddenOne")
+                    || LegacyDisplay.Shows(hidden, "Main.SelectedHiddenOneOne")
+                    || LegacyDisplay.Shows(hidden, "Main.SelectedHiddenManyOne"), hidden);
                 return Find<Label>(form, "status").Text;
             });
         });

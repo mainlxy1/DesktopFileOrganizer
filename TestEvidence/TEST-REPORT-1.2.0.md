@@ -20,7 +20,7 @@ Framework: 'Microsoft.WindowsDesktop.App', version '8.0.0' (x64)
 No frameworks were found.
 ```
 
-`TestEvidence/run-verification.ps1` is the Windows command. It checks for the .NET 8 SDK and Microsoft.WindowsDesktop.App 8.x x64, builds both configurations, runs the tests twice with `DFO_TEST_CULTURE` set to `en` and `zh-Hans`, publishes the single-file program, records the file count and size, starts it with `--probe-instance`, and writes this report from that run. It has not been run here, so this file is still the Linux result.
+`TestEvidence/run-verification.ps1` is the Windows command. It checks for the .NET 8 SDK and Microsoft.WindowsDesktop.App 8.x x64, builds both configurations, runs the tests twice with `DFO_TEST_CULTURE` set to `en` and `zh-Hans`, records the commit and the passed, failed, and total counts, publishes the single-file program, records the file count and size, starts it with `--probe-instance` and `--probe-bundle`, and writes this report from that run. It has not been run here, so this file is still the Linux result. There are no passed or failed counts and no published-file measurement from a Windows machine.
 
 So these checks have not been executed:
 
@@ -37,9 +37,13 @@ So these checks have not been executed:
 - Dismiss is refused while the execution gate is held
 - Esc in the search box clears the search text and leaves the preview rows
 - Clear list does nothing while a scan is in progress
+- a Debug program launched with an empty saved language follows `DFO_TEST_CULTURE`
+- an undo row names the desktop as the original folder and the archive as the archive folder
+- an unreadable row disables Dismiss and labels the folder button "Open history folder"
+- `--probe-bundle` loads the zh-Hans title and the embedded icon from the published file
 
 The older suite has also not been run on this machine.
 
 ## Resource check done without the test host
 
-A separate XML comparison of `Strings.resx` and `Strings.zh-Hans.resx` found 838 keys in each file, no key only on one side, and no `{n}` placeholder index that differs. Simplified Chinese has no remaining `人工处理`, `批次`, `临时副本`, `残留`, `迁移`, or `完整扫描`. English values have no `migration`, `residual`, `staging`, `batch`, `full scan`, `acknowledge`, or `check history`. Product C# files have no CJK characters outside `Models/LegacyHistoryTokens.cs`. No resource name is still a `Z` plus ten hex digits. No `L.Get` or `L.Format` call is joined to other text with `+`.
+A separate XML comparison of `Strings.resx` and `Strings.zh-Hans.resx` found 784 keys in each file, no key only on one side, and no `{n}` placeholder index that differs. Simplified Chinese has no remaining `人工处理`, `批次`, `临时副本`, `残留`, `迁移`, or `完整扫描`. English values have no `migration`, `residual`, `staging`, `batch`, `full scan`, `acknowledge`, or `check history`. Product C# files have no CJK characters outside `Models/LegacyHistoryTokens.cs`. No resource name is still a `Z` plus ten hex digits. No `L.Get` or `L.Format` call is joined to other text with `+`. No English value starts with a space, `|`, `,`, or `(`. Count sentences that name one item have a singular resource, and those resources are used by the windows that show them.

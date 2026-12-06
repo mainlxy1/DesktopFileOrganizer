@@ -59,7 +59,7 @@ public static class ConfigMigrationService
                 candidates.Add(new ConfigCandidate
                 {
                     Path = full,
-                    Summary =L.Format("Phrase.CouldNotBeRead", full, ex.Message)});
+                    Summary = L.Format("Phrase.CouldNotBeRead", full, ex.Message)});
             }
         }
 
@@ -194,11 +194,11 @@ public static class ConfigMigrationService
             template ? L.Get("Phrase.PublishedTemplate") : L.Get("Phrase.FoundSettings"),
             path,
             string.IsNullOrWhiteSpace(setting.ArchiveRootPath) ? L.Get("Phrase.NotSet") : setting.ArchiveRootPath,
-            setting.EnableAutoClean ? L.Get("Phrase.On") : L.Get("Phrase.Close"),
+            setting.EnableAutoClean ? L.Get("Phrase.On") : L.Get("Common.Close"),
             setting.AutoCleanIntervalMinutes,
-            setting.EnableAutoStart ? L.Get("Phrase.On") : L.Get("Phrase.Close"),
+            setting.EnableAutoStart ? L.Get("Phrase.On") : L.Get("Common.Close"),
             setting.IgnoreRecentModifiedMinutes,
-            setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? L.Get("Phrase.Empty") : string.Join(L.Get("Phrase.Phrase6"), setting.WhiteListNames));
+            setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? L.Get("Phrase.Empty") : L.JoinList(setting.WhiteListNames));
     }
 
     public static string Compare(ConfigCandidate left, ConfigCandidate right)
@@ -214,8 +214,8 @@ public static class ConfigMigrationService
             lines.Add(L.Format("Phrase.Interval", a.AutoCleanIntervalMinutes, b.AutoCleanIntervalMinutes));
         if (a.IgnoreRecentModifiedMinutes != b.IgnoreRecentModifiedMinutes)
             lines.Add(L.Format("Phrase.RecentChangeProtection", a.IgnoreRecentModifiedMinutes, b.IgnoreRecentModifiedMinutes));
-        var leftNames = string.Join(L.Get("Phrase.Phrase6"), a.WhiteListNames ?? new List<string>());
-        var rightNames = string.Join(L.Get("Phrase.Phrase6"), b.WhiteListNames ?? new List<string>());
+        var leftNames = L.JoinList(a.WhiteListNames ?? new List<string>());
+        var rightNames = L.JoinList(b.WhiteListNames ?? new List<string>());
         if (!string.Equals(leftNames, rightNames, StringComparison.Ordinal))
             lines.Add(L.Format("Phrase.Whitelist", (leftNames.Length == 0 ? L.Get("Phrase.Empty") : leftNames), (rightNames.Length == 0 ? L.Get("Phrase.Empty") : rightNames)));
         return lines.Count == 0 ? L.Get("Phrase.TheseTwoSettingsHaveTheSame") : string.Join(Environment.NewLine, lines);
@@ -223,7 +223,7 @@ public static class ConfigMigrationService
 
     private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? L.Get("Phrase.NotSet") : value;
 
-    private static string State(bool value) => value ? L.Get("Phrase.On") : L.Get("Phrase.Close");
+    private static string State(bool value) => value ? L.Get("Phrase.On") : L.Get("Common.Close");
 
     private static string Sha256(string path)
     {

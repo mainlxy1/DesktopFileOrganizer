@@ -63,7 +63,7 @@ public sealed class FrmHistory : Form
         var buttons = new FlowLayoutPanel { Height = 44, Dock = DockStyle.Fill, WrapContents = true, BackColor = UiTheme.AppBack };
         var undo = UiTheme.PrimaryButton(L.Get("History.UndoThis"));
         var open = UiTheme.LightButton(L.Get("History.OpenArchive"));
-        _attention = UiTheme.LightButton(L.Get("History.NeedsAttentionPending"));
+        _attention = UiTheme.LightButton(L.Get("Attention.Title"));
         var close = UiTheme.LightButton(L.Get("Common.Close"));
         undo.Name = "undoBatch";
         open.Name = "openArchive";
@@ -84,14 +84,14 @@ public sealed class FrmHistory : Form
         _list.BorderStyle = BorderStyle.None;
         _list.BackColor = UiTheme.Card;
         _list.GridLines = false;
-        _list.Columns.Add(L.Get("Phrase.Time2"), 150);
-        _list.Columns.Add(L.Get("Phrase.Mode2"), 80);
-        _list.Columns.Add(L.Get("Phrase.Status3"), 120);
-        _list.Columns.Add(L.Get("Phrase.Succeeded2"), 52);
-        _list.Columns.Add(L.Get("Phrase.PartiallyComplete2"), 72);
-        _list.Columns.Add(L.Get("Phrase.Failed2"), 52);
-        _list.Columns.Add(L.Get("Phrase.Cancel"), 52);
-        _list.Columns.Add(L.Get("Phrase.Details2"), 280);
+        _list.Columns.Add(L.Get("Column.Time"), 150);
+        _list.Columns.Add(L.Get("Column.Mode"), 80);
+        _list.Columns.Add(L.Get("Column.Status"), 120);
+        _list.Columns.Add(L.Get("Batch.Completed"), 52);
+        _list.Columns.Add(L.Get("Label.PartiallyComplete"), 72);
+        _list.Columns.Add(L.Get("Batch.Failed"), 52);
+        _list.Columns.Add(L.Get("Common.Cancel"), 52);
+        _list.Columns.Add(L.Get("Column.Details"), 280);
         _list.SelectedIndexChanged += (_, _) => ShowDetail();
         _empty.Text = L.Get("Phrase.NoHistoryYet");
         _empty.Dock = DockStyle.Fill;
@@ -158,19 +158,19 @@ public sealed class FrmHistory : Form
     private string Describe(HistoryEntry entry)
     {
         if (entry.IsLegacy)
-            return L.Format("Phrase.ThisIsALegacyLogThe2", _history.ReadDetail(entry));
+            return L.Format("Phrase.ThisIsALegacyLogThe", _history.ReadDetail(entry));
         var batch = _history.LoadBatch(entry.FilePath);
         if (batch == null)
             return _history.ReadDetail(entry);
         var lines = new List<string>
-        {L.Format("Phrase.Time", entry.Time.ToString("yyyy-MM-dd HH:mm:ss")),L.Format("Phrase.Mode", DescribeMode(entry.Mode)),L.Format("Phrase.Status", DescribeState(entry)),L.Format("Phrase.Succeeded", CountText(entry, entry.SuccessCount)),L.Format("Phrase.PartiallyComplete", CountText(entry, entry.PartialCount)),L.Format("Phrase.Failed", CountText(entry, entry.FailedCount)),L.Format("Phrase.Cancelled", CountText(entry, entry.CancelledCount)),L.Format("Phrase.Archive", batch.ArchiveRoot),
+        {L.Format("Phrase.Time", entry.Time.ToString("yyyy-MM-dd HH:mm:ss")), L.Format("Phrase.Mode", DescribeMode(entry.Mode)), L.Format("Phrase.Status", DescribeState(entry)), L.Format("Phrase.Succeeded", CountText(entry, entry.SuccessCount)), L.Format("Phrase.PartiallyComplete", CountText(entry, entry.PartialCount)), L.Format("Phrase.Failed", CountText(entry, entry.FailedCount)), L.Format("Phrase.Cancelled", CountText(entry, entry.CancelledCount)), L.Format("Phrase.Archive", batch.ArchiveRoot),
             string.Empty
         };
         foreach (var item in batch.Items.Take(40))
         {
-            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark :L.Format("Phrase.Phrase2", item.FailureCode, item.Remark);
+            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark : L.Format("Format.Append", item.FailureCode, item.Remark);
             if (!string.IsNullOrWhiteSpace(item.FailureDetail))
-                reason = L.Format("Phrase.Phrase", reason, item.FailureDetail);
+                reason = L.Format("Format.Append", reason, item.FailureDetail);
             if (item.ResidualCleaned)
                 reason = L.Format("Phrase.LeftoverEmptyFolderCleaned", reason, item.ResidualDetail);
             var status = HistoryCodes.Status(item);
@@ -178,7 +178,10 @@ public sealed class FrmHistory : Form
             lines.Add(L.Format("History.ItemLine", item.Name, statusText, reason));
         }
         if (batch.Items.Count > 40)
-            lines.Add(L.Format("Phrase.TheRemainingItemsAreNotExpanded", (batch.Items.Count - 40)));
+        {
+            var remaining = batch.Items.Count - 40;
+            lines.Add(L.Count(remaining, "Phrase.TheRemainingItemIsNotExpanded", "Phrase.TheRemainingItemsAreNotExpanded"));
+        }
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -235,7 +238,7 @@ public sealed class FrmHistory : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            _detail.Text =L.Format("Phrase.CouldNotReadTheDetails", ex.Message);
+            _detail.Text = L.Format("Phrase.CouldNotReadTheDetails", ex.Message);
         }
     }
 
@@ -252,7 +255,7 @@ public sealed class FrmHistory : Form
 
         var when = entry.Time.ToString("yyyy-MM-dd HH:mm");
         var count = _history.CountUndoCandidates(entry.FilePath);
-        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Phrase.Cancel")))
+        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Common.Cancel")))
         {
             if (confirm.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -326,7 +329,7 @@ public sealed class FrmHistory : Form
         _countCancel.Dispose();
         _countCancel = new CancellationTokenSource();
         var token = _countCancel.Token;
-        _attention.Text = L.Get("History.NeedsAttentionPending");
+        _attention.Text = L.Get("Attention.Title");
         _ = CountAttentionAsync(token);
     }
 
@@ -352,7 +355,7 @@ public sealed class FrmHistory : Form
     {
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            MessageBox.Show(this, L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), L.Get("Phrase.PleaseWait"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.OrganizeTaskAlreadyRunning"), L.Get("Phrase.PleaseWait"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return false;
         }
 
