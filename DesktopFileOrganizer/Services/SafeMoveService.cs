@@ -895,7 +895,7 @@ public sealed class SafeMoveService
     {
         if (ex == null)
             return false;
-        return (ex.HResult & 0xFFFF) == 17;
+        return ex.HResult == unchecked((int)0x80070011);
     }
 
     private static bool SourceStillPresent(string source, bool isDirectory)

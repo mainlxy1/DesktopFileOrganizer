@@ -17,7 +17,7 @@
   <data name="Batch.Empty" xml:space="preserve"><value>—</value></data>
   <data name="Batch.Failed" xml:space="preserve"><value>失败</value></data>
   <data name="Batch.Interrupted" xml:space="preserve"><value>已中断</value></data>
-  <data name="Batch.Legacy" xml:space="preserve"><value>旧版记录</value></data>
+  <data name="Batch.Legacy" xml:space="preserve"><value>旧版本</value></data>
   <data name="Batch.PartialComplete" xml:space="preserve"><value>部分完成</value></data>
   <data name="Batch.PartiallyUndone" xml:space="preserve"><value>部分撤销</value></data>
   <data name="Batch.Running" xml:space="preserve"><value>进行中</value></data>
@@ -89,10 +89,10 @@
   <data name="Language.English" xml:space="preserve"><value>English</value></data>
   <data name="Language.System" xml:space="preserve"><value>跟随系统</value></data>
   <data name="Language.ZhHans" xml:space="preserve"><value>简体中文</value></data>
-  <data name="Mode.Auto" xml:space="preserve"><value>自动整理</value></data>
+  <data name="Mode.Auto" xml:space="preserve"><value>定时</value></data>
   <data name="Mode.Empty" xml:space="preserve"><value>—</value></data>
-  <data name="Mode.Legacy" xml:space="preserve"><value>历史记录</value></data>
-  <data name="Mode.Manual" xml:space="preserve"><value>手动整理</value></data>
+  <data name="Mode.Legacy" xml:space="preserve"><value>旧版本</value></data>
+  <data name="Mode.Manual" xml:space="preserve"><value>你</value></data>
   <data name="Move.JournalFailed" xml:space="preserve"><value>移动成功，但恢复记录写入失败：{0}</value></data>
   <data name="Phase.Enumerating" xml:space="preserve"><value>正在扫描桌面</value></data>
   <data name="Phase.FullScan" xml:space="preserve"><value>正在完整扫描</value></data>
@@ -142,7 +142,7 @@
   <data name="Stat.Pending" xml:space="preserve"><value>待整理</value></data>
   <data name="Status.Cancelled" xml:space="preserve"><value>已取消</value></data>
   <data name="Status.Failed" xml:space="preserve"><value>失败</value></data>
-  <data name="Status.NeedsFullScan" xml:space="preserve"><value>需要完整扫描</value></data>
+  <data name="Status.NeedsFullScan" xml:space="preserve"><value>大文件夹，尚未检查</value></data>
   <data name="Status.PartialComplete" xml:space="preserve"><value>部分完成</value></data>
   <data name="Status.PendingConfirm" xml:space="preserve"><value>待确认</value></data>
   <data name="Status.PendingMove" xml:space="preserve"><value>待移动</value></data>
@@ -570,7 +570,7 @@
   <data name="Z89b4aa6364" xml:space="preserve"><value>时间</value></data>
   <data name="Z8bf5c10ad9" xml:space="preserve"><value>否</value></data>
   <data name="Z8c19b0a0bb" xml:space="preserve"><value>删除挂起 win32=303</value></data>
-  <data name="Z8c9f57885d" xml:space="preserve"><value>开始整理</value></data>
+  <data name="Z8c9f57885d" xml:space="preserve"><value>整理选中项</value></data>
   <data name="Z8d213308ea" xml:space="preserve"><value>正式启动不能使用测试参数</value></data>
   <data name="Z8dc3e8e0a1" xml:space="preserve"><value> 超出窗口 </value></data>
   <data name="Z8e91bc17a7" xml:space="preserve"><value>内容已变化</value></data>
@@ -639,7 +639,7 @@
   <data name="Za56870c70a" xml:space="preserve"><value>，部分完成 </value></data>
   <data name="Za5ffdc95ee" xml:space="preserve"><value>已取消</value></data>
   <data name="Za89b2da469" xml:space="preserve"><value>目标在删除源之前发生变化</value></data>
-  <data name="Za8ce402665" xml:space="preserve"><value>运行日志</value></data>
+  <data name="Za8ce402665" xml:space="preserve"><value>显示活动</value></data>
   <data name="Za8e9004f39" xml:space="preserve"><value>提交前临时副本发生变化，已保留源文件</value></data>
   <data name="Za9bc81c46e" xml:space="preserve"><value>撤销最近一次可恢复的整理。原位置已存在的文件不会被覆盖。</value></data>
   <data name="Za9c26f66ab" xml:space="preserve"><value>已用时间：0.0秒</value></data>
@@ -814,7 +814,7 @@
   <data name="Zec77cc2ce6" xml:space="preserve"><value>将按批次记录把文件移回原位置。原位置已有同名项目时不会覆盖。</value></data>
   <data name="Zed7e229adc" xml:space="preserve"><value>这里只核对历史中的残留目录，不自动删除。请打开原目录和归档目录后人工处理。</value></data>
   <data name="Zed890558db" xml:space="preserve"><value>保存设置测试必须使用隔离目录</value></data>
-  <data name="Zed8d91c17e" xml:space="preserve"><value>预览整理</value></data>
+  <data name="Zed8d91c17e" xml:space="preserve"><value>扫描桌面</value></data>
   <data name="Zeda38e36bb" xml:space="preserve"><value>自动整理需要一个安全的归档目录。</value></data>
   <data name="Zedf904824b" xml:space="preserve"><value>已跳过自动整理：</value></data>
   <data name="Zef2d01617e" xml:space="preserve"><value>缺少校验或实际目标路径，不能自动撤销</value></data>
@@ -835,7 +835,7 @@
   <data name="Zf4252a83aa" xml:space="preserve"><value>请先退出旧版本</value></data>
   <data name="Zf46fd16d0a" xml:space="preserve"><value>已迁移配置，并复制 </value></data>
   <data name="Zf59ee10bb9" xml:space="preserve"><value>自动整理普通文件夹（默认关闭。需要完整扫描的普通目录不会自动整理，项目目录始终排除）</value></data>
-  <data name="Zf5b388df29" xml:space="preserve"><value>隐藏日志</value></data>
+  <data name="Zf5b388df29" xml:space="preserve"><value>隐藏活动</value></data>
   <data name="Zf5d8f7a100" xml:space="preserve"><value>其他原生Windows错误 </value></data>
   <data name="Zf64438187a" xml:space="preserve"><value>｜</value></data>
   <data name="Zf69030e339" xml:space="preserve"><value>配置目录</value></data>
@@ -859,4 +859,45 @@
   <data name="Zfd5a4eb844" xml:space="preserve"><value>删除前目标检查</value></data>
   <data name="Zfea6a6eadc" xml:space="preserve"><value>｜取消 </value></data>
   <data name="Zfff089a9cc" xml:space="preserve"><value> 状态=</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Main.CheckNow" xml:space="preserve"><value>现在检查</value></data>
+  <data name="Main.UndoLast" xml:space="preserve"><value>撤销上次整理</value></data>
+  <data name="Main.ScanNotice" xml:space="preserve"><value>{0} 个大文件夹还没有检查完，所以没有选中。</value></data>
+  <data name="Main.OrganizeCount" xml:space="preserve"><value>整理选中的 {0} 项</value></data>
+  <data name="Main.Selected" xml:space="preserve"><value>已选{0}项</value></data>
+  <data name="Main.SelectedHidden" xml:space="preserve"><value>已选{0}项，其中{1}项被当前筛选条件隐藏</value></data>
+  <data name="Scan.FullDone" xml:space="preserve"><value>完整扫描完成｜耗时 {0} 秒</value></data>
+  <data name="Scan.PreviewDone" xml:space="preserve"><value>预览完成｜共 {0} 项｜待整理 {1}｜已保护 {2}｜待确认 {3}｜待完整扫描 {4}｜耗时 {5} 秒</value></data>
+  <data name="Scan.Elapsed" xml:space="preserve"><value>已用时间：{0}秒</value></data>
+  <data name="Scan.FullProgress" xml:space="preserve"><value>正在完整扫描：{0}</value></data>
+  <data name="Scan.FullDetail" xml:space="preserve"><value>已扫描文件 {0}｜目录 {1}｜正在检查：{2}
+已用时间：{3}秒</value></data>
+  <data name="Scan.PhaseCount" xml:space="preserve"><value>{0}：{1} / {2}（{3}%）</value></data>
+  <data name="Scan.StageLine" xml:space="preserve"><value>{0}：{1}
+已用时间：{2}秒</value></data>
+  <data name="Auto.Counts" xml:space="preserve"><value>成功 {0}，失败 {1}，部分完成 {2}，取消 {3}</value></data>
+  <data name="Undo.Finished" xml:space="preserve"><value>撤销完成：恢复 {0}，未恢复 {1}</value></data>
+  <data name="Undo.ConfirmRun" xml:space="preserve"><value>撤销 {0} 的这次整理，其中已完成 {1} 项。原位置已有同名文件时不会覆盖。</value></data>
+  <data name="Undo.BlockedRun" xml:space="preserve"><value>无法撤销 {0} 的整理。{1}</value></data>
+  <data name="Undo.ChangedBody" xml:space="preserve"><value>{0} 在归档之后有变化。仍然移回原处吗？</value></data>
+  <data name="History.UndoThis" xml:space="preserve"><value>撤销这次整理</value></data>
+  <data name="History.OpenArchive" xml:space="preserve"><value>打开归档文件夹</value></data>
+  <data name="History.NeedsAttention" xml:space="preserve"><value>需要处理（{0}）</value></data>
+  <data name="History.NeedsAttentionPending" xml:space="preserve"><value>需要处理</value></data>
+  <data name="History.ItemLine" xml:space="preserve"><value>{0}｜{1}｜{2}</value></data>
+  <data name="Attention.Title" xml:space="preserve"><value>需要处理</value></data>
+  <data name="Attention.Loading" xml:space="preserve"><value>正在查找没有完成的项目。</value></data>
+  <data name="Attention.Empty" xml:space="preserve"><value>没有需要处理的项目。</value></data>
+  <data name="Attention.Count" xml:space="preserve"><value>{0} 项需要处理。这里不会替你删除任何文件。</value></data>
+  <data name="Attention.Item" xml:space="preserve"><value>项目</value></data>
+  <data name="Attention.What" xml:space="preserve"><value>发生了什么</value></data>
+  <data name="Attention.Dismiss" xml:space="preserve"><value>忽略</value></data>
+  <data name="Attention.DismissExplain" xml:space="preserve"><value>忽略 {0}？不会删除任何文件。同名项目可以再次整理。</value></data>
+  <data name="Attention.OpenOriginal" xml:space="preserve"><value>打开原始文件夹</value></data>
+  <data name="Attention.OpenArchive" xml:space="preserve"><value>打开归档文件夹</value></data>
+  <data name="Attention.OpenTemporary" xml:space="preserve"><value>打开临时副本</value></data>
+  <data name="Attention.PickOne" xml:space="preserve"><value>请先选择一项。</value></data>
+  <data name="Attention.FolderMissing" xml:space="preserve"><value>这个文件夹已经不在了。</value></data>
+  <data name="Attention.Unnamed" xml:space="preserve"><value>未命名项目</value></data>
+  <data name="Attention.DismissMissed" xml:space="preserve"><value>这一项没能忽略。</value></data>
 </root>

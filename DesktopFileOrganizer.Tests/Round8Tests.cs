@@ -188,7 +188,8 @@ public class Round8Tests
                 var grid = Find<DataGridView>(form, "");
                 Item(grid, "a.txt").IsSelected = false;
                 Assert.Equal("2", pending.Text);
-                LegacyDisplay.Contains(Find<LinkLabel>(form, "selectedLink").Text, "已选1项");
+                var selectedText = Find<LinkLabel>(form, "selectedLink").Text;
+                Assert.True(selectedText.Contains("已选1项", StringComparison.Ordinal) || selectedText.Contains("1 selected", StringComparison.Ordinal), selectedText);
                 Assert.False(Find<Button>(form, "start").Enabled == false && pending.Text == "0");
                 return pending.Text + " " + Find<LinkLabel>(form, "selectedLink").Text;
             });

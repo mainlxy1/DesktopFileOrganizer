@@ -9,6 +9,7 @@ public sealed class FrmHistory : Form
     private readonly CleanExecutionHost _host;
     private readonly AutoCleanScheduler? _scheduler;
     private readonly ListView _list = new();
+    private Button _attention = null!;
     private readonly TextBox _detail = new();
     private readonly SplitContainer _split = new();
     private readonly Label _empty = new();
@@ -38,26 +39,33 @@ public sealed class FrmHistory : Form
         MinimizeBox = true;
         WindowChrome.Attach(this, 12);
 
+        KeyPreview = true;
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.F5)
+                return;
+            Reload();
+            e.Handled = true;
+        };
+
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 2, BackColor = UiTheme.AppBack };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 88));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var buttons = new FlowLayoutPanel { Height = 80, Dock = DockStyle.Fill, WrapContents = true, BackColor = UiTheme.AppBack };
-        var refresh = UiTheme.LightButton(L.Get("Z38108eaa1d"));
-        var undo = UiTheme.PrimaryButton(L.Get("Z4de0ca50ea"));
-        var open = UiTheme.LightButton(L.Get("Za30eb38891"));
-        var recovery = UiTheme.LightButton(L.Get("Z61fbc09dcb"));
-        var cleanup = UiTheme.LightButton(L.Get("Ze1013bb0d2"));
-        var acknowledge = UiTheme.LightButton(L.Get("Z4fb08632a5"));
-        var residual = UiTheme.LightButton(L.Get("Zcb36af8d16"));
-        refresh.Click += (_, _) => Reload();
-        undo.Click += (_, _) => UndoSelected();
+        var buttons = new FlowLayoutPanel { Height = 44, Dock = DockStyle.Fill, WrapContents = true, BackColor = UiTheme.AppBack };
+        var undo = UiTheme.PrimaryButton(L.Get("History.UndoThis"));
+        var open = UiTheme.LightButton(L.Get("History.OpenArchive"));
+        _attention = UiTheme.LightButton(L.Get("History.NeedsAttentionPending"));
+        var close = UiTheme.LightButton(L.Get("Common.Close"));
+        undo.Name = "undoBatch";
+        open.Name = "openArchive";
+        _attention.Name = "needsAttention";
+        close.Name = "closeHistory";
+        undo.Click += async (_, _) => await UndoSelectedAsync();
         open.Click += (_, _) => OpenSelected();
-        recovery.Click += (_, _) => ShowRecovery();
-        cleanup.Click += (_, _) => ShowStaging();
-        acknowledge.Click += (_, _) => Acknowledge();
-        residual.Click += (_, _) => ShowResidual();
-        buttons.Controls.AddRange(new Control[] { refresh, undo, open, recovery, cleanup, acknowledge, residual });
+        _attention.Click += (_, _) => ShowAttention();
+        close.Click += (_, _) => Close();
+        buttons.Controls.AddRange(new Control[] { undo, open, _attention, close });
 
         _list.Dock = DockStyle.Fill;
         _list.View = View.Details;
@@ -162,7 +170,9 @@ public sealed class FrmHistory : Form
                 reason += L.Get("Zf64438187a") + item.FailureDetail;
             if (item.ResidualCleaned)
                 reason += L.Get("Z5a321179ca") + item.ResidualDetail;
-            lines.Add(item.Name + L.Get("Zf64438187a") + item.Status + L.Get("Zf64438187a") + reason);
+            var status = HistoryCodes.Status(item);
+            var statusText = status == null ? item.Status : L.Status(status.Value);
+            lines.Add(L.Format("History.ItemLine", item.Name, statusText, reason));
         }
         if (batch.Items.Count > 40)
             lines.Add(L.Get("Zda01ac55a0") + (batch.Items.Count - 40) + L.Get("Z12bbd0af56"));
@@ -189,6 +199,7 @@ public sealed class FrmHistory : Form
 
         _empty.Visible = _list.Items.Count == 0;
         _list.Visible = _list.Items.Count > 0;
+        RefreshAttentionCount();
         if (_list.Items.Count > 0)
             _list.Items[0].Selected = true;
         else
@@ -225,18 +236,20 @@ public sealed class FrmHistory : Form
         }
     }
 
-    private void UndoSelected()
+    private async Task UndoSelectedAsync()
     {
         var entry = Selected();
         if (entry == null)
             return;
         if (!entry.CanUndo)
         {
-            MessageBox.Show(this, entry.UndoBlockReason, L.Get("Z87c12845b0"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Format("Undo.BlockedRun", entry.Time.ToString("yyyy-MM-dd HH:mm"), entry.UndoBlockReason), L.Get("Z87c12845b0"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        using (var confirm = new FrmConfirm(L.Get("Zea036fbebf"), L.Get("Zec77cc2ce6"), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7")))
+        var when = entry.Time.ToString("yyyy-MM-dd HH:mm");
+        var count = entry.SuccessCount + entry.PartialCount;
+        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format("Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7")))
         {
             if (confirm.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -245,46 +258,26 @@ public sealed class FrmHistory : Form
         if (!EnterExclusive())
             return;
         using var cancel = new CancellationTokenSource();
-        using var cancelForm = new Form
-        {
-            Text = L.Get("History.UndoRunning"),
-            FormBorderStyle = FormBorderStyle.FixedDialog,
-            StartPosition = FormStartPosition.CenterParent,
-            ClientSize = new Size(360, 120),
-            MinimizeBox = false,
-            MaximizeBox = false,
-            ShowInTaskbar = false
-        };
-        var cancelButton = new Button { Name = "cancelUndo", Text = L.Get("Common.Cancel"), DialogResult = DialogResult.Cancel, Anchor = AnchorStyles.Bottom | AnchorStyles.Right };
-        cancelButton.SetBounds(240, 72, 96, 32);
-        cancelButton.Click += (_, _) => cancel.Cancel();
-        cancelForm.Controls.Add(cancelButton);
-        cancelForm.CancelButton = cancelButton;
         UndoResult result;
         try
         {
-            cancelForm.Show(this);
-            result = Task.Run(() => _history.Undo(entry.FilePath, item =>
+            result = await UiUndo.RunAsync(this, _history, entry.FilePath, item =>
             {
-                var accepted = false;
-                Invoke(() =>
-                {
-                    using var changed = new FrmConfirm(L.Get("History.ContentChangedTitle"), L.Format("History.ContentChanged", item.Name), L.Get("History.RestoreAnyway"), L.Get("History.Skip"));
-                    accepted = changed.ShowDialog(this) == DialogResult.OK;
-                });
-                return accepted;
-            }, cancel.Token)).GetAwaiter().GetResult();
+                using var changed = new FrmConfirm(L.Get("History.ContentChangedTitle"), L.Format("History.ContentChanged", item.Name), L.Get("History.RestoreAnyway"), L.Get("History.Skip"));
+                return changed.ShowDialog(this) == DialogResult.OK;
+            }, cancel);
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            result = new UndoResult { Started = false, Message = L.Get("History.UndoCancelled") };
+            result = new UndoResult { Message = ex.Message };
         }
         finally
         {
-            if (!cancelForm.IsDisposed)
-                cancelForm.Close();
             LeaveExclusive();
         }
+
+        if (IsDisposed)
+            return;
         MessageBox.Show(this, result.Message, L.Get("History.UndoResult"), MessageBoxButtons.OK, result.Items.Any(x => x.Status == ItemStatus.Failed) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
         Reload();
     }
@@ -312,85 +305,35 @@ public sealed class FrmHistory : Form
         }
     }
 
-    private void ShowResidual()
+    private void ShowAttention()
     {
-        using var dialog = new FrmResidual(_history, _whitelist);
+        using var dialog = new FrmAttention(_history, _whitelist);
         dialog.ShowDialog(this);
         Reload();
     }
 
-    private void ShowRecovery()
+    private void RefreshAttentionCount()
     {
-        IReadOnlyList<RecoveryFinding> findings;
-        try
-        {
-            findings = Task.Run(() => _history.InspectRecovery()).GetAwaiter().GetResult();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show(this, ex.Message, L.Get("History.RecoveryTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
-        }
-        if (findings.Count == 0)
-        {
-            MessageBox.Show(this, L.Get("Zc383e5af69"), L.Get("Z67fef6e214"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
-        }
-
-        _detail.Text = string.Join(Environment.NewLine + Environment.NewLine, findings.Select(x => x.Stage + " | " + x.Message + Environment.NewLine + x.Source + Environment.NewLine + x.Target + Environment.NewLine + x.Staging));
+        _attention.Text = L.Get("History.NeedsAttentionPending");
+        _ = CountAttentionAsync();
     }
 
-    private void ShowStaging()
+    private async Task CountAttentionAsync()
     {
-        List<RecoveryFinding> findings;
+        int count;
         try
         {
-            findings = Task.Run(() => _history.InspectRecovery().Where(x => !string.IsNullOrWhiteSpace(x.Staging)).ToList()).GetAwaiter().GetResult();
+            count = await Task.Run(() => FrmAttention.Count(_history, _whitelist));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, ex.Message, L.Get("History.StagingTitle"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
-        }
-        if (findings.Count == 0)
-        {
-            MessageBox.Show(this, L.Get("Z8844a86963"), L.Get("Z651d04bd34"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            _ = ex.Message;
             return;
         }
 
-        var text = string.Join(Environment.NewLine + Environment.NewLine, findings.Select(x =>
-            x.Stage + Environment.NewLine + x.Message + Environment.NewLine + L.Get("Zd1d46ad324") + x.Staging));
-        _detail.Text = L.Get("Zaaee7eed0b") + Environment.NewLine + Environment.NewLine + text;
-        MessageBox.Show(this, L.Get("Z3ad5e153f7") + findings.Count + L.Get("Z432518a865"), L.Get("Z651d04bd34"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-    }
-
-    private void Acknowledge()
-    {
-        var entry = Selected();
-        if (entry == null)
-        {
-            MessageBox.Show(this, L.Get("Z2328c5203b"), L.Get("Z0dece36d1f"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (IsDisposed)
             return;
-        }
-
-        var answer = MessageBox.Show(this, L.Get("History.AckPrompt"), L.Get("History.AckTitle"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-        if (answer != DialogResult.Yes)
-            return;
-        if (!EnterExclusive())
-            return;
-        try
-        {
-            var count = _history.AcknowledgeBatch(entry.FilePath);
-            MessageBox.Show(this, L.Format("History.AckDone", count), L.Get("History.AckTitle"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show(this, ex.Message, L.Get("History.AckFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        finally
-        {
-            LeaveExclusive();
-        }
+        _attention.Text = L.Format("History.NeedsAttention", count);
     }
 
     private bool EnterExclusive()

@@ -40,7 +40,13 @@ internal static class LegacyDisplay
             if (!chinese.Contains(legacyFragment, StringComparison.Ordinal))
                 continue;
             var current = L.Get(key);
-            if (!string.IsNullOrEmpty(current) && actual.Contains(current, StringComparison.Ordinal))
+            if (string.IsNullOrEmpty(current))
+                continue;
+            if (actual.Contains(current, StringComparison.Ordinal))
+                return true;
+            var brace = current.IndexOf('{');
+            var head = (brace > 0 ? current[..brace] : current).Trim();
+            if (head.Length > 0 && actual.Contains(head, StringComparison.Ordinal))
                 return true;
         }
 

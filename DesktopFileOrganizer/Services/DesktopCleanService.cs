@@ -219,8 +219,9 @@ public sealed class DesktopCleanService
                     : L.Get("Z942f7e3f3e") + staging + L.Get("Z4ad34a90bf");
                 Mark(item, ItemStatus.Protected, text, text);
                 item.IsSelected = false;
+                if (!TryPersist(session, item))
+                    historyBroken = true;
                 results.Add(item);
-                Persist(session, item);
                 request.OnItemFinished?.Invoke(item);
                 continue;
             }
@@ -229,8 +230,9 @@ public sealed class DesktopCleanService
             {
                 cancelled = true;
                 Mark(item, ItemStatus.Cancelled, L.Get("Za5ffdc95ee"), L.Get("Z385a5144ac"));
+                if (!TryPersist(session, item))
+                    historyBroken = true;
                 results.Add(item);
-                Persist(session, item);
                 request.OnItemFinished?.Invoke(item);
                 continue;
             }
@@ -618,6 +620,19 @@ public sealed class DesktopCleanService
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             throw new HistoryWriteException(ex.Message, ex);
+        }
+    }
+
+    private static bool TryPersist(BatchSession session, FileMoveItem item)
+    {
+        try
+        {
+            Persist(session, item);
+            return true;
+        }
+        catch (HistoryWriteException)
+        {
+            return false;
         }
     }
 

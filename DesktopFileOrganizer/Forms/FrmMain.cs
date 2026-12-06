@@ -84,6 +84,8 @@ public partial class FrmMain : Form
     private Button _btnHistory = null!;
     private Button _btnSettings = null!;
     private Button _btnCancel = null!;
+    private Panel _scanNotice = null!;
+    private Label _scanNoticeText = null!;
     private TextBox _txtSearch = null!;
     private ComboBox _cboCategory = null!;
     private ComboBox _cboStatus = null!;
@@ -96,7 +98,6 @@ public partial class FrmMain : Form
     private TextBox _txtLog = null!;
     private Panel _logHost = null!;
     private Button _btnLog = null!;
-    private Button _btnClear = null!;
     private NotifyIcon? _tray;
     private EventWaitHandle? _showEvent;
     private System.Windows.Forms.Timer? _idleTimer;
@@ -373,13 +374,13 @@ public partial class FrmMain : Form
     private Control BuildToolbar()
     {
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
-        _btnScan = UiTheme.LightButton(L.Get("Z27d046c40d"));
+        _btnScan = UiTheme.LightButton(L.Get("Main.CheckNow"));
         _btnScan.Name = "fullScan";
         _btnPreview = UiTheme.PrimaryButton(L.Get("Zed8d91c17e"));
         _btnPreview.Name = "preview";
         _btnStart = UiTheme.SuccessButton(L.Get("Z8c9f57885d"));
         _btnStart.Name = "start";
-        _btnUndo = UiTheme.LightButton(L.Get("Zea036fbebf"));
+        _btnUndo = UiTheme.LightButton(L.Get("Main.UndoLast"));
         _btnUndo.Name = "undo";
         _btnArchive = UiTheme.LightButton(L.Get("Z4da16e490a"));
         _btnArchive.Name = "archive";
@@ -389,8 +390,6 @@ public partial class FrmMain : Form
         _btnSettings.Name = "settings";
         _btnCancel = UiTheme.LightButton(L.Get("Za0e98fb6bb"));
         _btnCancel.Name = "cancelScan";
-        _btnClear = UiTheme.LightButton(L.Get("Ze836e4e014"));
-        _btnClear.Name = "clearPreview";
         _btnCancel.Visible = false;
         _btnPreview.Click += async (_, _) => await PreviewAsync();
         _btnScan.Click += async (_, _) => await FullScanAsync();
@@ -405,7 +404,7 @@ public partial class FrmMain : Form
                 _ = ex.Message;
             }
         };
-        _btnUndo.Click += (_, _) => UndoLast();
+        _btnUndo.Click += async (_, _) => await UndoLastAsync();
         _btnArchive.Click += (_, _) => OpenArchive();
         _btnHistory.Click += (_, _) => ShowHistory();
         _btnSettings.Click += (_, _) => EditSettings();
@@ -426,9 +425,27 @@ public partial class FrmMain : Form
                 _ = string.Empty;
             }
         };
-        _btnClear.Click += (_, _) => ClearPreview();
-        bar.Controls.AddRange(new Control[] { _btnPreview, _btnScan, _btnStart, _btnCancel, _btnClear, _btnUndo, _btnArchive, _btnHistory, _btnSettings });
-        return bar;
+        bar.Controls.AddRange(new Control[] { _btnPreview, _btnStart, _btnUndo, _btnArchive, _btnHistory, _btnSettings, _btnCancel });
+        _scanNoticeText = new Label { AutoSize = true, ForeColor = UiTheme.Text, Margin = new Padding(0, 8, 12, 0), Text = L.Get("Main.ScanNotice") };
+        var notice = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Visible = false, Margin = new Padding(0, 0, 0, 4), BackColor = UiTheme.AppBack };
+        notice.Controls.Add(_scanNoticeText);
+        notice.Controls.Add(_btnScan);
+        _scanNotice = notice;
+        var stack = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, RowCount = 2, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
+        stack.Controls.Add(notice, 0, 0);
+        stack.Controls.Add(bar, 0, 1);
+        return stack;
+    }
+
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        if (keyData == Keys.Escape && !_host.IsRunning && !_scanning && !_preparing && _items.Count > 0)
+        {
+            ClearPreview();
+            return true;
+        }
+
+        return base.ProcessCmdKey(ref msg, keyData);
     }
 
     private Control BuildFilter()
@@ -449,8 +466,6 @@ public partial class FrmMain : Form
         all.Name = "selectAll";
         var none = UiTheme.LightButton(L.Get("Z78fe5b036c"));
         none.Name = "selectNone";
-        var invert = UiTheme.LightButton(L.Get("Zae05880411"));
-        invert.Name = "invertSelection";
         _chkSelectedOnly = new CheckBox { Name = "selectedOnly", Text = L.Get("Z3740bd9f73"), AutoSize = true, Margin = new Padding(0, 8, 8, 0), ForeColor = UiTheme.Text };
         _lblSelected = new LinkLabel { Name = "selectedLink", Text = L.Get("Zb809f25096"), AutoSize = true, Margin = new Padding(8, 10, 0, 0), LinkColor = UiTheme.Primary, ActiveLinkColor = UiTheme.Primary };
         _searchTimer = new System.Windows.Forms.Timer { Interval = 200 };
@@ -502,13 +517,11 @@ public partial class FrmMain : Form
         };
         all.Click += (_, _) => BatchSelection(items => SelectionPolicy.SelectAllEligible(items));
         none.Click += (_, _) => BatchSelection(items => SelectionPolicy.ClearSelection(items));
-        invert.Click += (_, _) => BatchSelection(items => SelectionPolicy.InvertEligible(items));
         var categoryHost = new RoundedHost { Width = 128 };
         categoryHost.Place(_cboCategory);
         var statusHost = new RoundedHost { Width = 128 };
         statusHost.Place(_cboStatus);
-        bar.Controls.AddRange(new Control[] { searchHost, categoryHost, statusHost, _chkSelectedOnly, all, none, invert, _lblSelected });
-        bar.SetFlowBreak(invert, true);
+        bar.Controls.AddRange(new Control[] { searchHost, categoryHost, statusHost, _chkSelectedOnly, all, none, _lblSelected });
         return bar;
     }
 
@@ -677,7 +690,7 @@ public partial class FrmMain : Form
         var statusRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
         statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 360));
-        statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 108));
+        statusRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
         statusRow.Controls.Add(_lblStatus, 0, 0);
         statusRow.Controls.Add(_lblArchive, 1, 0);
         statusRow.Controls.Add(_btnLog, 2, 0);
@@ -804,7 +817,7 @@ public partial class FrmMain : Form
                     var protectedCount = result.Items.Count(x => x.StatusCode == ItemStatus.Protected);
                     var confirmCount = result.Items.Count(x => x.StatusCode == ItemStatus.PendingConfirm);
                     var scanCount = result.Items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
-                    finalStatus = L.Get("Z94e635ff9e") + result.Items.Count + L.Get("Zb291c41888") + pending + L.Get("Zb149576d8c") + protectedCount + L.Get("Z87cf22c13d") + confirmCount + L.Get("Z5337eb8450") + scanCount + L.Get("Z54bc3cb5f2") + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + L.Get("Zeb6aaba1a1");
+                    finalStatus = L.Format("Scan.PreviewDone", result.Items.Count, pending, protectedCount, confirmCount, scanCount, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
                     Log(finalStatus.Replace(L.Get("Zf64438187a"), " | ", StringComparison.Ordinal));
                 }
             }
@@ -1088,8 +1101,8 @@ public partial class FrmMain : Form
         _progress.Visible = true;
         _progress.Indeterminate = true;
         _progress.Value = 0;
-        _btnCancel.Text = L.Get("Z4d0b4688c7");
-        _btnCancel.Visible = true;
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(true);
         _btnPreview.Enabled = false;
         _btnScan.Enabled = false;
         _btnStart.Enabled = false;
@@ -1197,7 +1210,7 @@ public partial class FrmMain : Form
         var failed = result.Items.Count(x => x.StatusCode == ItemStatus.Failed);
         var partial = result.Items.Count(x => x.StatusCode == ItemStatus.PartialComplete);
         var cancelled = result.Items.Count(x => x.StatusCode == ItemStatus.Cancelled);
-        var detail = L.Get("Zc067967178") + success + L.Get("Z6c51a20393") + failed + L.Get("Za56870c70a") + partial + L.Get("Z74f1ad6bbe") + cancelled;
+        var detail = L.Format("Auto.Counts", success, failed, partial, cancelled);
         if (partial > 0 || (failed > 0 && success > 0))
             return AutoRunResult.Part(detail);
         if (cancelled > 0 && success > 0)
@@ -1237,19 +1250,26 @@ public partial class FrmMain : Form
         }
     }
 
-    private void UndoLast()
+    private async Task UndoLastAsync()
     {
         if (_host.IsRunning)
             return;
-        var entry = _history.List().FirstOrDefault(x => x.CanUndo);
-        if (entry == null)
+        var latest = _history.List().FirstOrDefault();
+        if (latest == null)
         {
-            var blocked = _history.List().FirstOrDefault();
-            Notice(blocked == null ? L.Get("Z1e5ef42c40") : blocked.UndoBlockReason, L.Get("Z87c12845b0"));
+            Notice(L.Get("Z1e5ef42c40"), L.Get("Z87c12845b0"));
             return;
         }
 
-        if (!Confirm(L.Get("Zea036fbebf"), L.Get("Za9bc81c46e"), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7"), "confirm-undo.png"))
+        var when = latest.Time.ToString("yyyy-MM-dd HH:mm");
+        if (!latest.CanUndo)
+        {
+            Notice(L.Format("Undo.BlockedRun", when, latest.UndoBlockReason), L.Get("Z87c12845b0"));
+            return;
+        }
+
+        var count = latest.SuccessCount + latest.PartialCount;
+        if (!Confirm(L.Get("Main.UndoLast"), L.Format("Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7"), "confirm-undo.png"))
             return;
 
         if (!_host.TryBegin(CleanTrigger.Manual))
@@ -1259,16 +1279,30 @@ public partial class FrmMain : Form
         }
 
         _scheduler.SetActivity(AppActivity.RecoveryOrUndo);
+        _runCts = new CancellationTokenSource();
+        ShowWorking(true);
         UndoResult result;
         try
         {
-            result = _history.Undo(entry.FilePath, item => Confirm(L.Get("Z8e91bc17a7"), item.Name + L.Get("Z5bb254a6ea"), L.Get("Z0cae898be1"), L.Get("Z31a98593f1"), "confirm-undo-changed.png"), CancellationToken.None);
+            result = await UiUndo.RunAsync(this, _history, latest.FilePath, item =>
+                Confirm(L.Get("Z8e91bc17a7"), L.Format("Undo.ChangedBody", item.Name), L.Get("Z0cae898be1"), L.Get("Z31a98593f1"), "confirm-undo-changed.png"), _runCts);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            result = new UndoResult { Message = ex.Message };
         }
         finally
         {
+            ShowWorking(false);
+            _runCts.Dispose();
+            _runCts = null;
             _host.End();
             _scheduler.SetActivity(_previewValid ? AppActivity.ViewingPreview : AppActivity.Idle);
+            RefreshChrome();
         }
+
+        if (IsDisposed)
+            return;
         Log(result.Message);
         Notice(result.Message, L.Get("Z74cf502d6b"));
     }
@@ -1318,6 +1352,7 @@ public partial class FrmMain : Form
             return;
         _scheduler.SetActivity(AppActivity.Scanning);
         _runCts = new CancellationTokenSource();
+        var scanToken = _runCts.Token;
         BeginScanChrome(L.Get("Z2323778aae"));
         var finalStatus = L.Get("Zf747f6bd94");
         var reporter = new ScanReporter(_scanMail);
@@ -1326,9 +1361,9 @@ public partial class FrmMain : Form
         {
             foreach (var item in targets)
             {
-                _runCts.Token.ThrowIfCancellationRequested();
+                scanToken.ThrowIfCancellationRequested();
                 ProtectionDecision? decision = null;
-                await Task.Run(() => decision = _clean.EvaluateFullScan(item, _applied, _runCts.Token, null, reporter)).ConfigureAwait(false);
+                await Task.Run(() => decision = _clean.EvaluateFullScan(item, _applied, scanToken, null, reporter)).ConfigureAwait(false);
                 RunOnUi(() =>
                 {
                     if (decision != null)
@@ -1338,7 +1373,7 @@ public partial class FrmMain : Form
                 });
             }
 
-            finalStatus = L.Get("Zbe449330f4") + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + L.Get("Zeb6aaba1a1");
+            finalStatus = L.Format("Scan.FullDone", _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -1761,14 +1796,14 @@ public partial class FrmMain : Form
         SetLabel(_lblPartial, partial.ToString());
         SetLabel(_lblFailed, failed.ToString());
         var selectedText = hidden > 0
-            ? L.Get("Zf24ddc2bef") + executable + L.Get("Z703b71f5dd") + hidden + L.Get("Z510acb1758")
-            : L.Get("Zf24ddc2bef") + executable + L.Get("Z64728a7727");
+            ? L.Format("Main.SelectedHidden", executable, hidden)
+            : L.Format("Main.Selected", executable);
         if (_lblSelected.Text != selectedText)
         {
             _lblSelected.Text = selectedText;
             _lblSelected.Parent?.PerformLayout();
         }
-        var startText = executable > 0 ? L.Get("Z3bbded70f3") + executable + L.Get("Zfa354ca634") : L.Get("Z8c9f57885d");
+        var startText = executable > 0 ? L.Format("Main.OrganizeCount", executable) : L.Get("Z8c9f57885d");
         if (_btnStart.Text != startText)
             _btnStart.Text = startText;
         var canStart = !_host.IsRunning && !_preparing && _previewValid && executable > 0;
@@ -1777,7 +1812,11 @@ public partial class FrmMain : Form
         if (_btnStart is RoundedButton startButton)
             startButton.Tone = canStart ? ButtonTone.Success : ButtonTone.Neutral;
         _btnPreview.Enabled = !_host.IsRunning;
-        _btnScan.Enabled = !_host.IsRunning && _items.Any(x => x.StatusCode == ItemStatus.NeedsFullScan);
+        var needsScan = _items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
+        var showScan = needsScan > 0 && !_host.IsRunning && !_scanning && !_preparing;
+        _scanNotice.Visible = showScan;
+        _scanNoticeText.Text = L.Format("Main.ScanNotice", needsScan);
+        _btnScan.Enabled = showScan;
         _btnSettings.Enabled = !_host.IsRunning;
         _btnUndo.Enabled = !_host.IsRunning;
         _btnHistory.Enabled = !_host.IsRunning;
@@ -1831,13 +1870,26 @@ public partial class FrmMain : Form
             _lblCurrent.Visible = show;
     }
 
+    private void ShowWorking(bool working)
+    {
+        _btnPreview.Visible = !working;
+        _btnStart.Visible = !working;
+        _btnUndo.Visible = !working;
+        _btnArchive.Visible = !working;
+        _btnHistory.Visible = !working;
+        _btnSettings.Visible = !working;
+        _btnCancel.Visible = working;
+        if (working && _scanNotice != null)
+            _scanNotice.Visible = false;
+    }
+
     private void SetBusy(bool busy)
     {
         _progress.Visible = busy;
         if (!busy)
             SetCurrent(string.Empty);
-        _btnCancel.Text = L.Get("Z4d0b4688c7");
-        _btnCancel.Visible = busy;
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(busy);
         _btnPreview.Enabled = !busy;
         _btnScan.Enabled = !busy && _items.Any(x => x.StatusCode == ItemStatus.NeedsFullScan);
         _btnStart.Enabled = !busy && _previewValid;
@@ -2702,8 +2754,8 @@ public partial class FrmMain : Form
         _btnPreview.Enabled = false;
         _btnScan.Enabled = false;
         _btnStart.Enabled = false;
-        _btnCancel.Text = L.Get("Za0e98fb6bb");
-        _btnCancel.Visible = true;
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(true);
         _progress.Visible = true;
         _progress.Indeterminate = true;
         _progress.Value = 0;
@@ -2723,8 +2775,8 @@ public partial class FrmMain : Form
         _progress.Visible = false;
         _progress.Indeterminate = false;
         _progress.Value = 0;
-        _btnCancel.Visible = false;
-        _btnCancel.Text = L.Get("Z4d0b4688c7");
+        _btnCancel.Text = L.Get("Common.Cancel");
+        ShowWorking(false);
         _btnPreview.Text = L.Get("Zed8d91c17e");
         _lblCurrent.Text = string.Empty;
     }
@@ -2736,7 +2788,7 @@ public partial class FrmMain : Form
         while (_scanMail.TryTake(_scanEpoch, out var info) && info != null)
             OnScanProgress(info);
         if (_lastScan == null)
-            SetCurrent(L.Get("Z29b39209d6") + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + L.Get("Zeb6aaba1a1"));
+            SetCurrent(L.Format("Scan.Elapsed", _scanWatch.Elapsed.TotalSeconds.ToString("0.0")));
         else
             RenderScan(_lastScan, updateBar: false);
     }
@@ -2808,10 +2860,9 @@ public partial class FrmMain : Form
 
         if (info.PhaseCode == ScanPhase.FullScan)
         {
-            _lblStatus.Text = L.Get("Z72769728a1") + info.ScopeName;
+            _lblStatus.Text = L.Format("Scan.FullProgress", info.ScopeName);
             var path = string.IsNullOrWhiteSpace(info.CurrentPath) ? info.ScopeName : info.CurrentPath;
-            _lblCurrent.Text = L.Get("Z79d2b79084") + info.FileCount + L.Get("Zb9f70d58fe") + info.DirectoryCount + L.Get("Zdca834a05c") + path
-                + Environment.NewLine + L.Get("Z29b39209d6") + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + L.Get("Zeb6aaba1a1");
+            _lblCurrent.Text = L.Format("Scan.FullDetail", info.FileCount, info.DirectoryCount, path, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
             return;
         }
 
@@ -2822,14 +2873,14 @@ public partial class FrmMain : Form
         else
         {
             var percent = (int)Math.Round(info.Completed * 100.0 / info.Total);
-            _lblStatus.Text = info.Phase + L.Get("Z570462fe35") + info.Completed + " / " + info.Total + L.Get("Z5170672444") + percent + L.Get("Zb3e04aa197");
+            _lblStatus.Text = L.Format("Scan.PhaseCount", info.Phase, info.Completed, info.Total, percent);
         }
 
         var shown = string.IsNullOrWhiteSpace(info.CurrentPath) ? info.ScopeName : info.CurrentPath;
         if (!string.IsNullOrWhiteSpace(info.ScopeName) && !string.IsNullOrWhiteSpace(shown) && !shown.StartsWith(info.ScopeName, StringComparison.OrdinalIgnoreCase))
             shown = info.ScopeName + "\\" + shown;
         var stage = string.IsNullOrWhiteSpace(info.Stage) ? L.Get("Z8872ba182f") : info.Stage;
-        _lblCurrent.Text = stage + L.Get("Z570462fe35") + shown + Environment.NewLine + L.Get("Z29b39209d6") + _scanWatch.Elapsed.TotalSeconds.ToString("0.0") + L.Get("Zeb6aaba1a1");
+        _lblCurrent.Text = L.Format("Scan.StageLine", stage, shown, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
     }
 
     private void PaintStats(StatusFilter? status, bool selectedOnly)

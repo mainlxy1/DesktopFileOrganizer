@@ -17,7 +17,7 @@
   <data name="Batch.Empty" xml:space="preserve"><value>—</value></data>
   <data name="Batch.Failed" xml:space="preserve"><value>Failed</value></data>
   <data name="Batch.Interrupted" xml:space="preserve"><value>Interrupted</value></data>
-  <data name="Batch.Legacy" xml:space="preserve"><value>Legacy record</value></data>
+  <data name="Batch.Legacy" xml:space="preserve"><value>Older version</value></data>
   <data name="Batch.PartialComplete" xml:space="preserve"><value>Partially complete</value></data>
   <data name="Batch.PartiallyUndone" xml:space="preserve"><value>Partially undone</value></data>
   <data name="Batch.Running" xml:space="preserve"><value>Running</value></data>
@@ -89,10 +89,10 @@
   <data name="Language.English" xml:space="preserve"><value>English</value></data>
   <data name="Language.System" xml:space="preserve"><value>System default</value></data>
   <data name="Language.ZhHans" xml:space="preserve"><value>简体中文</value></data>
-  <data name="Mode.Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="Mode.Auto" xml:space="preserve"><value>Schedule</value></data>
   <data name="Mode.Empty" xml:space="preserve"><value>—</value></data>
-  <data name="Mode.Legacy" xml:space="preserve"><value>History</value></data>
-  <data name="Mode.Manual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Mode.Legacy" xml:space="preserve"><value>Older version</value></data>
+  <data name="Mode.Manual" xml:space="preserve"><value>You</value></data>
   <data name="Move.JournalFailed" xml:space="preserve"><value>The move succeeded, but the recovery record could not be written: {0}</value></data>
   <data name="Phase.Enumerating" xml:space="preserve"><value>Scanning the desktop</value></data>
   <data name="Phase.FullScan" xml:space="preserve"><value>Full scan</value></data>
@@ -142,7 +142,7 @@
   <data name="Stat.Pending" xml:space="preserve"><value>Ready</value></data>
   <data name="Status.Cancelled" xml:space="preserve"><value>Cancelled</value></data>
   <data name="Status.Failed" xml:space="preserve"><value>Failed</value></data>
-  <data name="Status.NeedsFullScan" xml:space="preserve"><value>Needs full scan</value></data>
+  <data name="Status.NeedsFullScan" xml:space="preserve"><value>Large folder - not checked yet</value></data>
   <data name="Status.PartialComplete" xml:space="preserve"><value>Partially complete</value></data>
   <data name="Status.PendingConfirm" xml:space="preserve"><value>Needs confirmation</value></data>
   <data name="Status.PendingMove" xml:space="preserve"><value>Ready to move</value></data>
@@ -570,7 +570,7 @@
   <data name="Z89b4aa6364" xml:space="preserve"><value>Time</value></data>
   <data name="Z8bf5c10ad9" xml:space="preserve"><value>No</value></data>
   <data name="Z8c19b0a0bb" xml:space="preserve"><value>Delete pending win32=303</value></data>
-  <data name="Z8c9f57885d" xml:space="preserve"><value>Start organizing</value></data>
+  <data name="Z8c9f57885d" xml:space="preserve"><value>Organize selected</value></data>
   <data name="Z8d213308ea" xml:space="preserve"><value>A normal launch cannot use test arguments</value></data>
   <data name="Z8dc3e8e0a1" xml:space="preserve"><value> is outside the window </value></data>
   <data name="Z8e91bc17a7" xml:space="preserve"><value>Content changed</value></data>
@@ -639,7 +639,7 @@
   <data name="Za56870c70a" xml:space="preserve"><value>, partially complete </value></data>
   <data name="Za5ffdc95ee" xml:space="preserve"><value>Cancelled</value></data>
   <data name="Za89b2da469" xml:space="preserve"><value>The destination changed before the source was deleted</value></data>
-  <data name="Za8ce402665" xml:space="preserve"><value>Log</value></data>
+  <data name="Za8ce402665" xml:space="preserve"><value>Show activity</value></data>
   <data name="Za8e9004f39" xml:space="preserve"><value>The staging copy changed before commit. The source was kept</value></data>
   <data name="Za9bc81c46e" xml:space="preserve"><value>Undo the latest organize that can be restored. A file that already exists at the original location will not be overwritten.</value></data>
   <data name="Za9c26f66ab" xml:space="preserve"><value>Elapsed: 0.0s</value></data>
@@ -814,7 +814,7 @@
   <data name="Zec77cc2ce6" xml:space="preserve"><value>Files will be moved back using the batch record. An item that already exists at the original location will not be overwritten.</value></data>
   <data name="Zed7e229adc" xml:space="preserve"><value>Only residual folders recorded in history are checked. They are not deleted. Open the original folder and the archive folder and handle them yourself.</value></data>
   <data name="Zed890558db" xml:space="preserve"><value>The save-settings test requires an isolated directory</value></data>
-  <data name="Zed8d91c17e" xml:space="preserve"><value>Preview</value></data>
+  <data name="Zed8d91c17e" xml:space="preserve"><value>Scan desktop</value></data>
   <data name="Zeda38e36bb" xml:space="preserve"><value>Auto clean needs a safe archive folder.</value></data>
   <data name="Zedf904824b" xml:space="preserve"><value>Auto clean skipped:</value></data>
   <data name="Zef2d01617e" xml:space="preserve"><value>Missing a checksum or the actual destination, so this cannot be undone automatically</value></data>
@@ -835,7 +835,7 @@
   <data name="Zf4252a83aa" xml:space="preserve"><value>Exit the older version first</value></data>
   <data name="Zf46fd16d0a" xml:space="preserve"><value>Settings were migrated, and </value></data>
   <data name="Zf59ee10bb9" xml:space="preserve"><value>Organize ordinary folders automatically (off by default. Ordinary folders that need a full scan are not auto-organized, and project folders are always excluded)</value></data>
-  <data name="Zf5b388df29" xml:space="preserve"><value>Hide log</value></data>
+  <data name="Zf5b388df29" xml:space="preserve"><value>Hide activity</value></data>
   <data name="Zf5d8f7a100" xml:space="preserve"><value>Other native Windows error </value></data>
   <data name="Zf64438187a" xml:space="preserve"><value> |</value></data>
   <data name="Zf69030e339" xml:space="preserve"><value>Config directory</value></data>
@@ -859,4 +859,45 @@
   <data name="Zfd5a4eb844" xml:space="preserve"><value>Destination check before delete</value></data>
   <data name="Zfea6a6eadc" xml:space="preserve"><value> | cancelled </value></data>
   <data name="Zfff089a9cc" xml:space="preserve"><value> status=</value></data>
+  <data name="Common.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Main.CheckNow" xml:space="preserve"><value>Check them now</value></data>
+  <data name="Main.UndoLast" xml:space="preserve"><value>Undo last organize</value></data>
+  <data name="Main.ScanNotice" xml:space="preserve"><value>{0} large folders were not fully checked, so they are not selected.</value></data>
+  <data name="Main.OrganizeCount" xml:space="preserve"><value>Organize selected ({0})</value></data>
+  <data name="Main.Selected" xml:space="preserve"><value>{0} selected</value></data>
+  <data name="Main.SelectedHidden" xml:space="preserve"><value>{0} selected, of which {1} are hidden by the current filter</value></data>
+  <data name="Scan.FullDone" xml:space="preserve"><value>Full scan complete | elapsed {0}s</value></data>
+  <data name="Scan.PreviewDone" xml:space="preserve"><value>Preview complete | {0} items | ready {1} | protected {2} | needs confirmation {3} | not fully checked {4} | elapsed {5}s</value></data>
+  <data name="Scan.Elapsed" xml:space="preserve"><value>Elapsed: {0}s</value></data>
+  <data name="Scan.FullProgress" xml:space="preserve"><value>Full scan: {0}</value></data>
+  <data name="Scan.FullDetail" xml:space="preserve"><value>Files scanned {0} | folders {1} | checking: {2}
+Elapsed: {3}s</value></data>
+  <data name="Scan.PhaseCount" xml:space="preserve"><value>{0}: {1} / {2} ({3}%)</value></data>
+  <data name="Scan.StageLine" xml:space="preserve"><value>{0}: {1}
+Elapsed: {2}s</value></data>
+  <data name="Auto.Counts" xml:space="preserve"><value>Succeeded {0}, failed {1}, partially complete {2}, cancelled {3}</value></data>
+  <data name="Undo.Finished" xml:space="preserve"><value>Undo finished: restored {0}, not restored {1}</value></data>
+  <data name="Undo.ConfirmRun" xml:space="preserve"><value>Undo the organize from {0}. It includes {1} finished items. A file that already exists at the original location will not be overwritten.</value></data>
+  <data name="Undo.BlockedRun" xml:space="preserve"><value>The organize from {0} cannot be undone. {1}</value></data>
+  <data name="Undo.ChangedBody" xml:space="preserve"><value>{0} changed after it was archived. Move it back anyway?</value></data>
+  <data name="History.UndoThis" xml:space="preserve"><value>Undo this organize</value></data>
+  <data name="History.OpenArchive" xml:space="preserve"><value>Open archive folder</value></data>
+  <data name="History.NeedsAttention" xml:space="preserve"><value>Needs attention ({0})</value></data>
+  <data name="History.NeedsAttentionPending" xml:space="preserve"><value>Needs attention</value></data>
+  <data name="History.ItemLine" xml:space="preserve"><value>{0} | {1} | {2}</value></data>
+  <data name="Attention.Title" xml:space="preserve"><value>Needs attention</value></data>
+  <data name="Attention.Loading" xml:space="preserve"><value>Looking for items that did not finish.</value></data>
+  <data name="Attention.Empty" xml:space="preserve"><value>Nothing needs attention.</value></data>
+  <data name="Attention.Count" xml:space="preserve"><value>{0} items need attention. Nothing here is deleted for you.</value></data>
+  <data name="Attention.Item" xml:space="preserve"><value>Item</value></data>
+  <data name="Attention.What" xml:space="preserve"><value>What happened</value></data>
+  <data name="Attention.Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Attention.DismissExplain" xml:space="preserve"><value>Dismiss {0}? Nothing is deleted. An item with the same name can be organized again.</value></data>
+  <data name="Attention.OpenOriginal" xml:space="preserve"><value>Open original folder</value></data>
+  <data name="Attention.OpenArchive" xml:space="preserve"><value>Open archive folder</value></data>
+  <data name="Attention.OpenTemporary" xml:space="preserve"><value>Open temporary copy</value></data>
+  <data name="Attention.PickOne" xml:space="preserve"><value>Select one item first.</value></data>
+  <data name="Attention.FolderMissing" xml:space="preserve"><value>That folder is not there anymore.</value></data>
+  <data name="Attention.Unnamed" xml:space="preserve"><value>Unnamed item</value></data>
+  <data name="Attention.DismissMissed" xml:space="preserve"><value>This item could not be dismissed.</value></data>
 </root>

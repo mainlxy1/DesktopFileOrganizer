@@ -140,7 +140,52 @@ public sealed class CleanHistoryService
         return hit.Target;
     }
 
-    public int AcknowledgeBatch(string batchFile)
+    public int AcknowledgeBatch(string batchFile) => Acknowledge(batchFile, null);
+
+    public int AcknowledgeItem(string batchFile, string itemId)
+    {
+        if (string.IsNullOrWhiteSpace(itemId))
+            return 0;
+        var count = Acknowledge(batchFile, itemId);
+        if (count > 0)
+            return count;
+        return AppendAcknowledged(batchFile, itemId);
+    }
+
+    private int AppendAcknowledged(string batchFile, string itemId)
+    {
+        CleanBatchRecord? record;
+        try
+        {
+            record = LoadBatch(batchFile);
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new IOException(ex.Message, ex);
+        }
+
+        if (record == null || string.IsNullOrWhiteSpace(record.BatchId))
+            return 0;
+        var item = record.Items.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.Ordinal));
+        if (item == null || string.Equals(item.Stage, MoveStages.Acknowledged, StringComparison.Ordinal))
+            return 0;
+        var journal = Path.Combine(_logsDirectory, "batches", record.BatchId + ".journal.jsonl");
+        BatchSession.Append(journal, new JournalLine
+        {
+            Time = DateTime.Now,
+            ItemId = itemId,
+            Stage = MoveStages.Acknowledged,
+            Source = item.SourcePath,
+            Target = item.ActualTargetPath,
+            Staging = item.StagingPath,
+            ContentHash = item.ContentHash,
+            Detail = "acknowledged"
+        });
+        InvalidateIndex();
+        return 1;
+    }
+
+    private int Acknowledge(string batchFile, string? itemId)
     {
         CleanBatchRecord? record;
         try
@@ -162,6 +207,8 @@ public sealed class CleanHistoryService
         var count = 0;
         foreach (var line in last.Values)
         {
+            if (itemId != null && !string.Equals(line.ItemId, itemId, StringComparison.Ordinal))
+                continue;
             if (!IsOpenMigration(line))
                 continue;
             var ack = new JournalLine
@@ -208,6 +255,8 @@ public sealed class CleanHistoryService
             foreach (var item in record.Items)
             {
                 if (!IsDirectoryItem(item) || HistoryCodes.Status(item) != ItemStatus.PartialComplete || item.ResidualCleaned)
+                    continue;
+                if (string.Equals(item.Stage, MoveStages.Acknowledged, StringComparison.Ordinal))
                     continue;
                 findings.Add(DescribeResidual(file, record, item, names));
             }
@@ -700,7 +749,7 @@ public sealed class CleanHistoryService
             Items = outcomes,
             Message = outcomes.Count == 0
                 ? L.Get("Zb9fa457c95")
-                : L.Get("Zb1d48e63d7") + restored + L.Get("Z1ccbf57440") + failed
+                : L.Format("Undo.Finished", restored, failed)
         };
     }
 
@@ -733,9 +782,9 @@ public sealed class CleanHistoryService
                 var sourceExists = !string.IsNullOrWhiteSpace(line.Source) && (File.Exists(line.Source) || Directory.Exists(line.Source));
                 var stagingExists = !string.IsNullOrWhiteSpace(line.Staging) && (File.Exists(line.Staging) || Directory.Exists(line.Staging));
                 var targetExists = !string.IsNullOrWhiteSpace(line.Target) && (File.Exists(line.Target) || Directory.Exists(line.Target));
-                var unfinished = line.Stage is MoveStages.Verified or MoveStages.Copying or MoveStages.Planned or MoveStages.SourceDeleting or MoveStages.Partial or MoveStages.Committed;
-                if (line.Stage == MoveStages.Completed)
+                if (line.Stage is MoveStages.Completed or MoveStages.Acknowledged or MoveStages.ResidualCleaned)
                     continue;
+                var unfinished = line.Stage is MoveStages.Verified or MoveStages.Copying or MoveStages.Planned or MoveStages.SourceDeleting or MoveStages.Partial or MoveStages.Committed;
                 if (!unfinished && !stagingExists)
                     continue;
 

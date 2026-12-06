@@ -452,6 +452,8 @@ public class FallbackTest
         var messageOnly = new IOException("different volume");
         Assert.False(SafeMoveService.ShouldFallbackToCopy(messageOnly));
         Assert.False(SafeMoveService.ShouldFallbackToCopy(new IOException("access denied", 5)));
+        Assert.False(SafeMoveService.ShouldFallbackToCopy(new IOException("low 16 bits only", 17)));
+        Assert.False(SafeMoveService.ShouldFallbackToCopy(new IOException("other facility", unchecked((int)0x80040011))));
     }
 }
 
@@ -529,5 +531,53 @@ public class SingleFilePublishTest
         Assert.NotNull(exe);
         Assert.True(exe!.WaitForExit(20000));
         Assert.Equal(0, exe.ExitCode);
+    }
+}
+
+public class VerificationFollowUpTests
+{
+    [Fact]
+    public void Undo_ui_does_not_block_the_calling_thread()
+    {
+        var root = ResourceCompletenessTests.RepoRoot();
+        var history = File.ReadAllText(Path.Combine(root, "DesktopFileOrganizer", "Forms", "FrmHistory.cs"));
+        var main = File.ReadAllText(Path.Combine(root, "DesktopFileOrganizer", "Forms", "FrmMain.cs"));
+        Assert.DoesNotContain("GetAwaiter().GetResult()", history, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetAwaiter().GetResult()", main, StringComparison.Ordinal);
+        Assert.Contains("var scanToken = _runCts.Token", main, StringComparison.Ordinal);
+        Assert.Contains("scanToken", main, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_history_write_failure_on_cancel_still_returns()
+    {
+        using var area = WorkArea.Create();
+        WorkArea.WriteFile(area.Source, "first.txt", "1");
+        var second = WorkArea.WriteFile(area.Source, "second.txt", "2");
+        var preview = area.Preview();
+        using var cancel = new CancellationTokenSource();
+        var result = area.Service.Execute(new ExecuteRequest
+        {
+            Items = preview.Items.Select(x => x.Clone()).ToList(),
+            Setting = area.Setting.Clone(),
+            SourceRoot = area.Source,
+            PreviewSignature = preview.Signature,
+            PreviewValid = true,
+            Mode = CleanMode.Manual,
+            OnItemFinished = item =>
+            {
+                if (item.StatusCode != ItemStatus.Success)
+                    return;
+                cancel.Cancel();
+                var batch = Directory.GetFiles(Path.Combine(area.Logs, "batches"), "b_*.json").Single();
+                File.Delete(batch);
+                Directory.CreateDirectory(batch);
+            }
+        }, null, cancel.Token);
+        Assert.True(result.Started, result.BlockReason);
+        Assert.False(string.IsNullOrWhiteSpace(result.SecondaryError));
+        var cancelledItem = Assert.Single(result.Items, x => x.StatusCode == ItemStatus.Cancelled);
+        Assert.True(File.Exists(cancelledItem.SourcePath));
+        _ = second;
     }
 }
