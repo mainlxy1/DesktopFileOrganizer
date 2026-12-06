@@ -19,6 +19,8 @@ public static class UiTheme
     public static readonly Color Scan = ColorTranslator.FromHtml("#7C3AED");
     public static readonly Color Partial = ColorTranslator.FromHtml("#EA580C");
 
+    private static readonly FontFamily Family = ResolveFamily();
+
     public static Font Ui { get; } = Create(9.5f, FontStyle.Regular);
     public static Font UiBold { get; } = Create(9.5f, FontStyle.Bold);
     public static Font Title { get; } = Create(18f, FontStyle.Bold);
@@ -64,8 +66,6 @@ public static class UiTheme
     {
         return new RoundedPanel { Margin = new Padding(0, 0, 8, 0), Height = 72 };
     }
-
-    private static readonly FontFamily Family = ResolveFamily();
 
     private static FontFamily ResolveFamily()
     {
