@@ -20,14 +20,17 @@ Framework: 'Microsoft.WindowsDesktop.App', version '8.0.0' (x64)
 No frameworks were found.
 ```
 
-`TestEvidence/run-verification.ps1` is the command for a Windows machine. It has not been run here.
+`TestEvidence/run-verification.ps1` is the Windows command. It checks for the .NET 8 SDK and Microsoft.WindowsDesktop.App 8.x x64, builds both configurations, runs the tests twice with `DFO_TEST_CULTURE` set to `en` and `zh-Hans`, publishes the single-file program, records the file count and size, starts it with `--probe-instance`, and writes this report from that run. It has not been run here, so this file is still the Linux result.
 
 So these checks have not been executed:
 
+- a failed undo line whose id ends in `#undo` can be dismissed, and a second dismiss says it is already dismissed
+- an unreadable journal and an unreadable batch are each one row, and the count matches the list
+- dismiss asks before it takes the execution gate
 - dismiss writes detail `dismissed`, hides that row from the default list and the history count, and a second dismiss returns already dismissed
 - an older acknowledged temporary copy or leftover folder stays listed while the copy or folder is still on disk
 - a leftover folder that has been removed is absent from the list and the count, including when dismissed rows are included
-- the attention count matches the default list and does not call content hashing; opening the window can still hash an empty leftover folder on Windows
+- the attention count matches the default list and does not call content hashing
 - a journal reader stays open while a journal append succeeds
 - a batch reader stays open while `File.Replace` succeeds
 - History refuses Close and Esc while undo is running, and a system close restores the previous scheduler activity
@@ -39,4 +42,4 @@ The older suite has also not been run on this machine.
 
 ## Resource check done without the test host
 
-A separate XML comparison of `Strings.resx` and `Strings.zh-Hans.resx` found 841 keys in each file, no key only on one side, and no `{n}` placeholder index that differs. Simplified Chinese has no remaining `人工处理`, `批次`, `临时副本`, `残留`, `迁移`, or `完整扫描`. English has no `migration`, `residual`, `staging`, `batch`, `full scan`, or `handled manually`. Product C# files have no CJK characters outside `Models/LegacyHistoryTokens.cs`. 641 of the 841 keys are still hash names. About 209 places still join `L.Get(...)` to other text.
+A separate XML comparison of `Strings.resx` and `Strings.zh-Hans.resx` found 838 keys in each file, no key only on one side, and no `{n}` placeholder index that differs. Simplified Chinese has no remaining `人工处理`, `批次`, `临时副本`, `残留`, `迁移`, or `完整扫描`. English values have no `migration`, `residual`, `staging`, `batch`, `full scan`, `acknowledge`, or `check history`. Product C# files have no CJK characters outside `Models/LegacyHistoryTokens.cs`. No resource name is still a `Z` plus ten hex digits. No `L.Get` or `L.Format` call is joined to other text with `+`.

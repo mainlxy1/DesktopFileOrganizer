@@ -6,7 +6,7 @@ public sealed class FrmItemDetail : Form
 {
     public FrmItemDetail(FileMoveItem item)
     {
-        Text = L.Get("Zbe80e2b3c0");
+        Text = L.Get("Phrase.ItemDetails");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -30,33 +30,13 @@ public sealed class FrmItemDetail : Form
             HideSelection = true,
             TabStop = false,
             Text = string.Join(Environment.NewLine, new[]
-            {
-                L.Get("Z2c2f77cdc8") + item.Name,
-                L.Get("Z8f3e9e1fe7") + item.KindText,
-                L.Get("Z292397c802") + item.CategoryName,
-                L.Get("Zd443ac64d7") + item.SizeText,
-                L.Get("Zccafb5783f") + item.ModifiedText,
-                L.Get("Zbf0ac89783") + item.StatusText,
-                L.Get("Za2c8f89312") + item.Remark,
-                L.Get("Z54d8f903db") + item.FailureCode,
-                L.Get("Zf18325f885") + item.FailureDetail,
-                L.Get("Z43a2e1aba0") + item.ErrorMessage,
-                L.Get("Zdc7bc38bae") + item.SourcePath,
-                L.Get("Z8f3cd6bf42") + item.PlannedTargetPath,
-                L.Get("Z73e031450d") + item.TargetPath,
-                L.Get("Z3113ff2980") + MoveText(item.MoveMethod),
-                L.Get("Zc3bb2b7166") + StageText(item.Stage),
-                L.Get("Zd4b0a8e174") + item.ContentHash,
-                L.Get("Z7c3fb14231") + item.FileCount,
-                L.Get("Z1664c7303f") + (item.SourceDeleted ? L.Get("Z30160a21b9") : L.Get("Z8bf5c10ad9")),
-                L.Get("Z9fed32c522") + (item.SourceIntact ? L.Get("Z30160a21b9") : L.Get("Z8bf5c10ad9"))
-            })
+            {L.Format("Phrase.Name", item.Name),L.Format("Phrase.Type", item.KindText),L.Format("Phrase.Category", item.CategoryName),L.Format("Phrase.Size", item.SizeText),L.Format("Phrase.Modified", item.ModifiedText),L.Format("Phrase.Status2", item.StatusText),L.Format("Phrase.Details", item.Remark),L.Format("Phrase.CleanupCode", item.FailureCode),L.Format("Phrase.CleanupDetails", item.FailureDetail),L.Format("Phrase.Error", item.ErrorMessage),L.Format("Phrase.OriginalPath", item.SourcePath),L.Format("Phrase.PlannedDestination", item.PlannedTargetPath),L.Format("Phrase.ActualDestination2", item.TargetPath),L.Format("Phrase.MoveMethod", MoveText(item.MoveMethod)),L.Format("Phrase.Stage", StageText(item.Stage)),L.Format("Phrase.ContentChecksum", item.ContentHash),L.Format("Phrase.FileCount", item.FileCount),L.Format("Phrase.SourceDeleted", (item.SourceDeleted ? L.Get("Phrase.Yes") : L.Get("Phrase.No"))),L.Format("Phrase.SourceLeftUnchanged", (item.SourceIntact ? L.Get("Phrase.Yes") : L.Get("Phrase.No")))})
         };
         var host = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(12), BackColor = Color.White };
         host.Controls.Add(text);
         var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 0), BackColor = UiTheme.AppBack };
         frame.Controls.Add(host);
-        var close = UiTheme.LightButton(L.Get("Z6c14bd7f6f"));
+        var close = UiTheme.LightButton(L.Get("Phrase.Close"));
         close.Name = "close";
         close.DialogResult = DialogResult.Cancel;
         close.Click += (_, _) => Close();
@@ -77,24 +57,24 @@ public sealed class FrmItemDetail : Form
 
     private static string MoveText(MoveMethod method) => method switch
     {
-        MoveMethod.SameVolumeNative => L.Get("Zb2a4082da5"),
-        MoveMethod.CrossVolumeVerifiedCopy => L.Get("Z91bf641e7b"),
-        _ => L.Get("Z1b77bbc8ea")
+        MoveMethod.SameVolumeNative => L.Get("Phrase.SameVolumeMove"),
+        MoveMethod.CrossVolumeVerifiedCopy => L.Get("Phrase.CrossVolumeCopyAndVerify"),
+        _ => L.Get("Phrase.NotMovedYet")
     };
 
     private static string StageText(string? stage) => stage switch
     {
         "" or null => "",
-        MoveStages.Planned => L.Get("Z629b530776"),
-        MoveStages.Copying => L.Get("Zb81a073a8a"),
-        MoveStages.Verified => L.Get("Z0db1008864"),
-        MoveStages.Committed => L.Get("Z612157899b"),
-        MoveStages.SourceDeleting => L.Get("Z86556fe7c2"),
-        MoveStages.Completed => L.Get("Ze99b48a29b"),
-        MoveStages.Failed => L.Get("Z3e3c8068bb"),
-        MoveStages.Cancelled => L.Get("Za5ffdc95ee"),
-        MoveStages.Partial => L.Get("Z5395180221"),
-        MoveStages.Acknowledged => L.Get("Z9644304368"),
+        MoveStages.Planned => L.Get("Phrase.Planned"),
+        MoveStages.Copying => L.Get("Phrase.Copying"),
+        MoveStages.Verified => L.Get("Phrase.Verified"),
+        MoveStages.Committed => L.Get("Phrase.Committed"),
+        MoveStages.SourceDeleting => L.Get("Phrase.CleaningTheSource"),
+        MoveStages.Completed => L.Get("Phrase.Completed"),
+        MoveStages.Failed => L.Get("Phrase.Failed2"),
+        MoveStages.Cancelled => L.Get("Phrase.Cancelled2"),
+        MoveStages.Partial => L.Get("Phrase.PartiallyComplete2"),
+        MoveStages.Acknowledged => L.Get("Phrase.Dismissed"),
         _ => stage
     };
 }

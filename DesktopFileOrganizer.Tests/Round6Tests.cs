@@ -84,7 +84,12 @@ public class Round6Tests
             Assert.False(item.SourceIntact);
             LegacyDisplay.DoesNotContain(item.Remark, "源数据保留");
             LegacyDisplay.DoesNotContain(item.Remark, "源数据完整");
-            Assert.True(LegacyDisplay.Matches(item.Remark, "不一致") || LegacyDisplay.Matches(item.Remark, "源数据状态未确认，请查看历史"));
+            Assert.True(LegacyDisplay.Matches(item.Remark, "不一致")
+                || LegacyDisplay.Shows(item.Remark, "Phrase.TheSourceStateIsUnconfirmedCheck")
+                || LegacyDisplay.Shows(item.Remark, "Phrase.TheSourceStateIsUnconfirmedCheck2")
+                || LegacyDisplay.Shows(item.Remark, "Phrase.TheSourceStateIsUnconfirmedCheck3")
+                || LegacyDisplay.Shows(item.Remark, "Execute.CancelledUnconfirmed")
+                || LegacyDisplay.Shows(item.Remark, "Phrase.CancelledTheSourceStateIsUnconfirmed"));
             return item.Remark;
         });
     }

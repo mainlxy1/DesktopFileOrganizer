@@ -22,7 +22,7 @@ public static class AtomicFile
     {
         var directory = Path.GetDirectoryName(path);
         if (string.IsNullOrWhiteSpace(directory))
-            throw new InvalidOperationException(L.Get("Zb201251107"));
+            throw new InvalidOperationException(L.Get("Phrase.CouldNotResolveTheFileS"));
 
         Directory.CreateDirectory(directory);
         var temp = path + ".tmp." + Guid.NewGuid().ToString("N");

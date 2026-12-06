@@ -141,7 +141,7 @@ public sealed class FrmAttention : Form
                 continue;
             rows.Add(new AttentionRow
             {
-                Name = DisplayName(finding.Source, finding.Target, finding.ItemId),
+                Name = string.IsNullOrWhiteSpace(finding.Title) ? DisplayName(finding.Source, finding.Target, finding.ItemId) : finding.Title,
                 Explanation = Note(finding.Dismissed, finding.Message),
                 OriginalFolder = Folder(finding.Source),
                 ArchiveFolder = Folder(finding.Target),
@@ -174,6 +174,12 @@ public sealed class FrmAttention : Form
     private static string Note(bool dismissed, string text)
         => dismissed ? L.Format("Attention.DismissedNote", text) : text;
 
+    private static bool HasKeptCopy(AttentionRow row)
+        => !string.IsNullOrWhiteSpace(row.OriginalFolder) || !string.IsNullOrWhiteSpace(row.ArchiveFolder);
+
+    private static string Place(string path)
+        => string.IsNullOrWhiteSpace(path) ? L.Get("Attention.NoneHere") : path;
+
     private void DismissSelected()
     {
         if (_list.SelectedItems.Count == 0 || _list.SelectedItems[0].Tag is not AttentionRow row)
@@ -182,25 +188,27 @@ public sealed class FrmAttention : Form
             return;
         }
 
+        var explain = string.IsNullOrWhiteSpace(row.TemporaryCopy)
+            ? HasKeptCopy(row)
+                ? L.Format("Attention.DismissExplainKept", row.Name, Place(row.OriginalFolder), Place(row.ArchiveFolder))
+                : L.Format("Attention.DismissExplain", row.Name)
+            : L.Format("Attention.DismissExplainCopy", row.Name, row.TemporaryCopy);
+        if (Ask(explain, L.Get("Attention.Dismiss"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes)
+            return;
+        if (string.IsNullOrWhiteSpace(row.BatchFile) || string.IsNullOrWhiteSpace(row.ItemId) || row.ItemId == CleanHistoryService.UnreadableItemId)
+        {
+            Ask(L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Ask(L.Get("Zb921e3730b"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Ask(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         try
         {
-            var explain = string.IsNullOrWhiteSpace(row.TemporaryCopy)
-                ? L.Format("Attention.DismissExplain", row.Name)
-                : L.Format("Attention.DismissExplainCopy", row.Name, row.TemporaryCopy);
-            if (Ask(explain, L.Get("Attention.Dismiss"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes)
-                return;
-            if (string.IsNullOrWhiteSpace(row.BatchFile) || string.IsNullOrWhiteSpace(row.ItemId))
-            {
-                Ask(L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
             var result = _history.DismissItem(row.BatchFile, row.ItemId);
             if (result == 0)
                 Ask(L.Get("Attention.DismissMissed"), L.Get("Attention.Dismiss"), MessageBoxButtons.OK, MessageBoxIcon.Information);

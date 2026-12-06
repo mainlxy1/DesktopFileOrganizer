@@ -79,7 +79,7 @@ static class Program
             if (InstanceSignal.Signal(options.MutexName))
                 return;
             if (!options.Automation)
-                MessageBox.Show(L.Get("Z554c29cb4e"), L.Get("Z57f21c381d"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(L.Get("Phrase.DesktopFileOrganizerIsAlreadyRunning"), L.Get("Phrase.DesktopFileOrganizer"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             Environment.Exit(2);
         }
 

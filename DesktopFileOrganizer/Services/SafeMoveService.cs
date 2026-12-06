@@ -51,11 +51,11 @@ public sealed class SafeMoveService
         {
             if (!File.Exists(source) && !Directory.Exists(source))
             {
-                return Fail(isDirectory ? L.Get("Z56bc8755d3") : L.Get("Z82b719d7d2"), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
+                return Fail(isDirectory ? L.Get("Phrase.TheSourceFolderDoesNotExist") : L.Get("Phrase.TheSourceFileDoesNotExist"), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
             }
 
             if (NativeFileSystem.IsReparsePoint(source))
-                return Fail(L.Get("Z669e920b61"), MoveStages.Failed, sourceVolume, targetVolume);
+                return Fail(L.Get("Phrase.SymbolicLinksAndJunctionsAreProtected"), MoveStages.Failed, sourceVolume, targetVolume);
 
             var destination = AllocateUniquePath(desiredDestination, reserved, isDirectory);
             var destinationError = _paths.ValidateMoveDestination(source, destination, archiveRoot, isDirectory);
@@ -90,8 +90,8 @@ public sealed class SafeMoveService
             {
                 Status = ItemStatus.Cancelled,
                 Stage = MoveStages.Cancelled,
-                Error = L.Get("Zf2878ae6e3"),
-                Remark = L.Get("Z8ebe1901a3"),
+                Error = L.Get("Phrase.TheOperationWasCancelled"),
+                Remark = L.Get("Phrase.CancelledTheSourceStateIsUnconfirmed"),
                 SourceIntact = false,
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume
@@ -99,7 +99,7 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            return Fail(ex.Message + L.Get("Zf971d0045c"), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
+            return Fail(L.Format("Phrase.TheSourceStateIsUnconfirmedCheck3", ex.Message), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
         }
     }
 
@@ -113,7 +113,7 @@ public sealed class SafeMoveService
 
         var directory = Path.GetDirectoryName(desired);
         if (string.IsNullOrWhiteSpace(directory))
-            throw new InvalidOperationException(L.Get("Z5173998c98"));
+            throw new InvalidOperationException(L.Get("Phrase.CouldNotResolveTheDestinationParent"));
 
         var extension = isDirectory ? string.Empty : Path.GetExtension(desired);
         var baseName = isDirectory || string.IsNullOrEmpty(extension)
@@ -134,7 +134,7 @@ public sealed class SafeMoveService
             }
         }
 
-        throw new InvalidOperationException(L.Get("Za1d38616e6"));
+        throw new InvalidOperationException(L.Get("Phrase.CouldNotAllocateADestinationName"));
     }
 
     private SafeMoveResult TryNativeMove(
@@ -151,7 +151,7 @@ public sealed class SafeMoveService
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (journal == null)
-            return Fail(L.Get("Z7c69e47ceb"), MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Phrase.TheRecoveryRecordWasNotWritten"), MoveStages.Failed, sourceVolume, targetVolume);
         if (!EnsureWritable(Path.GetDirectoryName(destination) ?? destination, out var writeError))
             return Fail(writeError, MoveStages.Failed, sourceVolume, targetVolume);
 
@@ -170,11 +170,11 @@ public sealed class SafeMoveService
 
         try
         {
-            journal?.Invoke(MoveStages.Verified, source, destination, string.Empty, hash, L.Get("Z72555863ed"));
+            journal?.Invoke(MoveStages.Verified, source, destination, string.Empty, hash, L.Get("Phrase.RecordedBeforeTheSameVolumeMove"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Fail(L.Get("Z7f765f4c21") + ex.Message, MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Format("Phrase.CouldNotWriteTheRecoveryRecord3", ex.Message), MoveStages.Failed, sourceVolume, targetVolume);
         }
 
         var parent = Path.GetDirectoryName(destination);
@@ -194,7 +194,7 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Fail(ex.Message + L.Get("Zf971d0045c"), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
+            return Fail(L.Format("Phrase.TheSourceStateIsUnconfirmedCheck2", ex.Message), MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: false);
         }
 
         try
@@ -214,7 +214,7 @@ public sealed class SafeMoveService
                 TotalBytes = totalBytes,
                 SourceDeleted = !SourceStillPresent(source, isDirectory),
                 SourceIntact = false,
-                Remark = L.Get("Z57f071c5cf") + ex.Message,
+                Remark =L.Format("Phrase.TheMoveSucceededButTheCheck", ex.Message),
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume
             };
@@ -222,7 +222,7 @@ public sealed class SafeMoveService
 
         try
         {
-            journal?.Invoke(MoveStages.Completed, source, destination, string.Empty, hash, L.Get("Z314b97f20c"));
+            journal?.Invoke(MoveStages.Completed, source, destination, string.Empty, hash, L.Get("Phrase.SameVolumeMoveFinished"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -237,7 +237,7 @@ public sealed class SafeMoveService
                 TotalBytes = totalBytes,
                 SourceDeleted = !SourceStillPresent(source, isDirectory),
                 SourceIntact = false,
-                Remark = L.Get("Z1223343bef") + ex.Message,
+                Remark =L.Format("Phrase.TheMoveSucceededButTheRecovery", ex.Message),
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume
             };
@@ -255,7 +255,7 @@ public sealed class SafeMoveService
             TotalBytes = totalBytes,
             SourceDeleted = true,
             SourceIntact = false,
-            Remark = L.Get("Z0207182a9f"),
+            Remark = L.Get("Phrase.SameVolumeMoveSucceeded"),
             SourceVolumeId = sourceVolume,
             TargetVolumeId = targetVolume
         };
@@ -289,15 +289,15 @@ public sealed class SafeMoveService
         var totalBytes = snapshot.Where(x => !x.IsDirectory).Sum(x => x.Length);
         var free = hooks?.FreeBytesOverride?.Invoke(archiveRoot) ?? NativeFileSystem.GetAvailableFreeBytes(archiveRoot);
         if (free == null)
-            return Fail(L.Get("Z2a44d0fb91"), MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Phrase.CouldNotConfirmFreeSpaceOn"), MoveStages.Failed, sourceVolume, targetVolume);
         if (free.Value < totalBytes + SpaceMargin)
-            return Fail(L.Get("Z3fefa930d5"), MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Phrase.NotEnoughFreeSpaceOnThe"), MoveStages.Failed, sourceVolume, targetVolume);
         if (!EnsureWritable(archiveRoot, out var writeError))
             return Fail(writeError, MoveStages.Failed, sourceVolume, targetVolume);
 
         var stagingRoot = Path.Combine(archiveRoot, ".dfo-staging", Sanitize(batchId));
         if (!PathValidationService.IsSameOrSubPath(archiveRoot, stagingRoot))
-            return Fail(L.Get("Z608b72cf74"), MoveStages.Failed, sourceVolume, targetVolume);
+            return Fail(L.Get("Phrase.TheTemporaryFolderIsNotOn"), MoveStages.Failed, sourceVolume, targetVolume);
 
         Directory.CreateDirectory(stagingRoot);
         TryHideUndoStaging(archiveRoot, destination);
@@ -310,11 +310,11 @@ public sealed class SafeMoveService
             Report(progress, itemName, MoveStage.Copying, source, 0, Math.Max(totalBytes, 1));
             try
             {
-                journal?.Invoke(MoveStages.Copying, source, destination, staging, string.Empty, L.Get("Z3cd62ecee5"));
+                journal?.Invoke(MoveStages.Copying, source, destination, staging, string.Empty, L.Get("Phrase.CopyStarted"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidOperationException(L.Get("Z7f765f4c21") + ex.Message);
+                throw new InvalidOperationException(L.Format("Phrase.CouldNotWriteTheRecoveryRecord2", ex.Message));
             }
 
             if (isDirectory)
@@ -335,7 +335,7 @@ public sealed class SafeMoveService
             cancellationToken.ThrowIfCancellationRequested();
             var afterCopy = Capture(source, isDirectory, cancellationToken);
             if (!SameSnapshot(snapshot, afterCopy))
-                throw new InvalidOperationException(L.Get("Zda64c73b35"));
+                throw new InvalidOperationException(L.Get("Phrase.TheSourceChangedDuringTheCopy"));
 
             Report(progress, itemName, MoveStage.Verifying, source, copiedBytes, Math.Max(totalBytes, 1));
             var sourceHash = HashTree(source, isDirectory, cancellationToken);
@@ -344,31 +344,31 @@ public sealed class SafeMoveService
                 || sourceHash.FileCount != destHash.FileCount
                 || sourceHash.TotalBytes != destHash.TotalBytes)
             {
-                throw new InvalidOperationException(L.Get("Zb503d24b57"));
+                throw new InvalidOperationException(L.Get("Phrase.DestinationVerificationFailedTheSourceWa"));
             }
 
             var afterHash = Capture(source, isDirectory, cancellationToken);
             if (!SameSnapshot(snapshot, afterHash))
-                throw new InvalidOperationException(L.Get("Z2baf67cab9"));
+                throw new InvalidOperationException(L.Get("Phrase.TheSourceChangedDuringVerificationThe"));
 
             try
             {
-                journal?.Invoke(MoveStages.Verified, source, destination, staging, sourceHash.Hash, L.Get("Zba0b65ca5e"));
+                journal?.Invoke(MoveStages.Verified, source, destination, staging, sourceHash.Hash, L.Get("Phrase.CopyAndVerificationFinished"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidOperationException(L.Get("Z7f765f4c21") + ex.Message);
+                throw new InvalidOperationException(L.Format("Phrase.CouldNotWriteTheRecoveryRecord", ex.Message));
             }
 
             if (journal == null)
-                throw new InvalidOperationException(L.Get("Z7c69e47ceb"));
+                throw new InvalidOperationException(L.Get("Phrase.TheRecoveryRecordWasNotWritten"));
 
             hooks?.BeforeCommit?.Invoke(source);
             if (!SourceStillMatches(source, isDirectory, snapshot, sourceHash, cancellationToken))
-                throw new InvalidOperationException(L.Get("Z07ccbe7cb0"));
+                throw new InvalidOperationException(L.Get("Phrase.TheSourceChangedBeforeCommitThe"));
             var stagingStill = HashTree(staging, isDirectory, cancellationToken);
             if (!string.Equals(stagingStill.Hash, sourceHash.Hash, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(L.Get("Za8e9004f39"));
+                throw new InvalidOperationException(L.Get("Phrase.TheCopyThatWasLeftChanged"));
 
             reserved.Remove(PathValidationService.Normalize(destination));
             destination = AllocateUniquePath(destination, reserved, isDirectory);
@@ -382,11 +382,11 @@ public sealed class SafeMoveService
 
             try
             {
-                journal(MoveStages.Verified, source, destination, staging, sourceHash.Hash, L.Get("Z051006c10a"));
+                journal(MoveStages.Verified, source, destination, staging, sourceHash.Hash, L.Get("Phrase.TheActualDestinationWasFixedBefore"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidOperationException(L.Get("Zf41bb6914b") + ex.Message);
+                throw new InvalidOperationException(L.Format("Phrase.CouldNotWriteTheActualDestination", ex.Message));
             }
 
             if (isDirectory)
@@ -401,16 +401,16 @@ public sealed class SafeMoveService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
-                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.UnknownCleanupFailure, L.Get("Zadcefa13ae") + ex.Message, L.Get("Z0cda06f437"), CleanupSide.Destination, string.Empty, ex.HResult, 0, -1), RootOf(snapshot), false);
+                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.UnknownCleanupFailure,L.Format("Phrase.TheCheckAfterTheDestinationWas", ex.Message), L.Get("Phrase.PostCommitCheck"), CleanupSide.Destination, string.Empty, ex.HResult, 0, -1), RootOf(snapshot), false);
             }
 
             if (!TreeMatches(destination, isDirectory, sourceHash, cancellationToken))
             {
-                journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Z5fb50eee1d"));
-                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Z0be68aac10"), L.Get("Z0cda06f437"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
+                journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Phrase.TheDestinationChangedBeforeTheCommit"));
+                return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.TheDestinationChangedAfterCommitSource"), L.Get("Phrase.PostCommitCheck"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
             }
 
-            journal(MoveStages.Committed, source, destination, staging, sourceHash.Hash, L.Get("Z5ee3761f35"));
+            journal(MoveStages.Committed, source, destination, staging, sourceHash.Hash, L.Get("Phrase.TheDestinationWasCommitted"));
             var archiveVerified = true;
 
             List<TreeNode>? verifiedSnapshot = null;
@@ -423,18 +423,18 @@ public sealed class SafeMoveService
 #endif
                 if (!SourceStillMatches(source, isDirectory, snapshot, sourceHash, cancellationToken))
                 {
-                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Zfc75325104"));
-                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.SourceIdentityChanged, L.Get("Z7bf7faa424"), L.Get("Zf2e762ab3f"), CleanupSide.Source, string.Empty, 0, 0, -1), RootOf(snapshot), archiveVerified);
+                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Phrase.TheSourceChangedBeforeCleanup"));
+                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.SourceIdentityChanged, L.Get("Phrase.TheSourceChangedBeforeCleanupDeletion"), L.Get("Phrase.PreDeleteCheck"), CleanupSide.Source, string.Empty, 0, 0, -1), RootOf(snapshot), archiveVerified);
                 }
 
                 if (!TreeMatches(destination, isDirectory, sourceHash, cancellationToken))
                 {
-                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Za89b2da469"));
-                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Zb56a74d6c9"), L.Get("Zf2e762ab3f"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
+                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Phrase.TheDestinationChangedBeforeTheSource"));
+                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.TheDestinationChangedBeforeTheSource2"), L.Get("Phrase.PreDeleteCheck"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
                 }
 
                 Report(progress, itemName, MoveStage.CleaningSource, source, copiedBytes, Math.Max(totalBytes, 1));
-                journal(MoveStages.SourceDeleting, source, destination, string.Empty, sourceHash.Hash, L.Get("Z65f96c1570"));
+                journal(MoveStages.SourceDeleting, source, destination, string.Empty, sourceHash.Hash, L.Get("Phrase.CleanupOfTheVerifiedSourceStarted"));
                 verifiedSnapshot = WithHashes(snapshot, sourceHash);
                 Dictionary<string, NativeFileSystem.FileIdentity> destinationIds;
                 try
@@ -444,8 +444,8 @@ public sealed class SafeMoveService
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                 {
-                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Z86eeda871f"));
-                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Z68736af286"), L.Get("Zf2e762ab3f"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
+                    journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, L.Get("Phrase.CouldNotConfirmTheDestinationIdentity2"));
+                    return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, new CleanupFailure(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.CouldNotConfirmTheDestinationIdentity"), L.Get("Phrase.PreDeleteCheck"), CleanupSide.Destination, string.Empty, 0, 0, -1), RootOf(snapshot), false);
                 }
 
                 if (!TryDeleteVerified(source, destination, isDirectory, verifiedSnapshot, destinationIds, sourceHash, hooks, cancellationToken))
@@ -457,20 +457,20 @@ public sealed class SafeMoveService
             }
             catch (OperationCanceledException)
             {
-                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, L.Get("Z80ab73d038"), L.Get("Z309de6c2e1"), CleanupSide.Source, string.Empty, 0, 0, -1);
+                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, L.Get("Phrase.CancelledDuringCleanup"), L.Get("Phrase.SourceCleanup"), CleanupSide.Source, string.Empty, 0, 0, -1);
                 journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, failure.Format());
                 return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, failure, RootOf(verifiedSnapshot ?? snapshot), archiveVerified);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
-                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, ex.Message, L.Get("Z309de6c2e1"), CleanupSide.Source, string.Empty, ex.HResult, 0, -1);
+                var failure = new CleanupFailure(CleanupCodes.UnknownCleanupFailure, ex.Message, L.Get("Phrase.SourceCleanup"), CleanupSide.Source, string.Empty, ex.HResult, 0, -1);
                 journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, failure.Format());
                 return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, failure, RootOf(verifiedSnapshot ?? snapshot), archiveVerified);
             }
 
             if (isDirectory ? !NativeFileSystem.TryConfirmAbsent(source, out _) : SourceStillPresent(source, false))
             {
-                var failure = new CleanupFailure(CleanupCodes.EmptyDirectoryRemaining, L.Get("Z6c45f5487e"), L.Get("Z726b6ec55f"), CleanupSide.Source, string.Empty, 0, 0, -1);
+                var failure = new CleanupFailure(CleanupCodes.EmptyDirectoryRemaining, L.Get("Phrase.TheSourceFolderStillExistsAfter"), L.Get("Phrase.DeleteConfirmation"), CleanupSide.Source, string.Empty, 0, 0, -1);
                 journal(MoveStages.Partial, source, destination, string.Empty, sourceHash.Hash, failure.Format());
                 return Partial(source, isDirectory, destination, sourceHash, sourceVolume, targetVolume, failure, RootOf(verifiedSnapshot ?? snapshot), archiveVerified);
             }
@@ -518,7 +518,7 @@ public sealed class SafeMoveService
                 TotalBytes = sourceHash.TotalBytes,
                 SourceDeleted = true,
                 SourceIntact = false,
-                Remark = L.Get("Z13ecd93dd7"),
+                Remark = L.Get("Phrase.CrossVolumeCopyFullVerificationAnd"),
                 SourceVolumeId = sourceVolume,
                 TargetVolumeId = targetVolume,
                 SourceVolumeSerial = RootOf(verifiedSnapshot ?? snapshot)?.VolumeSerial ?? 0,
@@ -531,15 +531,15 @@ public sealed class SafeMoveService
         {
             if (committed)
             {
-                Note(journal, MoveStages.Partial, source, destination, string.Empty, L.Get("Z9f1a288275"));
+                Note(journal, MoveStages.Partial, source, destination, string.Empty, L.Get("Phrase.SourceCleanupWasNotFinishedWhen"));
                 return new SafeMoveResult
                 {
                     Status = ItemStatus.PartialComplete,
                     Method = MoveMethod.CrossVolumeVerifiedCopy,
                     Stage = MoveStages.Partial,
                     ActualTargetPath = destination,
-                    Remark = L.Get("Z6e4ba8c99a"),
-                    Error = L.Get("Z6e4ba8c99a"),
+                    Remark = L.Get("Phrase.TheOriginalIsStillOnThe"),
+                    Error = L.Get("Phrase.TheOriginalIsStillOnThe"),
                     SourceDeleted = false,
                     SourceIntact = false,
                     SourceVolumeId = sourceVolume,
@@ -548,7 +548,7 @@ public sealed class SafeMoveService
             }
 
             DropEmptyStaging(stagingRoot);
-            var remark = ApplySourceState(KeptStagingRemark(L.Get("Za5ffdc95ee"), staging), RecheckSource(source, isDirectory, snapshot), out var intact);
+            var remark = ApplySourceState(KeptStagingRemark(L.Get("Phrase.Cancelled2"), staging), RecheckSource(source, isDirectory, snapshot), out var intact);
             Note(journal, MoveStages.Cancelled, source, destination, staging, remark);
             return new SafeMoveResult
             {
@@ -571,7 +571,7 @@ public sealed class SafeMoveService
                 DropEmptyStaging(stagingRoot);
                 var remark = ex.Message;
                 if (StagingHasFile(staging))
-                    remark += L.Get("Zf312b3f1b5") + staging + L.Get("Z1f619c3dc3");
+                    remark = L.Format("Phrase.TheCopyThatWasLeftCould2", remark, staging);
                 remark = ApplySourceState(remark, RecheckSource(source, isDirectory, snapshot), out var intact);
                 Note(journal, MoveStages.Failed, source, destination, staging, remark);
                 return Fail(remark, MoveStages.Failed, sourceVolume, targetVolume, sourceIntact: intact);
@@ -585,7 +585,7 @@ public sealed class SafeMoveService
                 Stage = MoveStages.Partial,
                 ActualTargetPath = destination,
                 Error = ex.Message,
-                Remark = L.Get("Z6e4ba8c99a"),
+                Remark = L.Get("Phrase.TheOriginalIsStillOnThe"),
                 SourceDeleted = false,
                 SourceIntact = false,
                 SourceVolumeId = sourceVolume,
@@ -610,7 +610,7 @@ public sealed class SafeMoveService
             var target = Path.Combine(destination, name);
             var attributes = File.GetAttributes(entry);
             if (attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidOperationException(L.Get("Zef4d5a8aa9") + name);
+                throw new InvalidOperationException(L.Format("Phrase.StoppedTheCopyBecauseASymbolic", name));
             if (attributes.HasFlag(FileAttributes.Directory))
                 CopyTree(entry, target, true, cancellationToken, hooks, onBytes);
             else
@@ -624,11 +624,11 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            throw new InvalidOperationException(L.Get("Zc9ff642e66") + ex.Message);
+            throw new InvalidOperationException(L.Format("Phrase.CouldNotPreserveFolderTimes", ex.Message));
         }
 
         if (!NativeFileSystem.TryCloneDacl(source, destination, out var aclError))
-            throw new InvalidOperationException(L.Get("Zb83a24ed4d") + aclError);
+            throw new InvalidOperationException(L.Format("Phrase.CouldNotPreserveFolderPermissionsStopped", aclError));
         PreserveZone(source, destination);
     }
 
@@ -672,7 +672,7 @@ public sealed class SafeMoveService
         PreserveZone(source, destination);
 
         if (!NativeFileSystem.TryCloneDacl(source, destination, out var aclError))
-            throw new InvalidOperationException(L.Get("Z28597c949c") + aclError);
+            throw new InvalidOperationException(L.Format("Phrase.CouldNotPreservePermissionsStopped", aclError));
 
         File.SetCreationTimeUtc(destination, info.CreationTimeUtc);
         File.SetLastWriteTimeUtc(destination, info.LastWriteTimeUtc);
@@ -694,40 +694,40 @@ public sealed class SafeMoveService
     {
         var streams = NativeFileSystem.InspectStreams(source);
         if (streams is StreamInspection.Other or StreamInspection.Unreadable)
-            throw new InvalidOperationException(L.Get("Z4593bae153") + Path.GetFileName(source));
+            throw new InvalidOperationException(L.Format("Phrase.StoppedBecauseAlternateDataStreamsCannot2", Path.GetFileName(source)));
         if (streams != StreamInspection.ZoneOnly)
             return;
 
         if (!NativeFileSystem.TryReadZoneBytes(source, out var zone) || zone == null)
-            throw new InvalidOperationException(L.Get("Z7eb6115b1c") + Path.GetFileName(source));
+            throw new InvalidOperationException(L.Format("Phrase.CouldNotReadTheDownloadSecurity", Path.GetFileName(source)));
         NativeFileSystem.WriteZoneBytes(destination, zone);
         if (!NativeFileSystem.TryReadZoneBytes(destination, out var written) || written == null || !zone.AsSpan().SequenceEqual(written))
-            throw new InvalidOperationException(L.Get("Zcdb5cdf69d") + Path.GetFileName(source));
+            throw new InvalidOperationException(L.Format("Phrase.TheDownloadSecurityMarkDidNot", Path.GetFileName(source)));
     }
 
     private static void EnsureFileIsMovable(string path)
     {
         var attributes = File.GetAttributes(path);
         if (attributes.HasFlag(FileAttributes.ReparsePoint))
-            throw new InvalidOperationException(L.Get("Zb31dcc4784") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.StoppedBecauseASymbolicLinkOr4", Path.GetFileName(path)));
         if (attributes.HasFlag(FileAttributes.Encrypted))
-            throw new InvalidOperationException(L.Get("Zbace4ed5e9") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.AnEncryptedFileWasFoundStopped", Path.GetFileName(path)));
         if (NativeFileSystem.IsCloudPlaceholder(path))
-            throw new InvalidOperationException(L.Get("Z9098471439") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.ACloudPlaceholderFileWasFound", Path.GetFileName(path)));
         if (NativeFileSystem.IsSparse(path))
-            throw new InvalidOperationException(L.Get("Zd6210245e9") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.ASparseFileCannotBePreserved", Path.GetFileName(path)));
         if (NativeFileSystem.IsCompressed(path))
-            throw new InvalidOperationException(L.Get("Z662743864e") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.ACompressedFileWouldBeExpanded", Path.GetFileName(path)));
 
         var hardLink = NativeFileSystem.HasExtraHardLink(path);
         if (hardLink == null)
-            throw new InvalidOperationException(L.Get("Za225242980") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.CouldNotTellWhetherTheFile", Path.GetFileName(path)));
         if (hardLink.Value)
-            throw new InvalidOperationException(L.Get("Z6e4b828b1a") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.AHardLinkWasFoundStopped", Path.GetFileName(path)));
 
         var streams = NativeFileSystem.InspectStreams(path);
         if (streams is StreamInspection.Other or StreamInspection.Unreadable)
-            throw new InvalidOperationException(L.Get("Z4593bae153") + Path.GetFileName(path));
+            throw new InvalidOperationException(L.Format("Phrase.StoppedBecauseAlternateDataStreamsCannot", Path.GetFileName(path)));
     }
 
     public static void SafeDelete(string path)
@@ -802,7 +802,7 @@ public sealed class SafeMoveService
             var child = string.IsNullOrEmpty(relative) ? name : Path.Combine(relative, name);
             var attributes = File.GetAttributes(entry);
             if (attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidOperationException(L.Get("Zb31dcc4784") + child);
+                throw new InvalidOperationException(L.Format("Phrase.StoppedBecauseASymbolicLinkOr3", child));
             if (attributes.HasFlag(FileAttributes.Directory))
                 AppendHash(entry, true, child, lines, files, seals, ref count, ref bytes, cancellationToken);
             else
@@ -829,14 +829,14 @@ public sealed class SafeMoveService
         {
             EnsureFileIsMovable(path);
             var info = new FileInfo(path);
-            var identity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException(L.Get("Z6cc1c72a81") + path);
+            var identity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException(L.Format("Phrase.CouldNotConfirmTheFileIdentity", path));
             list.Add(new TreeNode(false, relative, info.Length, info.LastWriteTimeUtc.Ticks, identity.VolumeSerial, identity.FileIndex, string.Empty));
             return;
         }
 
         if (NativeFileSystem.IsReparsePoint(path))
-            throw new InvalidOperationException(L.Get("Zb31dcc4784") + path);
-        var directoryIdentity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException(L.Get("Z5910172c1e") + path);
+            throw new InvalidOperationException(L.Format("Phrase.StoppedBecauseASymbolicLinkOr2", path));
+        var directoryIdentity = NativeFileSystem.TryGetIdentity(path) ?? throw new InvalidOperationException(L.Format("Phrase.CouldNotConfirmTheFolderIdentity", path));
         list.Add(new TreeNode(true, relative, 0, Directory.GetLastWriteTimeUtc(path).Ticks, directoryIdentity.VolumeSerial, directoryIdentity.FileIndex, string.Empty));
 
         foreach (var entry in Directory.EnumerateFileSystemEntries(path))
@@ -845,7 +845,7 @@ public sealed class SafeMoveService
             var child = string.IsNullOrEmpty(relative) ? name : Path.Combine(relative, name);
             var attributes = File.GetAttributes(entry);
             if (attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new InvalidOperationException(L.Get("Zb31dcc4784") + child);
+                throw new InvalidOperationException(L.Format("Phrase.StoppedBecauseASymbolicLinkOr", child));
             if (attributes.HasFlag(FileAttributes.Directory))
                 CaptureInto(entry, true, child, list, cancellationToken);
             else
@@ -886,7 +886,7 @@ public sealed class SafeMoveService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            error = L.Get("Z07c1968b92") + ex.Message;
+            error =L.Format("Phrase.TheDestinationFolderIsNotWritable", ex.Message);
             return false;
         }
     }
@@ -948,20 +948,19 @@ public sealed class SafeMoveService
         if (check == SourceCheck.Intact)
         {
             intact = true;
-            return remark + L.Get("Z6655bb30f7");
+            return L.Format("Phrase.TheSnapshotWasCheckedAgainThe", remark);
         }
 
         intact = false;
         return check == SourceCheck.Changed
-            ? remark + L.Get("Z1955f2575c")
-            : remark + L.Get("Zf971d0045c");
+            ?L.Format("Phrase.TheSourceDoesNotMatchThe", remark):L.Format("Phrase.TheSourceStateIsUnconfirmedCheck", remark);
     }
 
     private static string KeptStagingRemark(string action, string staging)
     {
         if (!StagingHasFile(staging))
             return action;
-        return action + L.Get("Zf312b3f1b5") + staging + L.Get("Za17cb51a43") + action;
+        return L.Format("Phrase.TheCopyThatWasLeftCould", action, staging, action);
     }
 
     private static void DropEmptyStaging(string stagingRoot)
@@ -1210,7 +1209,7 @@ public sealed class SafeMoveService
         var rootKey = "\n" + isDirectory;
         if (!destinationIds.TryGetValue(rootKey, out var rootId) || !DestinationStable(destination, rootId))
         {
-            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Zfd5a4eb844"), CleanupSide.Destination, string.Empty, 0);
+            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.DestinationIdentityDoesNotMatch"), L.Get("Phrase.DestinationCheckBeforeDelete"), CleanupSide.Destination, string.Empty, 0);
             return false;
         }
 
@@ -1222,7 +1221,7 @@ public sealed class SafeMoveService
                 var destinationPath = Combine(destination, node.Relative);
                 if (!destinationIds.TryGetValue(node.Relative + "\n" + true, out var destinationIdentity))
                 {
-                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Zaf7ce0ca55"), CleanupSide.Destination, node.Relative, 0);
+                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.DestinationIdentityDoesNotMatch"), L.Get("Phrase.PreDeleteInspection"), CleanupSide.Destination, node.Relative, 0);
                     return false;
                 }
 
@@ -1350,7 +1349,7 @@ public sealed class SafeMoveService
         hooks?.AfterSideCheck?.Invoke(path);
         if (!destinationIds.TryGetValue(relative + "\n" + true, out var directoryIdentity))
         {
-            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Z8f41ff6b6f"), CleanupSide.Destination, relative, 0);
+            DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.DestinationIdentityDoesNotMatch"), L.Get("Phrase.FinalDelete"), CleanupSide.Destination, relative, 0);
             return false;
         }
 
@@ -1363,13 +1362,13 @@ public sealed class SafeMoveService
                 {
                     if (HasUnexpected(path, relative, expected) || Directory.EnumerateFileSystemEntries(path).Any())
                     {
-                        DeleteDiagnosis.Set(CleanupCodes.NewContentDetected, L.Get("Z9482b8a0e6"), L.Get("Z7b351fd17f"), CleanupSide.Source, relative, 0);
+                        DeleteDiagnosis.Set(CleanupCodes.NewContentDetected, L.Get("Phrase.TheFolderContainsNewItems"), L.Get("Phrase.DeleteRetry"), CleanupSide.Source, relative, 0);
                         return false;
                     }
 
                     if (!TreeMatches(destinationRoot, true, expectedHash, cancellationToken))
                     {
-                        DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z9a3b24297d"), L.Get("Z7b351fd17f"), CleanupSide.Destination, relative, 0);
+                        DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.TheDestinationChangedBeforeTheRetry"), L.Get("Phrase.DeleteRetry"), CleanupSide.Destination, relative, 0);
                         return false;
                     }
 
@@ -1385,7 +1384,7 @@ public sealed class SafeMoveService
 
                 if (!DestinationStable(destinationDir, directoryIdentity))
                 {
-                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Z66b645a41a"), L.Get("Z8f41ff6b6f"), CleanupSide.Destination, relative, 0);
+                    DeleteDiagnosis.Set(CleanupCodes.DestinationMetadataChanged, L.Get("Phrase.DestinationIdentityDoesNotMatch"), L.Get("Phrase.FinalDelete"), CleanupSide.Destination, relative, 0);
                     return false;
                 }
 
@@ -1406,7 +1405,7 @@ public sealed class SafeMoveService
             {
                 var win32 = ex.HResult & 0xFFFF;
                 var code = win32 == 303 ? CleanupCodes.DeletePending : CleanupCodes.SourceDirectoryBusy;
-                DeleteDiagnosis.Set(code, L.Get("Z4460d88030") + win32, L.Get("Z8f41ff6b6f"), CleanupSide.Source, relative, win32);
+                DeleteDiagnosis.Set(code,L.Format("Phrase.TheFolderIsInUseWin32", win32), L.Get("Phrase.FinalDelete"), CleanupSide.Source, relative, win32);
             }
         }
 
@@ -1432,17 +1431,16 @@ public sealed class SafeMoveService
         if (!isDirectory)
         {
             var fileState = ProbeSource(source, false);
-            var filePrefix = fileState == true ? L.Get("Zfc7246671e") : L.Get("Z6a91e43646");
-            return filePrefix + detail;
+            return L.Format(fileState == true ? "Phrase.SourceContentWasNotFullyCleaned2" : "Phrase.SourceCleanupStateIsUnconfirmed2", detail);
         }
 
         var empty = ProbeSource(source, true);
         if (empty == null)
-            return L.Get("Z6a91e43646") + detail;
+            return L.Format("Phrase.SourceCleanupStateIsUnconfirmed2", detail);
         if (empty == false)
-            return L.Get("Zfc7246671e") + detail;
+            return L.Format("Phrase.SourceContentWasNotFullyCleaned2", detail);
         var archiveOk = archiveReverified && failure.Code != CleanupCodes.DestinationMetadataChanged;
-        return (archiveOk ? L.Get("Z6d8d52f8fc") : L.Get("Zf2e889ac2a")) + detail;
+        return L.Format("Phrase.Joined", (archiveOk ? L.Get("Phrase.OnlyAnEmptyFolderRemainsThe") : L.Get("Phrase.OnlyAnEmptyFolderRemains")), detail);
     }
 
     private static bool? ProbeSource(string source, bool isDirectory)

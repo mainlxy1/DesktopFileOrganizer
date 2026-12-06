@@ -126,7 +126,7 @@ public sealed class AutoCleanScheduler : IDisposable
 
     public DateTime? LastRun { get; private set; }
 
-    public string Status { get; private set; } = L.Get("Z14ba4e460e");
+    public string Status { get; private set; } = L.Get("Phrase.AutoCleanIsOff");
 
     public string StateFilePath => _statePath;
 
@@ -142,18 +142,18 @@ public sealed class AutoCleanScheduler : IDisposable
     public string HoldText()
     {
         if (!AutoCleanEnabled)
-            return L.Get("Z14ba4e460e");
+            return L.Get("Phrase.AutoCleanIsOff");
         if (IsPaused)
-            return string.IsNullOrWhiteSpace(Status) ? L.Get("Zda8084248c") : Status;
+            return string.IsNullOrWhiteSpace(Status) ? L.Get("Phrase.AutoCleanIsPaused") : Status;
         if (Activity == AppActivity.ViewingPreview)
         {
             var left = PreviewGraceSecondsLeft();
-            var next = NextRun.HasValue ? NextRun.Value.ToString("yyyy-MM-dd HH:mm") : L.Get("Ze556e111fb");
-            return L.Get("Z28c9a05def") + left + L.Get("Z0d2692c8e2") + next;
+            var next = NextRun.HasValue ? NextRun.Value.ToString("yyyy-MM-dd HH:mm") : L.Get("Phrase.Scheduled");
+            return L.Format("Phrase.SecondsOfIdleTimeNext", L.Get("Phrase.YouAreViewingThePreviewAuto"), left, next);
         }
 
         if (Activity == AppActivity.UserPrompt)
-            return L.Get("Zad6856f102");
+            return L.Get("Phrase.WaitingForConfirmationAutoCleanIs");
         return Status;
     }
 
@@ -181,18 +181,18 @@ public sealed class AutoCleanScheduler : IDisposable
             Activity = AppActivity.Idle;
         var saved = SaveState();
         ApplySavedSettings();
-        Update(saved ? L.Get("Z8276b691fb") : L.Get("Z1c979fe1b3"));
+        Update(saved ? L.Get("Phrase.AutoCleanResumed") : L.Get("Phrase.AutoCleanResumedTheSchedulerState"));
     }
 
     public void PauseByUser(string reason)
     {
-        Pause(string.IsNullOrWhiteSpace(reason) ? L.Get("Z90307f2610") : reason);
+        Pause(string.IsNullOrWhiteSpace(reason) ? L.Get("Phrase.AutoCleanWasPausedByYou") : reason);
     }
 
     public async Task<string> RunOnceAsync(CancellationToken cancellationToken = default)
     {
         if (Interlocked.Exchange(ref _running, 1) == 1)
-            return Update(L.Get("Zce184f512f"));
+            return Update(L.Get("Phrase.AutoCleanSkippedATaskIs"));
 
         try
         {
@@ -207,7 +207,7 @@ public sealed class AutoCleanScheduler : IDisposable
     private async Task<string> RunCoreAsync(CancellationToken cancellationToken)
     {
         if (Suppress)
-            return Update(L.Get("Z264cdd234a"));
+            return Update(L.Get("Phrase.TestModeDoesNotRunAuto"));
         if (Activity == AppActivity.ViewingPreview)
         {
             var leftMs = PreviewGrace.TotalMilliseconds - (Environment.TickCount64 - _interactionTick);
@@ -218,7 +218,7 @@ public sealed class AutoCleanScheduler : IDisposable
                 _skipFullRearm = true;
                 Arm(left);
                 var next = NextRun.Value.ToString("yyyy-MM-dd HH:mm:ss");
-                return Update(L.Get("Z2b4413d596") + Math.Max(0, (int)Math.Ceiling(left.TotalSeconds)) + L.Get("Zdb037560a1") + next);
+                return Update(L.Format("Phrase.AutoCleanSkippedThePreviewIs", Math.Max(0, (int)Math.Ceiling(left.TotalSeconds)), next));
             }
             Activity = AppActivity.Idle;
             try
@@ -232,26 +232,26 @@ public sealed class AutoCleanScheduler : IDisposable
         }
 
         if (Activity == AppActivity.EditingSettings)
-            return Update(L.Get("Z22342d6634"));
+            return Update(L.Get("Phrase.AutoCleanSkippedSettingsAreBeing"));
         if (Activity == AppActivity.UserPrompt)
-            return Update(L.Get("Z40efd91028"));
+            return Update(L.Get("Phrase.AutoCleanSkippedWaitingForConfirmation"));
         if (Activity is AppActivity.Scanning or AppActivity.ManualClean or AppActivity.AutoClean or AppActivity.RecoveryOrUndo)
-            return Update(L.Get("Zce184f512f"));
+            return Update(L.Get("Phrase.AutoCleanSkippedATaskIs"));
         if (_stateCorrupt)
-            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Zce7b4f1d0a") : _state.PauseReason);
+            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Phrase.TheSchedulerStateIsDamagedAuto") : _state.PauseReason);
         if (_state.Paused)
-            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Zda8084248c") : _state.PauseReason);
+            return Update(string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Phrase.AutoCleanIsPaused") : _state.PauseReason);
 
         var load = _settings.Load();
         AutoCleanEnabled = load.Setting.EnableAutoClean;
         if (load.IsCorrupt)
         {
-            Pause(L.Get("Z037181be93"));
+            Pause(L.Get("Phrase.TheSettingsFileIsDamagedAuto"));
             return Status;
         }
 
         if (!load.Setting.EnableAutoClean)
-            return Update(L.Get("Z14ba4e460e"));
+            return Update(L.Get("Phrase.AutoCleanIsOff"));
 
         _state.LastAttempt = DateTime.Now;
         Activity = AppActivity.AutoClean;
@@ -264,7 +264,7 @@ public sealed class AutoCleanScheduler : IDisposable
         }
         catch (OperationCanceledException)
         {
-            return Record(AutoRunResult.Cancel(L.Get("Za5ffdc95ee")));
+            return Record(AutoRunResult.Cancel(L.Get("Phrase.Cancelled2")));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
         {
@@ -292,20 +292,20 @@ public sealed class AutoCleanScheduler : IDisposable
         var saved = SaveState();
         if (failure && _state.ConsecutiveFailures >= 3)
         {
-            Pause(L.Get("Za004467361") + outcome.Detail);
-            return saved ? Status : Update(Status + L.Get("Zc41e35c6f3"));
+            Pause(L.Format("Phrase.AutoCleanPausedAfterRepeatedFailures", outcome.Detail));
+            return saved ? Status : Update(L.Format("Phrase.CouldNotSaveTheSchedulerState3", Status));
         }
 
         var text = outcome.Kind switch
         {
-            AutoRunKind.Success => L.Get("Z129c23162a") + (LastRun.HasValue ? LastRun.Value.ToString("yyyy-MM-dd HH:mm:ss") : outcome.Detail),
-            AutoRunKind.NothingToDo => L.Get("Z230631f205"),
-            AutoRunKind.Partial => L.Get("Zdedc6692d2") + outcome.Detail,
-            AutoRunKind.Failed => L.Get("Z0891015276") + outcome.Detail,
+            AutoRunKind.Success =>L.Format("Phrase.LastAutoClean2", (LastRun.HasValue ? LastRun.Value.ToString("yyyy-MM-dd HH:mm:ss") : outcome.Detail)),
+            AutoRunKind.NothingToDo => L.Get("Phrase.NothingToOrganize"),
+            AutoRunKind.Partial =>L.Format("Phrase.AutoCleanPartiallyComplete2", outcome.Detail),
+            AutoRunKind.Failed =>L.Format("Phrase.AutoCleanFailed2", outcome.Detail),
             AutoRunKind.Cancelled => string.IsNullOrWhiteSpace(outcome.Detail)
                 ? L.Get("Auto.Cancelled")
                 : L.Format("Auto.CancelledDetail", outcome.Detail),
-            AutoRunKind.Busy => L.Get("Zedf904824b") + outcome.Detail,
+            AutoRunKind.Busy =>L.Format("Phrase.AutoCleanSkipped2", outcome.Detail),
             AutoRunKind.Skipped => outcome.Detail,
             AutoRunKind.Deferred => outcome.Detail,
             _ => outcome.Detail
@@ -313,11 +313,11 @@ public sealed class AutoCleanScheduler : IDisposable
         if (!saved)
         {
             _state.Paused = true;
-            _state.PauseReason = L.Get("Z58157f59a5");
+            _state.PauseReason = L.Get("Phrase.TheSchedulerStateCouldNotBe");
             Activity = AppActivity.AutoPaused;
             StopTimer();
             NextRun = null;
-            text += L.Get("Zcac368d37d");
+            text = L.Format("Phrase.TheSchedulerStateCouldNotBe2", text);
         }
         return Update(text);
     }
@@ -351,10 +351,10 @@ public sealed class AutoCleanScheduler : IDisposable
         {
             StopTimer();
             var reason = Suppress
-                ? L.Get("Z264cdd234a")
+                ? L.Get("Phrase.TestModeDoesNotRunAuto")
                 : _stateCorrupt || _state.Paused
-                    ? (string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Zda8084248c") : _state.PauseReason)
-                    : load.IsCorrupt ? L.Get("Z037181be93") : L.Get("Z14ba4e460e");
+                    ? (string.IsNullOrWhiteSpace(_state.PauseReason) ? L.Get("Phrase.AutoCleanIsPaused") : _state.PauseReason)
+                    : load.IsCorrupt ? L.Get("Phrase.TheSettingsFileIsDamagedAuto") : L.Get("Phrase.AutoCleanIsOff");
             Update(reason);
             return;
         }
@@ -379,7 +379,7 @@ public sealed class AutoCleanScheduler : IDisposable
         if (due < TimeSpan.Zero)
             due = TimeSpan.Zero;
         Arm(due);
-        Update(L.Get("Zb62a6442e8") + NextRun.Value.ToString("yyyy-MM-dd HH:mm"));
+        Update(L.Format("Phrase.AutoCleanIsOnNext", NextRun.Value.ToString("yyyy-MM-dd HH:mm")));
     }
 
     private void Arm(TimeSpan due)
@@ -431,7 +431,7 @@ public sealed class AutoCleanScheduler : IDisposable
         NextRun = null;
         _state.NextPlanned = null;
         var saved = SaveState();
-        Update(saved ? status : status + L.Get("Zc41e35c6f3"));
+        Update(saved ? status :L.Format("Phrase.CouldNotSaveTheSchedulerState2", status));
     }
 
     private void LoadState()
@@ -443,20 +443,20 @@ public sealed class AutoCleanScheduler : IDisposable
         {
             var state = JsonHelper.Deserialize<SchedulerState>(File.ReadAllText(_statePath));
             if (state == null)
-                throw new System.Text.Json.JsonException(L.Get("Z397105ffab"));
+                throw new System.Text.Json.JsonException(L.Get("Phrase.TheSchedulerStateIsEmpty"));
             _state = state;
             LastRun = state.LastSuccess ?? state.LastAttempt;
             if (state.Paused)
             {
                 Activity = AppActivity.AutoPaused;
-                Status = string.IsNullOrWhiteSpace(state.PauseReason) ? L.Get("Zda8084248c") : state.PauseReason;
+                Status = string.IsNullOrWhiteSpace(state.PauseReason) ? L.Get("Phrase.AutoCleanIsPaused") : state.PauseReason;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             _stateCorrupt = true;
             _state.Paused = true;
-            _state.PauseReason = L.Get("Zce7b4f1d0a");
+            _state.PauseReason = L.Get("Phrase.TheSchedulerStateIsDamagedAuto");
             Activity = AppActivity.AutoPaused;
             Status = _state.PauseReason;
             _ = ex.Message;
@@ -472,7 +472,7 @@ public sealed class AutoCleanScheduler : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Status = L.Get("Z7cf3456812") + ex.Message;
+            Status =L.Format("Phrase.CouldNotSaveTheSchedulerState", ex.Message);
             if (_ui != null)
                 _ui.Post(_ => StatusChanged?.Invoke(), null);
             else

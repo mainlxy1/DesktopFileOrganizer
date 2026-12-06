@@ -22,12 +22,12 @@ public static class LegacyProcessGuard
             try
             {
                 var path = process.MainModule?.FileName ?? string.Empty;
-                var version = string.IsNullOrWhiteSpace(path) ? L.Get("Zd9c32a4c3d") : FileVersionInfo.GetVersionInfo(path).FileVersion ?? L.Get("Zd9c32a4c3d");
-                return L.Get("Z494d188c68") + path + L.Get("Z265129eaf0") + version + L.Get("Z389c335ba8");
+                var version = string.IsNullOrWhiteSpace(path) ? L.Get("Phrase.Unknown") : FileVersionInfo.GetVersionInfo(path).FileVersion ?? L.Get("Phrase.Unknown");
+                return L.Format("Phrase.FileVersionExitItNormallyBefore", L.Get("Phrase.AnotherVersionOrCopyIsRunning"), path, version);
             }
             catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
             {
-                return L.Get("Z0fe03ca712");
+                return L.Get("Phrase.AnotherDesktopFileOrganizerProcessIs");
             }
         }
 

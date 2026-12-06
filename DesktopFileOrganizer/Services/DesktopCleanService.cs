@@ -48,7 +48,7 @@ public sealed class DesktopCleanService
             return PreviewResult.Fail(L.Get("Preview.AppOnSource"));
 
         var reporter = progress == null ? null : new ScanReporter(progress) { PhaseCode = ScanPhase.Enumerating };
-        reporter?.Report(L.Get("Z85330381b5"), sourceRoot, 0, 0, force: true);
+        reporter?.Report(L.Get("Phrase.EnumeratingTheDesktop"), sourceRoot, 0, 0, force: true);
 
         string[] files;
         string[] directories;
@@ -64,7 +64,7 @@ public sealed class DesktopCleanService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return PreviewResult.Fail(L.Get("Zb5b3043dff") + ex.Message);
+            return PreviewResult.Fail(L.Format("Phrase.ScanFailed", ex.Message));
         }
 
         var items = new List<FileMoveItem>();
@@ -80,7 +80,7 @@ public sealed class DesktopCleanService
             reporter.PhaseCode = ScanPhase.Previewing;
             reporter.Total = entries.Count;
             reporter.TotalKnown = true;
-            reporter.Report(L.Get("Z8872ba182f"), string.Empty, 0, 0, force: true);
+            reporter.Report(L.Get("Phrase.Checking"), string.Empty, 0, 0, force: true);
         }
 
         try
@@ -94,7 +94,7 @@ public sealed class DesktopCleanService
         {
             reporter.Completed = index;
             reporter.ScopeName = name;
-            reporter.Report(L.Get("Z8872ba182f"), name, 0, 0, force: false);
+            reporter.Report(L.Get("Phrase.Checking"), name, 0, 0, force: false);
         }
 
         items.Add(BuildItem(entry.Path, entry.Directory, setting, validation.NormalizedArchive, dateFolder, mode, reserved, cancellationToken, reporter));
@@ -102,7 +102,7 @@ public sealed class DesktopCleanService
         {
             reporter.Completed = index + 1;
             reporter.ScopeName = name;
-            reporter.Report(L.Get("Z8872ba182f"), name, 0, 0, force: index == entries.Count - 1);
+            reporter.Report(L.Get("Phrase.Checking"), name, 0, 0, force: index == entries.Count - 1);
         }
             }
         }
@@ -126,7 +126,7 @@ public sealed class DesktopCleanService
         var signature = PreviewSignature.Compute(request.Setting, request.SourceRoot);
         if (!request.PreviewValid || !string.Equals(signature, request.PreviewSignature, StringComparison.Ordinal))
         {
-            return new ExecuteResult { BlockReason = L.Get("Z6247055458") };
+            return new ExecuteResult { BlockReason = L.Get("Phrase.ThePreviewIsStalePreviewAgain") };
         }
 
         var isolation = AppRuntime.DescribeIsolation(request.SourceRoot, request.Setting.ArchiveRootPath);
@@ -155,7 +155,7 @@ public sealed class DesktopCleanService
             return new ExecuteResult
             {
                 Started = false,
-                BlockReason = L.Get("Zd9de7e5e15") + guard.UnreadableDetail,
+                BlockReason =L.Format("Phrase.CouldNotReadHistoryOrganizingStopped", guard.UnreadableDetail),
                 Items = request.Items
             };
         }
@@ -189,7 +189,7 @@ public sealed class DesktopCleanService
                 guard = _history.EnsureIndex(session.Record.BatchId);
             if (guard.Unreadable)
             {
-                Mark(item, ItemStatus.Skipped, L.Get("Zdcc76d8523") + guard.UnreadableDetail, guard.UnreadableDetail);
+                Mark(item, ItemStatus.Skipped,L.Format("Phrase.CouldNotReadHistoryNothingWas2", guard.UnreadableDetail), guard.UnreadableDetail);
                 item.IsSelected = false;
                 results.Add(item);
                 request.OnItemFinished?.Invoke(item);
@@ -199,7 +199,7 @@ public sealed class DesktopCleanService
             var open = guard.Find(item.SourcePath);
             if (open.Unreadable)
             {
-                Mark(item, ItemStatus.Skipped, L.Get("Zdcc76d8523") + open.Detail, open.Detail);
+                Mark(item, ItemStatus.Skipped,L.Format("Phrase.CouldNotReadHistoryNothingWas", open.Detail), open.Detail);
                 item.IsSelected = false;
                 results.Add(item);
                 request.OnItemFinished?.Invoke(item);
@@ -210,7 +210,7 @@ public sealed class DesktopCleanService
             {
                 var actual = open.Target;
                 var staging = open.Staging;
-                var shown = string.IsNullOrWhiteSpace(actual) ? L.Get("Z10cf5477a8") : actual;
+                var shown = string.IsNullOrWhiteSpace(actual) ? L.Get("Phrase.HistoryDoesNotYetRecordThe") : actual;
                 if (!string.IsNullOrWhiteSpace(actual))
                     item.TargetPath = actual;
                 var text = string.IsNullOrWhiteSpace(staging)
@@ -228,7 +228,7 @@ public sealed class DesktopCleanService
             if (cancelled || cancellationToken.IsCancellationRequested)
             {
                 cancelled = true;
-                Mark(item, ItemStatus.Cancelled, L.Get("Za5ffdc95ee"), L.Get("Z385a5144ac"));
+                Mark(item, ItemStatus.Cancelled, L.Get("Phrase.Cancelled2"), L.Get("Phrase.CancelledByYouNotMoved"));
                 if (!TryPersist(session, item))
                     historyBroken = true;
                 results.Add(item);
@@ -344,14 +344,14 @@ public sealed class DesktopCleanService
         var exists = isDirectory ? Directory.Exists(item.SourcePath) : File.Exists(item.SourcePath);
         if (!exists)
         {
-            Mark(item, ItemStatus.Failed, isDirectory ? L.Get("Z56bc8755d3") : L.Get("Z82b719d7d2"), isDirectory ? L.Get("Z56bc8755d3") : L.Get("Z82b719d7d2"));
+            Mark(item, ItemStatus.Failed, isDirectory ? L.Get("Phrase.TheSourceFolderDoesNotExist") : L.Get("Phrase.TheSourceFileDoesNotExist"), isDirectory ? L.Get("Phrase.TheSourceFolderDoesNotExist") : L.Get("Phrase.TheSourceFileDoesNotExist"));
             Persist(session, item);
             return;
         }
 
         if (File.GetAttributes(item.SourcePath).HasFlag(FileAttributes.Directory) != isDirectory)
         {
-            Mark(item, ItemStatus.Failed, L.Get("Zb34e55f674"), L.Get("Zb34e55f674"));
+            Mark(item, ItemStatus.Failed, L.Get("Phrase.TheTypeChangedAfterPreview"), L.Get("Phrase.TheTypeChangedAfterPreview"));
             Persist(session, item);
             return;
         }
@@ -372,7 +372,7 @@ public sealed class DesktopCleanService
             ApplyDecision(item, decision);
             item.StatusCode = ItemStatus.Skipped;
             item.IsSelected = false;
-            item.Remark = L.Get("Ze98c488e69");
+            item.Remark = L.Get("Phrase.UnconfirmedItemsWereSkipped");
             Persist(session, item);
             return;
         }
@@ -380,7 +380,7 @@ public sealed class DesktopCleanService
         if (decision.Disposition == ProtectionDisposition.ScanRequired || item.StatusCode == ItemStatus.NeedsFullScan)
         {
             ApplyDecision(item, decision);
-            Mark(item, ItemStatus.NeedsFullScan, L.Get("Z59b84a35a5"), L.Get("Z919a6748e4"));
+            Mark(item, ItemStatus.NeedsFullScan, L.Get("Phrase.ThisLargeFolderHasNotBeen2"), L.Get("Phrase.AnItemCanBeOrganizedOnly"));
             item.IsSelected = false;
             Persist(session, item);
             return;
@@ -388,7 +388,7 @@ public sealed class DesktopCleanService
 
         if (!SameFingerprint(item, decision))
         {
-            Mark(item, ItemStatus.Skipped, L.Get("Z6fd15f4012"), L.Get("Z6fd15f4012"));
+            Mark(item, ItemStatus.Skipped, L.Get("Phrase.TheContentChangedAfterPreviewPreview"), L.Get("Phrase.TheContentChangedAfterPreviewPreview"));
             item.IsSelected = false;
             Persist(session, item);
             return;
@@ -397,7 +397,7 @@ public sealed class DesktopCleanService
         var desired = string.IsNullOrWhiteSpace(item.PlannedTargetPath) ? item.TargetPath : item.PlannedTargetPath;
         if (string.IsNullOrWhiteSpace(desired))
         {
-            Mark(item, ItemStatus.Failed, L.Get("Zc9f478f79c"), L.Get("Zc9f478f79c"));
+            Mark(item, ItemStatus.Failed, L.Get("Phrase.TheDestinationPathIsEmpty"), L.Get("Phrase.TheDestinationPathIsEmpty"));
             Persist(session, item);
             return;
         }
@@ -452,10 +452,9 @@ public sealed class DesktopCleanService
         item.ZoneToken = result.ZoneToken;
         item.AclDigest = result.AclDigest;
         item.Remark = result.Status == ItemStatus.Success && !string.Equals(item.PlannedTargetPath, item.TargetPath, StringComparison.OrdinalIgnoreCase)
-            ? result.Remark + L.Get("Z908f6fd283") + item.TargetPath
-            : result.Remark;
+            ?L.Format("Phrase.ActualDestination", result.Remark, item.TargetPath): result.Remark;
         if (result.Status == ItemStatus.PartialComplete && !item.Remark.Contains(item.TargetPath, StringComparison.OrdinalIgnoreCase))
-            item.Remark += L.Get("Z908f6fd283") + item.TargetPath + L.Get("Zb30c0d9448");
+            item.Remark = L.Format("Phrase.ActualDestinationRecoverItOrHandle", item.Remark, item.TargetPath);
         if (result.Status is ItemStatus.Success or ItemStatus.PartialComplete or ItemStatus.Failed or ItemStatus.Cancelled)
             item.IsSelected = false;
         Persist(session, item);
@@ -470,7 +469,7 @@ public sealed class DesktopCleanService
             reporter.TotalKnown = false;
             reporter.Completed = 0;
             reporter.Total = 0;
-            reporter.Report(L.Get("Z8872ba182f"), item.Name, 0, 0, force: true);
+            reporter.Report(L.Get("Phrase.Checking"), item.Name, 0, 0, force: true);
         }
 
         return _protection.Evaluate(item.SourcePath, item.Kind == ItemKind.Directory, setting, _context, InspectionLimits.Full, cancellationToken, progress, reporter);
@@ -489,7 +488,7 @@ public sealed class DesktopCleanService
             _ => ItemStatus.NeedsFullScan
         };
         if (decision.Disposition == ProtectionDisposition.Allow && string.IsNullOrWhiteSpace(item.Remark))
-            item.Remark = L.Get("Z243ad0eca3");
+            item.Remark = L.Get("Phrase.ThisLargeFolderHasBeenChecked");
     }
 
     public void ApplyFullScan(FileMoveItem item, AppSetting setting, CancellationToken cancellationToken, IProgress<int>? progress, ScanReporter? reporter = null)
@@ -557,7 +556,7 @@ public sealed class DesktopCleanService
         {
             item.StatusCode = ItemStatus.Skipped;
             item.IsSelected = false;
-            item.Remark = L.Get("Z259199a8d0");
+            item.Remark = L.Get("Phrase.AutoCleanDoesNotIncludeOrdinary");
             return item;
         }
 

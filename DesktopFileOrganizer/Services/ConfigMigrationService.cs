@@ -59,8 +59,7 @@ public static class ConfigMigrationService
                 candidates.Add(new ConfigCandidate
                 {
                     Path = full,
-                    Summary = full + L.Get("Z3c86bd8773") + ex.Message
-                });
+                    Summary =L.Format("Phrase.CouldNotBeRead", full, ex.Message)});
             }
         }
 
@@ -68,12 +67,12 @@ public static class ConfigMigrationService
         var conflict = comparable.Count > 1;
         var destinationExists = File.Exists(destinationConfig);
         var message = destinationExists
-            ? L.Get("Z325aefce82")
+            ? L.Get("Phrase.TheNewLocationAlreadyHasSettings")
             : conflict
-                ? L.Get("Z913a78e80c")
+                ? L.Get("Phrase.SeveralDifferentOldSettingsWereFound")
                 : candidates.Count == 0
-                    ? L.Get("Z1d6fe4b8df")
-                    : L.Get("Zf8979b4fc6");
+                    ? L.Get("Phrase.NoOldSettingsToCarryOver")
+                    : L.Get("Phrase.OldSettingsCanBeCarriedOver");
         return new MigrationPlan
         {
             DestinationExists = destinationExists,
@@ -114,9 +113,9 @@ public static class ConfigMigrationService
     public static string Apply(string destinationConfig, ConfigCandidate chosen, string backupDirectory, string? sourceLogs, string destinationLogs, bool confirmAutoClean)
     {
         if (File.Exists(destinationConfig))
-            return L.Get("Z45f32497cc");
+            return L.Get("Phrase.TheDestinationSettingsAlreadyExistAnd");
         if (chosen.Setting == null || string.IsNullOrWhiteSpace(chosen.Path) || !File.Exists(chosen.Path))
-            return L.Get("Z144ba3f372");
+            return L.Get("Phrase.NoSettingsWereSelectedToCarry");
 
         Directory.CreateDirectory(backupDirectory);
         var backup = Path.Combine(backupDirectory, "settings-backup-" + DateTime.Now.ToString("yyyyMMdd_HHmmssfff") + ".json");
@@ -130,12 +129,12 @@ public static class ConfigMigrationService
 
         var written = JsonHelper.Deserialize<AppSetting>(File.ReadAllText(destinationConfig));
         if (written == null || !string.Equals(written.ArchiveRootPath, setting.ArchiveRootPath, StringComparison.Ordinal))
-            throw new IOException(L.Get("Z82e8679b6e"));
+            throw new IOException(L.Get("Phrase.VerificationFailedAfterCarryingSettingsO"));
         if (!confirmAutoClean && written.EnableAutoClean)
-            throw new IOException(L.Get("Z985edd021b"));
+            throw new IOException(L.Get("Phrase.AutoCleanWasStillOnAfter"));
 
         var copied = CopyNewLogs(sourceLogs, destinationLogs);
-        return L.Get("Zf46fd16d0a") + copied + L.Get("Z47a4f75bd2");
+        return L.Format("Phrase.HistoryFilesThatWereNotAlready", L.Get("Phrase.SettingsWereCarriedOverAnd"), copied);
     }
 
     public static int CopyNewLogs(string? sourceLogs, string destinationLogs)
@@ -190,14 +189,16 @@ public static class ConfigMigrationService
     private static string Describe(string path, AppSetting setting)
     {
         var template = string.IsNullOrWhiteSpace(setting.ArchiveRootPath) && IsTemplateWhitelist(setting.WhiteListNames);
-        return (template ? L.Get("Z3ed4b3b5be") : L.Get("Z9791527a92"))
-               + " | " + path
-               + L.Get("Z5ec6c309b0") + (string.IsNullOrWhiteSpace(setting.ArchiveRootPath) ? L.Get("Z55a04b58cd") : setting.ArchiveRootPath)
-               + L.Get("Z798802a6b4") + (setting.EnableAutoClean ? L.Get("Z256783b7d4") : L.Get("Z6c14bd7f6f"))
-               + L.Get("Z753cf75d0d") + setting.AutoCleanIntervalMinutes + L.Get("Z5b0acd185d")
-               + L.Get("Zcff4bd77d3") + (setting.EnableAutoStart ? L.Get("Z256783b7d4") : L.Get("Z6c14bd7f6f"))
-               + L.Get("Z5156684c2b") + setting.IgnoreRecentModifiedMinutes + L.Get("Z5b0acd185d")
-               + L.Get("Z60dfc1476e") + (setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? L.Get("Z82ca4a6ba6") : string.Join(L.Get("Z611e057fbc"), setting.WhiteListNames));
+        return L.Format(
+            "Phrase.ArchiveAutoCleanIntervalMinutesStartup",
+            template ? L.Get("Phrase.PublishedTemplate") : L.Get("Phrase.FoundSettings"),
+            path,
+            string.IsNullOrWhiteSpace(setting.ArchiveRootPath) ? L.Get("Phrase.NotSet") : setting.ArchiveRootPath,
+            setting.EnableAutoClean ? L.Get("Phrase.On") : L.Get("Phrase.Close"),
+            setting.AutoCleanIntervalMinutes,
+            setting.EnableAutoStart ? L.Get("Phrase.On") : L.Get("Phrase.Close"),
+            setting.IgnoreRecentModifiedMinutes,
+            setting.WhiteListNames == null || setting.WhiteListNames.Count == 0 ? L.Get("Phrase.Empty") : string.Join(L.Get("Phrase.Phrase6"), setting.WhiteListNames));
     }
 
     public static string Compare(ConfigCandidate left, ConfigCandidate right)
@@ -206,23 +207,23 @@ public static class ConfigMigrationService
         var b = right.Setting;
         var lines = new List<string>();
         if (!string.Equals(a.ArchiveRootPath ?? string.Empty, b.ArchiveRootPath ?? string.Empty, StringComparison.OrdinalIgnoreCase))
-            lines.Add(L.Get("Z3ab496bafa") + Display(a.ArchiveRootPath) + " / " + Display(b.ArchiveRootPath));
+            lines.Add(L.Format("Phrase.ArchiveFolder", Display(a.ArchiveRootPath), Display(b.ArchiveRootPath)));
         if (a.EnableAutoClean != b.EnableAutoClean)
-            lines.Add(L.Get("Z6ab839e08d") + State(a.EnableAutoClean) + " / " + State(b.EnableAutoClean));
+            lines.Add(L.Format("Phrase.AutoClean", State(a.EnableAutoClean), State(b.EnableAutoClean)));
         if (a.AutoCleanIntervalMinutes != b.AutoCleanIntervalMinutes)
-            lines.Add(L.Get("Z2e0cc45adb") + a.AutoCleanIntervalMinutes + " / " + b.AutoCleanIntervalMinutes);
+            lines.Add(L.Format("Phrase.Interval", a.AutoCleanIntervalMinutes, b.AutoCleanIntervalMinutes));
         if (a.IgnoreRecentModifiedMinutes != b.IgnoreRecentModifiedMinutes)
-            lines.Add(L.Get("Z254e2325c3") + a.IgnoreRecentModifiedMinutes + " / " + b.IgnoreRecentModifiedMinutes);
-        var leftNames = string.Join(L.Get("Z611e057fbc"), a.WhiteListNames ?? new List<string>());
-        var rightNames = string.Join(L.Get("Z611e057fbc"), b.WhiteListNames ?? new List<string>());
+            lines.Add(L.Format("Phrase.RecentChangeProtection", a.IgnoreRecentModifiedMinutes, b.IgnoreRecentModifiedMinutes));
+        var leftNames = string.Join(L.Get("Phrase.Phrase6"), a.WhiteListNames ?? new List<string>());
+        var rightNames = string.Join(L.Get("Phrase.Phrase6"), b.WhiteListNames ?? new List<string>());
         if (!string.Equals(leftNames, rightNames, StringComparison.Ordinal))
-            lines.Add(L.Get("Z733412fb96") + (leftNames.Length == 0 ? L.Get("Z82ca4a6ba6") : leftNames) + " / " + (rightNames.Length == 0 ? L.Get("Z82ca4a6ba6") : rightNames));
-        return lines.Count == 0 ? L.Get("Zabbc6b3aab") : string.Join(Environment.NewLine, lines);
+            lines.Add(L.Format("Phrase.Whitelist", (leftNames.Length == 0 ? L.Get("Phrase.Empty") : leftNames), (rightNames.Length == 0 ? L.Get("Phrase.Empty") : rightNames)));
+        return lines.Count == 0 ? L.Get("Phrase.TheseTwoSettingsHaveTheSame") : string.Join(Environment.NewLine, lines);
     }
 
-    private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? L.Get("Z55a04b58cd") : value;
+    private static string Display(string? value) => string.IsNullOrWhiteSpace(value) ? L.Get("Phrase.NotSet") : value;
 
-    private static string State(bool value) => value ? L.Get("Z256783b7d4") : L.Get("Z6c14bd7f6f");
+    private static string State(bool value) => value ? L.Get("Phrase.On") : L.Get("Phrase.Close");
 
     private static string Sha256(string path)
     {

@@ -407,7 +407,7 @@ public static class NativeFileSystem
             var result = GetNamedSecurityInfo(source, SeFileObject, DaclSecurityInformation, out _, out _, out var dacl, out _, out descriptor);
             if (result != 0 || dacl == IntPtr.Zero)
             {
-                error = L.Get("Z754d303c47");
+                error = L.Get("Phrase.CouldNotReadTheSourceAccess");
                 return false;
             }
 
@@ -415,14 +415,14 @@ public static class NativeFileSystem
             result = SetNamedSecurityInfo(destination, SeFileObject, DaclSecurityInformation | ProtectedDaclSecurityInformation, IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
             if (result != 0 || string.IsNullOrEmpty(before))
             {
-                error = L.Get("Z2951399b0d") + result;
+                error =L.Format("Phrase.CouldNotWriteTheDestinationAccess", result);
                 return false;
             }
 
             var after = GetDaclDigest(destination);
             if (!string.Equals(before, after, StringComparison.Ordinal))
             {
-                error = L.Get("Z6e685d21f7");
+                error = L.Get("Phrase.TheDestinationAccessControlListDoes");
                 return false;
             }
 
@@ -548,52 +548,52 @@ public static class NativeFileSystem
     {
         DeleteDiagnosis.Clear();
         if (string.IsNullOrWhiteSpace(expectedHash) || expectedLength < 0)
-            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"));
+            return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotOpenASafeHandle"));
         if (RequiresZoneHandle(expectedZone))
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z29ff620ee7"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.AlternateDataStreamsChanged"));
 
         using var sourceHandle = OpenShare(source, GenericRead | DeleteAccess, 0, directory: false);
         if (sourceHandle.IsInvalid)
             return OpenFailure(CleanupSide.Source);
         using var sourceLock = RangeLock.TryAcquire(sourceHandle);
         if (sourceLock == null)
-            return Note(LockedDeleteResult.Unavailable, L.Get("Z9f310f18f5"));
+            return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.FileInUse"));
         if (!TryDescribe(sourceHandle, out var sourceActual, out var sourceLength, out var sourceReparse))
-            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"));
+            return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotOpenASafeHandle"));
         if (sourceReparse)
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z255989516e"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.TheSourceIsAReparsePoint"));
         if (sourceActual != sourceIdentity)
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z967d1301c1"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.FileIdentityDoesNotMatch"));
         if (sourceLength != expectedLength)
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z78d7407b24"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.FileContentChanged"));
 
         using var destinationHandle = OpenShare(destination, GenericRead, 0, directory: false);
         if (destinationHandle.IsInvalid)
             return OpenFailure(CleanupSide.Destination);
         using var destinationLock = RangeLock.TryAcquire(destinationHandle);
         if (destinationLock == null)
-            return Note(LockedDeleteResult.Unavailable, L.Get("Z9f310f18f5"));
+            return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.FileInUse"));
         if (!TryDescribe(destinationHandle, out var destinationActual, out var destinationLength, out var destinationReparse))
-            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"));
+            return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotOpenASafeHandle"));
         if (destinationReparse || destinationActual != destinationIdentity)
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z66b645a41a"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.DestinationIdentityDoesNotMatch"));
         if (destinationLength != expectedLength)
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z78d7407b24"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.FileContentChanged"));
 
         if (!HashMatches(sourceHandle, expectedHash, cancellationToken) || !HashMatches(destinationHandle, expectedHash, cancellationToken))
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z78d7407b24"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.FileContentChanged"));
 
         if (!LockedMetadataMatches(sourceHandle, expectedZone, expectedAcl, null, CleanupSide.Source))
             return LockedDeleteResult.ContentChanged;
         if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, CleanupSide.Destination))
             return LockedDeleteResult.ContentChanged;
         if (!AncestorsStable(source) || !AncestorsStable(destination))
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Ze22322d4fb"));
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.TheSourceOrDestinationPathChanged"));
 
         var marked = MarkDelete(sourceHandle);
         return marked.Marked
             ? LockedDeleteResult.Deleted
-            : Note(LockedDeleteResult.Unavailable, L.Get("Zf5d8f7a100") + marked.Describe(), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
+            : Note(LockedDeleteResult.Unavailable,L.Format("Phrase.OtherNativeWindowsError2", marked.Describe()), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
     }
 
     public static LockedDeleteResult TryDeleteFileIfTreeHash(string path, string expectedTreeHash, CancellationToken cancellationToken)
@@ -622,7 +622,7 @@ public static class NativeFileSystem
         if (!string.Equals(tree, expectedTreeHash, StringComparison.OrdinalIgnoreCase))
             return LockedDeleteResult.ContentChanged;
         var marked = MarkDelete(handle);
-        return marked.Marked ? LockedDeleteResult.Deleted : Note(LockedDeleteResult.Unavailable, L.Get("Zf5d8f7a100") + marked.Describe(), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
+        return marked.Marked ? LockedDeleteResult.Deleted : Note(LockedDeleteResult.Unavailable,L.Format("Phrase.OtherNativeWindowsError", marked.Describe()), CodeForWin32(marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32), marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32);
     }
 
     public static StreamQueryResult QueryStreams(string path)
@@ -637,12 +637,12 @@ public static class NativeFileSystem
             directory = false;
         }
 
-        var kind = directory ? L.Get("Z41e5243e2d") : L.Get("Z49deaf7da2");
+        var kind = directory ? L.Get("Phrase.Folder") : L.Get("Phrase.File");
         using var handle = OpenShare(path, GenericRead, FileShareAll, directory);
         if (handle.IsInvalid)
         {
             var error = Marshal.GetLastWin32Error();
-            return new StreamQueryResult(0, 0, kind, L.Get("Z8875cf9eb0") + error, false, Array.Empty<string>());
+            return new StreamQueryResult(0, 0, kind,L.Format("Phrase.CouldNotOpenWin32", error), false, Array.Empty<string>());
         }
 
         var read = ReadStreams(handle);
@@ -671,13 +671,13 @@ public static class NativeFileSystem
         string expectedZone,
         string expectedAcl,
         string relative)
-        => CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, relative, L.Get("Zaf7ce0ca55"));
+        => CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, relative, L.Get("Phrase.PreDeleteInspection"));
 
     public static LockedDeleteResult TryDeleteEmptyDirectory(string path, FileIdentity expected)
     {
         _ = path;
         _ = expected;
-        return Note(LockedDeleteResult.Unavailable, L.Get("Z5c5ff4c34b"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Z105b19b8eb"), CleanupSide.Source);
+        return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.LeftoverFoldersAreInspectedOnlyAnd"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Phrase.ExtraCleanup"), CleanupSide.Source);
     }
 
     public static LockedDeleteResult TryDeleteDirectoryIfUnchanged(
@@ -688,7 +688,7 @@ public static class NativeFileSystem
         string expectedZone,
         string expectedAcl)
     {
-        var ready = CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, string.Empty, L.Get("Z8f41ff6b6f"));
+        var ready = CheckDirectory(path, expected, destination, destinationIdentity, expectedZone, expectedAcl, string.Empty, L.Get("Phrase.FinalDelete"));
         if (ready != LockedDeleteResult.Ready)
             return ready;
 
@@ -697,23 +697,23 @@ public static class NativeFileSystem
         try
         {
             if (handle.IsInvalid)
-                return OpenFailure(CleanupSide.Source, L.Get("Z8f41ff6b6f"));
+                return OpenFailure(CleanupSide.Source, L.Get("Phrase.FinalDelete"));
             if (destinationHandle.IsInvalid)
-                return OpenFailure(CleanupSide.Destination, L.Get("Z8f41ff6b6f"));
+                return OpenFailure(CleanupSide.Destination, L.Get("Phrase.FinalDelete"));
             if (!TryDescribe(handle, out var actual, out _, out var reparse))
-                return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotOpenASafeHandle"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Phrase.FinalDelete"), CleanupSide.Source);
             if (reparse || actual != expected)
-                return Note(LockedDeleteResult.ContentChanged, L.Get("Z967d1301c1"), CleanupCodes.SourceIdentityChanged, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.FileIdentityDoesNotMatch"), CleanupCodes.SourceIdentityChanged, 0, L.Get("Phrase.FinalDelete"), CleanupSide.Source);
             if (!TryDescribe(destinationHandle, out var destinationActual, out _, out var destinationReparse))
-                return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Destination);
+                return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotOpenASafeHandle"), CleanupCodes.UnknownCleanupFailure, 0, L.Get("Phrase.FinalDelete"), CleanupSide.Destination);
             if (destinationReparse || destinationActual != destinationIdentity)
-                return Note(LockedDeleteResult.ContentChanged, L.Get("Z66b645a41a"), CleanupCodes.DestinationMetadataChanged, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Destination);
-            if (!LockedMetadataMatches(handle, expectedZone, expectedAcl, null, CleanupSide.Source, path, true, L.Get("Z8f41ff6b6f")))
+                return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.DestinationIdentityDoesNotMatch"), CleanupCodes.DestinationMetadataChanged, 0, L.Get("Phrase.FinalDelete"), CleanupSide.Destination);
+            if (!LockedMetadataMatches(handle, expectedZone, expectedAcl, null, CleanupSide.Source, path, true, L.Get("Phrase.FinalDelete")))
                 return LockedDeleteResult.ContentChanged;
-            if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, CleanupSide.Destination, destination, true, L.Get("Z8f41ff6b6f")))
+            if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, CleanupSide.Destination, destination, true, L.Get("Phrase.FinalDelete")))
                 return LockedDeleteResult.ContentChanged;
             if (!AncestorsStable(path) || !AncestorsStable(destination))
-                return Note(LockedDeleteResult.ContentChanged, L.Get("Ze22322d4fb"), CleanupCodes.SourceIdentityChanged, 0, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.TheSourceOrDestinationPathChanged"), CleanupCodes.SourceIdentityChanged, 0, L.Get("Phrase.FinalDelete"), CleanupSide.Source);
 
             var marked = MarkDelete(handle);
             handle.Dispose();
@@ -721,20 +721,20 @@ public static class NativeFileSystem
             if (!marked.Marked)
             {
                 var win32 = marked.ClassicCalled ? marked.ClassicWin32 : marked.ExtendedWin32;
-                return Note(LockedDeleteResult.Unavailable, L.Get("Z2e763da90d") + marked.Describe(), CodeForWin32(win32), win32, L.Get("Z8f41ff6b6f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.Unavailable,L.Format("Phrase.FolderDeleteFailed", marked.Describe()), CodeForWin32(win32), win32, L.Get("Phrase.FinalDelete"), CleanupSide.Source);
             }
 
             if (TryConfirmAbsent(path, out var gone))
                 return LockedDeleteResult.Deleted;
             if (gone is 32 or 33)
-                return Note(LockedDeleteResult.Unavailable, L.Get("Zc6bfaa92be") + gone, CleanupCodes.SourceDirectoryBusy, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.Unavailable,L.Format("Phrase.TheDeleteMarkIsSetBut", gone), CleanupCodes.SourceDirectoryBusy, gone, L.Get("Phrase.DeleteConfirmation"), CleanupSide.Source);
             if (gone == 303)
-                return Note(LockedDeleteResult.Unavailable, L.Get("Z8c19b0a0bb"), CleanupCodes.DeletePending, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.DeletePendingWin32303"), CleanupCodes.DeletePending, gone, L.Get("Phrase.DeleteConfirmation"), CleanupSide.Source);
             if (gone == 5)
-                return Note(LockedDeleteResult.Unavailable, L.Get("Zf96ad4ca28"), CleanupCodes.SourceAccessDenied, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotConfirmTheFolderIs2"), CleanupCodes.SourceAccessDenied, gone, L.Get("Phrase.DeleteConfirmation"), CleanupSide.Source);
             if (gone == 0)
-                return Note(LockedDeleteResult.Unavailable, L.Get("Z13e6c26ff5"), CleanupCodes.EmptyDirectoryRemaining, 0, L.Get("Z726b6ec55f"), CleanupSide.Source);
-            return Note(LockedDeleteResult.Unavailable, L.Get("Ze8a60024c3") + gone + " " + marked.Describe(), CleanupCodes.UnknownCleanupFailure, gone, L.Get("Z726b6ec55f"), CleanupSide.Source);
+                return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.TheDeleteMarkIsSetBut2"), CleanupCodes.EmptyDirectoryRemaining, 0, L.Get("Phrase.DeleteConfirmation"), CleanupSide.Source);
+            return Note(LockedDeleteResult.Unavailable,L.Format("Phrase.CouldNotConfirmTheFolderIs", gone, marked.Describe()), CleanupCodes.UnknownCleanupFailure, gone, L.Get("Phrase.DeleteConfirmation"), CleanupSide.Source);
         }
         finally
         {
@@ -754,7 +754,7 @@ public static class NativeFileSystem
         string stage)
     {
         if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(destination))
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z7e9675dc93"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.ThePathIsNotValid"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         try
         {
             _ = Path.GetFullPath(path);
@@ -762,7 +762,7 @@ public static class NativeFileSystem
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Z7e9675dc93"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.ThePathIsNotValid"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         }
 
         using var handle = OpenShare(path, GenericRead | DeleteAccess, 0, directory: true);
@@ -772,19 +772,19 @@ public static class NativeFileSystem
         if (destinationHandle.IsInvalid)
             return OpenFailure(CleanupSide.Destination, stage, relative);
         if (!TryDescribe(handle, out var actual, out _, out var reparse))
-            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, stage, CleanupSide.Source, relative);
+            return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotOpenASafeHandle"), CleanupCodes.UnknownCleanupFailure, 0, stage, CleanupSide.Source, relative);
         if (reparse || actual != expected)
-            return Note(LockedDeleteResult.ContentChanged, reparse ? L.Get("Z255989516e") : L.Get("Z967d1301c1"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
+            return Note(LockedDeleteResult.ContentChanged, reparse ? L.Get("Phrase.TheSourceIsAReparsePoint") : L.Get("Phrase.FileIdentityDoesNotMatch"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         if (!TryDescribe(destinationHandle, out var destinationActual, out _, out var destinationReparse))
-            return Note(LockedDeleteResult.Unavailable, L.Get("Zaaa92fade9"), CleanupCodes.UnknownCleanupFailure, 0, stage, CleanupSide.Destination, relative);
+            return Note(LockedDeleteResult.Unavailable, L.Get("Phrase.CouldNotOpenASafeHandle"), CleanupCodes.UnknownCleanupFailure, 0, stage, CleanupSide.Destination, relative);
         if (destinationReparse || destinationActual != destinationIdentity)
-            return Note(LockedDeleteResult.ContentChanged, destinationReparse ? L.Get("Zc494960c92") : L.Get("Z66b645a41a"), CleanupCodes.DestinationMetadataChanged, 0, stage, CleanupSide.Destination, relative);
+            return Note(LockedDeleteResult.ContentChanged, destinationReparse ? L.Get("Phrase.TheDestinationIsAReparsePoint") : L.Get("Phrase.DestinationIdentityDoesNotMatch"), CleanupCodes.DestinationMetadataChanged, 0, stage, CleanupSide.Destination, relative);
         if (!LockedMetadataMatches(handle, expectedZone, expectedAcl, null, CleanupSide.Source, path, true, stage, relative))
             return LockedDeleteResult.ContentChanged;
         if (!LockedMetadataMatches(destinationHandle, expectedZone, expectedAcl, null, CleanupSide.Destination, destination, true, stage, relative))
             return LockedDeleteResult.ContentChanged;
         if (!AncestorsStable(path) || !AncestorsStable(destination))
-            return Note(LockedDeleteResult.ContentChanged, L.Get("Ze22322d4fb"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
+            return Note(LockedDeleteResult.ContentChanged, L.Get("Phrase.TheSourceOrDestinationPathChanged"), CleanupCodes.SourceIdentityChanged, 0, stage, CleanupSide.Source, relative);
         return LockedDeleteResult.Ready;
     }
 
@@ -831,7 +831,7 @@ public static class NativeFileSystem
     {
         if (string.IsNullOrWhiteSpace(expectedZone) || expectedZone == "?" || string.IsNullOrWhiteSpace(expectedAcl) || expectedAcl == "?")
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Ze0d82d496f"), stage, side, relative, 0);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Phrase.CouldNotCheckAclsOrAlternate"), stage, side, relative, 0);
             return false;
         }
 
@@ -846,7 +846,7 @@ public static class NativeFileSystem
         var read = ReadStreams(handle);
         if (read.Names == null)
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, (directory ? L.Get("Z41e5243e2d") : L.Get("Z49deaf7da2")) + L.Get("Zdfa1860286") + read.Reason, stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown,L.Format("Phrase.CouldNotReadAlternateDataStreams", (directory ? L.Get("Phrase.Folder") : L.Get("Phrase.File")), read.Reason), stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
@@ -861,20 +861,20 @@ public static class NativeFileSystem
                 continue;
             }
 
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Zd61886d9fa") + name, stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown,L.Format("Phrase.UnknownAlternateDataStream", name), stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
         if (expectedZone == "-")
         {
             if (hasZone)
-                DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Z29ff620ee7"), stage, side, relative, 0, read.Status, read.Length);
+                DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Phrase.AlternateDataStreamsChanged"), stage, side, relative, 0, read.Status, read.Length);
             return !hasZone;
         }
 
         if (!hasZone)
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Z29ff620ee7"), stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Phrase.AlternateDataStreamsChanged"), stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
@@ -885,7 +885,7 @@ public static class NativeFileSystem
             token = ZoneToken(zonePath);
         if (token == null || token == "?" || !string.Equals(token, expectedZone, StringComparison.Ordinal))
         {
-            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Z29ff620ee7"), stage, side, relative, 0, read.Status, read.Length);
+            DeleteDiagnosis.Set(CleanupCodes.DirectoryStreamUnknown, L.Get("Phrase.AlternateDataStreamsChanged"), stage, side, relative, 0, read.Status, read.Length);
             return false;
         }
 
@@ -952,17 +952,17 @@ public static class NativeFileSystem
                     if (next <= capacity)
                         next = capacity * 2;
                     if (next > 1024 * 1024)
-                        return new StreamRead(null, status, length, L.Get("Z57817e2232"));
+                        return new StreamRead(null, status, length, L.Get("Phrase.TheBufferIsTooSmall"));
                     capacity = next;
                     continue;
                 }
 
                 if (status != 0)
-                    return new StreamRead(null, status, length, L.Get("Z831d96602b"));
+                    return new StreamRead(null, status, length, L.Get("Phrase.NtqueryinformationfileFailed"));
                 if (length <= 0)
-                    return new StreamRead(new List<string>(), status, 0, L.Get("Zbe866cdc7f"));
+                    return new StreamRead(new List<string>(), status, 0, L.Get("Phrase.NoNamedAlternateDataStreams"));
                 if (length > capacity)
-                    return new StreamRead(null, status, length, L.Get("Z74814b8e9b"));
+                    return new StreamRead(null, status, length, L.Get("Phrase.TheReturnedLengthExceedsTheBuffer"));
 
                 var names = new List<string>();
                 var offset = 0;
@@ -972,7 +972,7 @@ public static class NativeFileSystem
                     var next = Marshal.ReadInt32(buffer, offset);
                     var nameLength = Marshal.ReadInt32(buffer, offset + 4);
                     if (nameLength < 0 || nameLength > 2048 || offset + 24 + nameLength > limit)
-                        return new StreamRead(null, status, length, L.Get("Zc623f1d9f9"));
+                        return new StreamRead(null, status, length, L.Get("Phrase.TheReturnedDataCouldNotBe"));
                     if (nameLength > 0)
                     {
                         var name = Marshal.PtrToStringUni(IntPtr.Add(buffer, offset + 24), nameLength / 2);
@@ -981,13 +981,13 @@ public static class NativeFileSystem
                     }
 
                     if (next == 0)
-                        return new StreamRead(names, status, length, names.Count == 0 ? L.Get("Zbe866cdc7f") : L.Get("Z54e51835bc"));
+                        return new StreamRead(names, status, length, names.Count == 0 ? L.Get("Phrase.NoNamedAlternateDataStreams") : L.Get("Phrase.NamedStreamsWereRead"));
                     if (next < 24)
-                        return new StreamRead(null, status, length, L.Get("Zc623f1d9f9"));
+                        return new StreamRead(null, status, length, L.Get("Phrase.TheReturnedDataCouldNotBe"));
                     offset += next;
                 }
 
-                return new StreamRead(null, status, length, L.Get("Zc623f1d9f9"));
+                return new StreamRead(null, status, length, L.Get("Phrase.TheReturnedDataCouldNotBe"));
             }
             finally
             {
@@ -995,7 +995,7 @@ public static class NativeFileSystem
             }
         }
 
-        return new StreamRead(null, unchecked((int)0xC0000004), 0, L.Get("Z57817e2232"));
+        return new StreamRead(null, unchecked((int)0xC0000004), 0, L.Get("Phrase.TheBufferIsTooSmall"));
     }
 
     private static SafeFileHandle OpenNoWriteShare(string path, uint access, bool directory)
@@ -1113,8 +1113,11 @@ public static class NativeFileSystem
         public int ClassicWin32 { get; init; }
 
         public string Describe()
-            => "FileDispositionInfoEx " + (ExtendedCalled ? (ExtendedOk ? L.Get("Z5941f6e7eb") : L.Get("Z23b108c0c6") + ExtendedWin32) : L.Get("Zf7dffa1724"))
-               + L.Get("Z1191203f87") + (ClassicCalled ? (ClassicOk ? L.Get("Z5941f6e7eb") : L.Get("Z23b108c0c6") + ClassicWin32) : L.Get("Zf7dffa1724"));
+            => L.Format(
+                "Phrase.Filedispositioninfo",
+                "FileDispositionInfoEx ",
+                ExtendedCalled ? (ExtendedOk ? L.Get("Phrase.SucceededWin320") : L.Format("Phrase.FailedWin322", ExtendedWin32)) : L.Get("Phrase.NotCalled"),
+                ClassicCalled ? (ClassicOk ? L.Get("Phrase.SucceededWin320") : L.Format("Phrase.FailedWin32", ClassicWin32)) : L.Get("Phrase.NotCalled"));
     }
 
     private static MarkOutcome MarkDelete(SafeFileHandle handle)

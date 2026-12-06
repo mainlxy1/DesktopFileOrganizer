@@ -7,7 +7,7 @@ public sealed class FrmVisualGallery : Form
 {
     public FrmVisualGallery()
     {
-        Text = L.Get("Z21849a88bd");
+        Text = L.Get("Phrase.RoundedControlCheck");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         ClientSize = new Size(980, 720);
@@ -22,9 +22,9 @@ public sealed class FrmVisualGallery : Form
             Padding = new Padding(16),
             BackColor = UiTheme.AppBack
         };
-        root.Controls.Add(Row(UiTheme.AppBack, L.Get("Z973d15a02e")));
-        root.Controls.Add(Row(Color.White, L.Get("Zd8add190aa")));
-        root.Controls.Add(Row(UiTheme.Selected, L.Get("Z91dc1ea965")));
+        root.Controls.Add(Row(UiTheme.AppBack, L.Get("Phrase.LightGrayBackground")));
+        root.Controls.Add(Row(Color.White, L.Get("Phrase.WhiteBackground")));
+        root.Controls.Add(Row(UiTheme.Selected, L.Get("Phrase.LightBlueBackground")));
         root.Controls.Add(Extras());
         Controls.Add(root);
         Load += (_, _) =>
@@ -38,28 +38,28 @@ public sealed class FrmVisualGallery : Form
     {
         var panel = new Panel { Height = 168, BackColor = back, Margin = new Padding(0, 0, 0, 12), Padding = new Padding(12) };
         var title = new Label { Text = caption, AutoSize = true, ForeColor = UiTheme.Muted, Location = new Point(12, 8), BackColor = back };
-        var normal = Button(L.Get("Z7cda072d45"), ButtonTone.Neutral, 12, 36);
-        var primary = Button(L.Get("Zed8d91c17e"), ButtonTone.Primary, 110, 36);
-        var success = Button(L.Get("Z8c9f57885d"), ButtonTone.Success, 230, 36);
-        var disabled = Button(L.Get("Zbe70be5a2e"), ButtonTone.Neutral, 360, 36);
+        var normal = Button(L.Get("Phrase.Normal"), ButtonTone.Neutral, 12, 36);
+        var primary = Button(L.Get("Phrase.ScanDesktop"), ButtonTone.Primary, 110, 36);
+        var success = Button(L.Get("Phrase.OrganizeSelected"), ButtonTone.Success, 230, 36);
+        var disabled = Button(L.Get("Phrase.Disabled"), ButtonTone.Neutral, 360, 36);
         disabled.Enabled = false;
-        var hover = Button(L.Get("Zd8b1e3aa8c"), ButtonTone.Neutral, 460, 36);
+        var hover = Button(L.Get("Phrase.Hover"), ButtonTone.Neutral, 460, 36);
         hover.ShowState(true, false);
-        var pressed = Button(L.Get("Z549b9cc8e2"), ButtonTone.Primary, 560, 36);
+        var pressed = Button(L.Get("Phrase.Pressed"), ButtonTone.Primary, 560, 36);
         pressed.ShowState(false, true);
-        var focused = Button(L.Get("Z18c68812a4"), ButtonTone.Neutral, 680, 36);
+        var focused = Button(L.Get("Phrase.Focus"), ButtonTone.Neutral, 680, 36);
         var card = new RoundedPanel { Location = new Point(12, 84), Size = new Size(160, 68), BackColor = Color.White };
         card.Controls.Add(new Label { Text = "26", Font = UiTheme.Stat, ForeColor = UiTheme.Primary, Location = new Point(12, 4), AutoSize = true, BackColor = Color.Transparent });
-        card.Controls.Add(new Label { Text = L.Get("Z03f88d3049"), ForeColor = UiTheme.Muted, Location = new Point(12, 28), AutoSize = true, BackColor = Color.Transparent });
-        var box = new TextBox { PlaceholderText = L.Get("Z4b37c321a2"), BorderStyle = BorderStyle.None, BackColor = Color.White, Width = 140 };
+        card.Controls.Add(new Label { Text = L.Get("Phrase.Ready"), ForeColor = UiTheme.Muted, Location = new Point(12, 28), AutoSize = true, BackColor = Color.Transparent });
+        var box = new TextBox { PlaceholderText = L.Get("Phrase.SearchByName"), BorderStyle = BorderStyle.None, BackColor = Color.White, Width = 140 };
         var host = new RoundedHost { Location = new Point(180, 88), Width = 180, ShowSearchIcon = true };
         host.Place(box);
         var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 120 };
-        combo.Items.AddRange(new object[] { L.Get("Z1a4c26d92d"), L.Get("Z88b5b1bc13"), L.Get("Ze7057fb565") });
+        combo.Items.AddRange(new object[] { L.Get("Phrase.AllStatuses"), L.Get("Phrase.ReadyToMove"), L.Get("Phrase.Protected2") });
         combo.SelectedIndex = 0;
         var comboHost = new RoundedHost { Location = new Point(380, 88), Width = 140 };
         comboHost.Place(combo);
-        var toggle = new ModernToggle { Text = L.Get("Zb3ed4ef445"), Location = new Point(540, 92), Width = 180, BackColor = back };
+        var toggle = new ModernToggle { Text = L.Get("Phrase.EnableAutoClean"), Location = new Point(540, 92), Width = 180, BackColor = back };
         panel.Controls.AddRange(new Control[] { title, normal, primary, success, disabled, hover, pressed, focused, card, host, comboHost, toggle });
         panel.Controls.Add(focused);
         focused.TabIndex = 0;
@@ -74,13 +74,13 @@ public sealed class FrmVisualGallery : Form
     private Control Extras()
     {
         var panel = new Panel { Height = 120, BackColor = UiTheme.AppBack };
-        var pill = new StatusPill { Text = L.Get("Z88b5b1bc13"), Location = new Point(12, 16) };
+        var pill = new StatusPill { Text = L.Get("Phrase.ReadyToMove"), Location = new Point(12, 16) };
         var progress = new ScanProgressBar { Location = new Point(120, 24), Width = 220, Indeterminate = false, Maximum = 100, Value = 40 };
-        var check = new CheckBox { Text = L.Get("Z3740bd9f73"), Location = new Point(360, 20), AutoSize = true, ForeColor = UiTheme.Text };
-        var migration = UiTheme.LightButton(L.Get("Z6d156a56a1"));
+        var check = new CheckBox { Text = L.Get("Phrase.SelectedOnly"), Location = new Point(360, 20), AutoSize = true, ForeColor = UiTheme.Text };
+        var migration = UiTheme.LightButton(L.Get("Phrase.SettingsWindow"));
         migration.Location = new Point(500, 12);
         migration.Click += (_, _) => ShowMigration();
-        var detail = UiTheme.LightButton(L.Get("Zd3f88ada6d"));
+        var detail = UiTheme.LightButton(L.Get("Phrase.DetailWindow"));
         detail.Location = new Point(620, 12);
         detail.Click += (_, _) => ShowDetail();
         panel.Controls.AddRange(new Control[] { pill, progress, check, migration, detail });
@@ -91,7 +91,7 @@ public sealed class FrmVisualGallery : Form
     {
         using var dialog = new Form
         {
-            Text = L.Get("Zec0dea6d44"),
+            Text = L.Get("Phrase.OlderSettingsWereFound"),
             ClientSize = new Size(720, 420),
             StartPosition = FormStartPosition.CenterParent,
             Font = UiTheme.Ui,
@@ -105,15 +105,15 @@ public sealed class FrmVisualGallery : Form
         {
             Dock = DockStyle.Top,
             Height = 48,
-            Text = L.Get("Z65e660386f"),
+            Text = L.Get("Phrase.TwoOldSettingsWereFoundCarrying"),
             Padding = new Padding(16, 12, 16, 0)
         };
         var list = new ListBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None };
-        list.Items.Add(L.Get("Zd22ea5d259"));
-        list.Items.Add(L.Get("Z04bb4db108"));
-        var detailBox = new TextBox { Dock = DockStyle.Bottom, Height = 90, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, Text = L.Get("Zd0714aa999") };
-        var skip = UiTheme.LightButton(L.Get("Z1b4cc4896e"));
-        var use = UiTheme.PrimaryButton(L.Get("Z01d7b56b93"));
+        list.Items.Add(L.Get("Phrase.IsolatedSampleAAutoCleanIs"));
+        list.Items.Add(L.Get("Phrase.IsolatedSampleBRunAtStartup"));
+        var detailBox = new TextBox { Dock = DockStyle.Bottom, Height = 90, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, Text = L.Get("Phrase.NothingIsSelectedTheProgramWill") };
+        var skip = UiTheme.LightButton(L.Get("Phrase.NotNow"));
+        var use = UiTheme.PrimaryButton(L.Get("Phrase.UseSelectedSettings"));
         skip.DialogResult = DialogResult.Cancel;
         use.DialogResult = DialogResult.OK;
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 48, Padding = new Padding(12), BackColor = UiTheme.AppBack };
@@ -139,7 +139,7 @@ public sealed class FrmVisualGallery : Form
             SourcePath = @"E:\_dfo_tests\sample\mix-00.pdf",
             PlannedTargetPath = @"E:\_dfo_tests\sample\archive\mix-00.pdf",
             TargetPath = @"E:\_dfo_tests\sample\archive\mix-00.pdf",
-            Remark = L.Get("Ze3324da042"),
+            Remark = L.Get("Phrase.IsolatedSample"),
             MoveMethod = MoveMethod.CrossVolumeVerifiedCopy
         });
         dialog.ShowDialog(this);

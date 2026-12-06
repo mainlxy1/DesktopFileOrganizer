@@ -101,7 +101,7 @@ internal static class LaunchOptionsParser
             {
                 if (!int.TryParse(arg["--hold-ms=".Length..], out var parsed))
                 {
-                    error = L.Get("Z41f7e5d633") + arg;
+                    error =L.Format("Phrase.UnrecognizedArgument2", arg);
                     break;
                 }
 
@@ -109,37 +109,37 @@ internal static class LaunchOptionsParser
             }
             else
             {
-                error = L.Get("Z41f7e5d633") + arg;
+                error =L.Format("Phrase.UnrecognizedArgument", arg);
                 break;
             }
         }
 
         if (string.IsNullOrEmpty(error) && mutex != null && !automation && !probe)
-            error = L.Get("Zc4e7f4e4cf");
+            error = L.Get("Phrase.ANormalLaunchCannotUseA");
         else if ((hold > 0 || ack != null) && !automation && !probe)
-            error = L.Get("Z8d213308ea");
+            error = L.Get("Phrase.ANormalLaunchCannotUseTest");
         else if (automation && !(hasData || (hasConfig && hasLogs)))
-            error = L.Get("Z64b29508c9");
+            error = L.Get("Phrase.TestModeRequiresAnIsolatedData");
         else if (automation && string.IsNullOrWhiteSpace(dumpSettings) && !hasSource)
-            error = L.Get("Z1d7782c5b0");
+            error = L.Get("Phrase.TestModeRequiresAnIsolatedSource");
         else if (hasData && !AppRuntime.IsAbsolute(data))
-            error = L.Get("Z41262154c9");
+            error = L.Get("Phrase.TheDataDirectoryIsInvalidStartup");
         else if (hasConfig && !AppRuntime.IsAbsolute(config))
-            error = L.Get("Z7de75637cf");
+            error = L.Get("Phrase.TheConfigDirectoryIsInvalidStartup");
         else if (hasLogs && !AppRuntime.IsAbsolute(logs))
-            error = L.Get("Zfa2ab85ced");
+            error = L.Get("Phrase.TheLogDirectoryIsInvalidStartup");
         else if (hasSource && !AppRuntime.IsAbsolute(source))
-            error = L.Get("Ze869671373");
+            error = L.Get("Phrase.TheSourceDirectoryIsInvalidStartup");
         else if (hasData && (hasConfig || hasLogs))
-            error = L.Get("Z4169133232");
+            error = L.Get("Phrase.DoNotSetADataDirectory");
         else if ((hasConfig || hasLogs) && !(hasConfig && hasLogs))
-            error = L.Get("Zfd2c4e92ac");
+            error = L.Get("Phrase.AnIsolatedLaunchMustSetBoth");
         else if (!string.IsNullOrWhiteSpace(crashStage) && (!hasData && !(hasConfig && hasLogs) || !AppRuntime.IsAbsolute(crashFile)))
-            error = L.Get("Z9ee10b0b7c");
+            error = L.Get("Phrase.TheCrashExitTestRequiresAn");
         else if (!string.IsNullOrWhiteSpace(dumpSettings) && !AppRuntime.IsAbsolute(dumpSettings))
-            error = L.Get("Z4e89573613");
+            error = L.Get("Phrase.TheSettingsExportPathIsInvalid");
         else if (exerciseSave && !(hasData || (hasConfig && hasLogs)))
-            error = L.Get("Zed890558db");
+            error = L.Get("Phrase.TheSaveSettingsTestRequiresAn");
 
         if (!automation)
             source = null;

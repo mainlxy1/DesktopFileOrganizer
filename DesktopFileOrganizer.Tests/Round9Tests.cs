@@ -168,7 +168,7 @@ public class Round9Tests
 
                         preview.PerformClick();
                         var start = Environment.TickCount64;
-                        while (preview.Text != L.Get("Zed8d91c17e") || !preview.Enabled)
+                        while (preview.Text != L.Get("Phrase.ScanDesktop") || !preview.Enabled)
                         {
                             Application.DoEvents();
                             if (Environment.TickCount64 - start > 60000)

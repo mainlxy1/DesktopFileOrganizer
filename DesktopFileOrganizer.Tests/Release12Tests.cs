@@ -56,7 +56,7 @@ public class ResourceCompletenessTests
         }
     }
 
-    private static Dictionary<string, string> Load(string name)
+    internal static Dictionary<string, string> Load(string name)
     {
         var path = Path.Combine(RepoRoot(), "DesktopFileOrganizer", "Strings", name);
         var document = XDocument.Load(path);
@@ -98,6 +98,35 @@ public class NoCjkInSourceTests
         }
 
         Assert.Empty(hits);
+    }
+
+    [Fact]
+    public void Resource_names_are_readable_and_sentences_are_not_glued()
+    {
+        var english = ResourceCompletenessTests.Load("Strings.resx");
+        Assert.DoesNotContain(english.Keys, key => Regex.IsMatch(key, "^Z[0-9a-f]{10}$"));
+        var glue = new Regex(@"L\.(Get|Format)\s*\([^;\n]*\)\s*\+|\+\s*L\.(Get|Format)\s*\(");
+        var root = ResourceCompletenessTests.RepoRoot();
+        var hits = new List<string>();
+        foreach (var file in Directory.GetFiles(root, "*.cs", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(root, file);
+            if (relative.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") || relative.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+                continue;
+            if (glue.IsMatch(File.ReadAllText(file)))
+                hits.Add(relative);
+        }
+
+        Assert.Empty(hits);
+    }
+
+    [Fact]
+    public void The_verification_culture_is_applied_when_it_is_set()
+    {
+        var name = Environment.GetEnvironmentVariable("DFO_TEST_CULTURE");
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+        Assert.Equal(CultureInfo.GetCultureInfo(name).Name, CultureInfo.CurrentUICulture.Name);
     }
 }
 
@@ -523,7 +552,7 @@ public class SingleFilePublishTest
         var data = Path.Combine(Path.GetTempPath(), "dfo-probe-" + Guid.NewGuid().ToString("N"));
         var source = Path.Combine(data, "desktop");
         Directory.CreateDirectory(source);
-        var probe = new System.Diagnostics.ProcessStartInfo(files[0], "--automation --probe-instance --data-dir \"" + data + "\" --source \"" + source + "\" --mutex-name dfo-probe-" + Guid.NewGuid().ToString("N"))
+        var probe = new System.Diagnostics.ProcessStartInfo(files[0], "--automation --probe-instance --data-dir=\"" + data + "\" --source=\"" + source + "\" --mutex-name=dfo-probe-" + Guid.NewGuid().ToString("N"))
         {
             UseShellExecute = false
         };

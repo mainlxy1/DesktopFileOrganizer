@@ -196,7 +196,7 @@ public sealed class MigrationIndex
             }
 
             if (depth < 0)
-                throw new System.Text.Json.JsonException(L.Get("Z9baa7451ec"));
+                throw new System.Text.Json.JsonException(L.Get("Phrase.TheHistoryLogHasUnbalancedBrackets"));
             if (depth != 0)
                 continue;
 
@@ -208,7 +208,7 @@ public sealed class MigrationIndex
         }
 
         if (pending.Length > 0 || inString)
-            throw new System.Text.Json.JsonException(L.Get("Z3853538d3f"));
+            throw new System.Text.Json.JsonException(L.Get("Phrase.TheHistoryLogDoesNotEnd"));
 
         return map;
     }

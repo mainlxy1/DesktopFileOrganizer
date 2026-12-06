@@ -34,7 +34,7 @@ public sealed class FrmHistory : Form
 
     private void Build()
     {
-        Text = L.Get("Zdf16debae8");
+        Text = L.Get("Phrase.History");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -84,16 +84,16 @@ public sealed class FrmHistory : Form
         _list.BorderStyle = BorderStyle.None;
         _list.BackColor = UiTheme.Card;
         _list.GridLines = false;
-        _list.Columns.Add(L.Get("Z89b4aa6364"), 150);
-        _list.Columns.Add(L.Get("Zaf90809619"), 80);
-        _list.Columns.Add(L.Get("Z62e951a692"), 120);
-        _list.Columns.Add(L.Get("Z51991a5d11"), 52);
-        _list.Columns.Add(L.Get("Z5395180221"), 72);
-        _list.Columns.Add(L.Get("Z3e3c8068bb"), 52);
-        _list.Columns.Add(L.Get("Z4d0b4688c7"), 52);
-        _list.Columns.Add(L.Get("Z26670dda42"), 280);
+        _list.Columns.Add(L.Get("Phrase.Time2"), 150);
+        _list.Columns.Add(L.Get("Phrase.Mode2"), 80);
+        _list.Columns.Add(L.Get("Phrase.Status3"), 120);
+        _list.Columns.Add(L.Get("Phrase.Succeeded2"), 52);
+        _list.Columns.Add(L.Get("Phrase.PartiallyComplete2"), 72);
+        _list.Columns.Add(L.Get("Phrase.Failed2"), 52);
+        _list.Columns.Add(L.Get("Phrase.Cancel"), 52);
+        _list.Columns.Add(L.Get("Phrase.Details2"), 280);
         _list.SelectedIndexChanged += (_, _) => ShowDetail();
-        _empty.Text = L.Get("Z47ecda8100");
+        _empty.Text = L.Get("Phrase.NoHistoryYet");
         _empty.Dock = DockStyle.Fill;
         _empty.TextAlign = ContentAlignment.MiddleCenter;
         _empty.ForeColor = UiTheme.Muted;
@@ -158,35 +158,27 @@ public sealed class FrmHistory : Form
     private string Describe(HistoryEntry entry)
     {
         if (entry.IsLegacy)
-            return L.Get("Z16b3d54b8c") + Environment.NewLine + Environment.NewLine + _history.ReadDetail(entry);
+            return L.Format("Phrase.ThisIsALegacyLogThe2", _history.ReadDetail(entry));
         var batch = _history.LoadBatch(entry.FilePath);
         if (batch == null)
             return _history.ReadDetail(entry);
         var lines = new List<string>
-        {
-            L.Get("Z32d77333df") + entry.Time.ToString("yyyy-MM-dd HH:mm:ss"),
-            L.Get("Z5ec31ce94e") + DescribeMode(entry.Mode),
-            L.Get("Zbf0ac89783") + DescribeState(entry),
-            L.Get("Z23579efd66") + CountText(entry, entry.SuccessCount),
-            L.Get("Zae41cf87d9") + CountText(entry, entry.PartialCount),
-            L.Get("Z8703d7ba63") + CountText(entry, entry.FailedCount),
-            L.Get("Z7d4bc1a26b") + CountText(entry, entry.CancelledCount),
-            L.Get("Z2c7ed20246") + batch.ArchiveRoot,
+        {L.Format("Phrase.Time", entry.Time.ToString("yyyy-MM-dd HH:mm:ss")),L.Format("Phrase.Mode", DescribeMode(entry.Mode)),L.Format("Phrase.Status", DescribeState(entry)),L.Format("Phrase.Succeeded", CountText(entry, entry.SuccessCount)),L.Format("Phrase.PartiallyComplete", CountText(entry, entry.PartialCount)),L.Format("Phrase.Failed", CountText(entry, entry.FailedCount)),L.Format("Phrase.Cancelled", CountText(entry, entry.CancelledCount)),L.Format("Phrase.Archive", batch.ArchiveRoot),
             string.Empty
         };
         foreach (var item in batch.Items.Take(40))
         {
-            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark : item.FailureCode + L.Get("Zf64438187a") + item.Remark;
+            var reason = string.IsNullOrWhiteSpace(item.FailureCode) ? item.Remark :L.Format("Phrase.Phrase2", item.FailureCode, item.Remark);
             if (!string.IsNullOrWhiteSpace(item.FailureDetail))
-                reason += L.Get("Zf64438187a") + item.FailureDetail;
+                reason = L.Format("Phrase.Phrase", reason, item.FailureDetail);
             if (item.ResidualCleaned)
-                reason += L.Get("Z5a321179ca") + item.ResidualDetail;
+                reason = L.Format("Phrase.LeftoverEmptyFolderCleaned", reason, item.ResidualDetail);
             var status = HistoryCodes.Status(item);
             var statusText = status == null ? item.Status : L.Status(status.Value);
             lines.Add(L.Format("History.ItemLine", item.Name, statusText, reason));
         }
         if (batch.Items.Count > 40)
-            lines.Add(L.Get("Zda01ac55a0") + (batch.Items.Count - 40) + L.Get("Z12bbd0af56"));
+            lines.Add(L.Format("Phrase.TheRemainingItemsAreNotExpanded", (batch.Items.Count - 40)));
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -203,7 +195,7 @@ public sealed class FrmHistory : Form
             item.SubItems.Add(CountText(entry, entry.PartialCount));
             item.SubItems.Add(CountText(entry, entry.FailedCount));
             item.SubItems.Add(CountText(entry, entry.CancelledCount));
-            item.SubItems.Add(entry.CanUndo ? L.Get("Z55c61d9bfd") : entry.UndoBlockReason);
+            item.SubItems.Add(entry.CanUndo ? L.Get("Phrase.CanUndo") : entry.UndoBlockReason);
             item.Tag = entry;
             _list.Items.Add(item);
         }
@@ -214,7 +206,7 @@ public sealed class FrmHistory : Form
         if (_list.Items.Count > 0)
             _list.Items[0].Selected = true;
         else
-            _detail.Text = L.Get("Z47ecda8100");
+            _detail.Text = L.Get("Phrase.NoHistoryYet");
         if (IsHandleCreated)
             AdjustSplit();
     }
@@ -233,7 +225,7 @@ public sealed class FrmHistory : Form
         var entry = Selected();
         if (entry == null)
         {
-            _detail.Text = L.Get("Z2165729023");
+            _detail.Text = L.Get("Phrase.SelectAnOrganizeRunToSee");
             return;
         }
 
@@ -243,7 +235,7 @@ public sealed class FrmHistory : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            _detail.Text = L.Get("Zc12ad4bcc8") + ex.Message;
+            _detail.Text =L.Format("Phrase.CouldNotReadTheDetails", ex.Message);
         }
     }
 
@@ -254,13 +246,13 @@ public sealed class FrmHistory : Form
             return;
         if (!entry.CanUndo)
         {
-            MessageBox.Show(this, L.Format("Undo.BlockedRun", entry.Time.ToString("yyyy-MM-dd HH:mm"), entry.UndoBlockReason), L.Get("Z87c12845b0"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Format("Undo.BlockedRun", entry.Time.ToString("yyyy-MM-dd HH:mm"), entry.UndoBlockReason), L.Get("Phrase.CannotUndo"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         var when = entry.Time.ToString("yyyy-MM-dd HH:mm");
         var count = _history.CountUndoCandidates(entry.FilePath);
-        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7")))
+        using (var confirm = new FrmConfirm(L.Get("History.UndoThis"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Phrase.Cancel")))
         {
             if (confirm.ShowDialog(this) != DialogResult.OK)
                 return;
@@ -309,7 +301,7 @@ public sealed class FrmHistory : Form
             var path = batch?.ArchiveRoot ?? string.Empty;
             if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
             {
-                MessageBox.Show(this, L.Get("Z7e4aae4c38"), L.Get("Zab3656a956"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, L.Get("Phrase.TheArchiveFolderDoesNotExist"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -317,7 +309,7 @@ public sealed class FrmHistory : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
-            MessageBox.Show(this, ex.Message, L.Get("Zc804173e3b"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, L.Get("Phrase.CouldNotOpen"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -360,7 +352,7 @@ public sealed class FrmHistory : Form
     {
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            MessageBox.Show(this, L.Get("Zb921e3730b"), L.Get("Z12bfd9474d"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), L.Get("Phrase.PleaseWait"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return false;
         }
 

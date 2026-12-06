@@ -99,6 +99,32 @@ public sealed class CleanHistoryService
 
     internal const string DismissedDetail = "dismissed";
 
+    internal const string UnreadableItemId = "#unreadable";
+
+    private static string UnreadableKey(string path)
+        => "unreadable:" + Path.GetFileName(path) + "|" + UnreadableItemId;
+
+    private static RecoveryFinding UnreadableRecovery(string path, string error) => new()
+    {
+        BatchId = "unreadable:" + Path.GetFileName(path),
+        ItemId = UnreadableItemId,
+        JournalPath = path,
+        Source = Path.GetDirectoryName(path) ?? string.Empty,
+        Title = L.Get("Attention.UnreadableName"),
+        Message = L.Format("Attention.Unreadable", error)
+    };
+
+    private static ResidualDirectoryFinding UnreadableResidual(string path, string error) => new()
+    {
+        BatchFile = path,
+        BatchId = "unreadable:" + Path.GetFileName(path),
+        ItemId = UnreadableItemId,
+        Name = L.Get("Attention.UnreadableName"),
+        Source = Path.GetDirectoryName(path) ?? string.Empty,
+        CanClean = false,
+        Reason = L.Format("Attention.Unreadable", error)
+    };
+
     public int LastIndexReads { get; private set; }
 
     public void InvalidateIndex()
@@ -132,7 +158,7 @@ public sealed class CleanHistoryService
     {
         var hit = LookupOpenMigration(source);
         if (hit.Unreadable)
-            throw new IOException(L.Get("Ze8f4d62aa7") + hit.Detail);
+            throw new IOException(L.Format("Phrase.CouldNotReadHistorySoAn2", hit.Detail));
         return hit.IsOpen;
     }
 
@@ -140,7 +166,7 @@ public sealed class CleanHistoryService
     {
         var hit = LookupOpenMigration(source);
         if (hit.Unreadable)
-            throw new IOException(L.Get("Ze8f4d62aa7") + hit.Detail);
+            throw new IOException(L.Format("Phrase.CouldNotReadHistorySoAn", hit.Detail));
         return hit.Target;
     }
 
@@ -172,26 +198,37 @@ public sealed class CleanHistoryService
 
         if (record == null || string.IsNullOrWhiteSpace(record.BatchId))
             return 0;
-        var item = record.Items.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.Ordinal));
-        if (item == null)
+        var undo = itemId.EndsWith("#undo", StringComparison.Ordinal);
+        var item = undo
+            ? null
+            : record.Items.FirstOrDefault(x => string.Equals(x.ItemId, itemId, StringComparison.Ordinal));
+        if (!undo && item == null)
             return 0;
         var journal = Path.Combine(_logsDirectory, "batches", record.BatchId + ".journal.jsonl");
+        JournalLine? existing = null;
         if (File.Exists(journal))
         {
             var last = ReadLastLines(journal);
-            if (last.TryGetValue(itemId, out var line) && IsDismissed(line))
-                return -1;
+            if (last.TryGetValue(itemId, out var line))
+            {
+                if (IsDismissed(line))
+                    return -1;
+                existing = line;
+            }
         }
+
+        if (undo && existing == null)
+            return 0;
 
         BatchSession.Append(journal, new JournalLine
         {
             Time = DateTime.Now,
             ItemId = itemId,
             Stage = MoveStages.Acknowledged,
-            Source = item.SourcePath,
-            Target = item.ActualTargetPath,
-            Staging = item.StagingPath,
-            ContentHash = item.ContentHash,
+            Source = undo ? existing!.Source : item!.SourcePath,
+            Target = undo ? existing!.Target : item!.ActualTargetPath,
+            Staging = undo ? existing!.Staging : item!.StagingPath,
+            ContentHash = undo ? existing!.ContentHash : item!.ContentHash,
             Detail = DismissedDetail
         });
         InvalidateIndex();
@@ -308,7 +345,7 @@ public sealed class CleanHistoryService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
-                findings.Add(new ResidualDirectoryFinding { BatchFile = file, CanClean = false, Reason = L.Get("Z65df48c57a") + ex.Message });
+                findings.Add(UnreadableResidual(file, ex.Message));
                 continue;
             }
 
@@ -367,7 +404,7 @@ public sealed class CleanHistoryService
         {
             Cleaned = false,
             UndoReady = false,
-            Message = L.Get("Zcd124dcb6c")
+            Message = L.Get("Phrase.LeftoverFoldersAreInspectedOnlyThe")
         };
     }
 
@@ -412,44 +449,44 @@ public sealed class CleanHistoryService
         reason = string.Empty;
         if (item.ResidualCleaned)
         {
-            reason = L.Get("Z4a47df3cbf");
+            reason = L.Get("Phrase.TheLeftoverFolderHasAlreadyBeen");
             return false;
         }
 
         if (!IsDirectoryItem(item) || HistoryCodes.Status(item) != ItemStatus.PartialComplete)
         {
-            reason = L.Get("Z707f69c90f");
+            reason = L.Get("Phrase.ThisIsNotAPartiallyComplete");
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(item.SourcePath) || string.IsNullOrWhiteSpace(item.ActualTargetPath) || string.IsNullOrWhiteSpace(item.ContentHash))
         {
-            reason = L.Get("Zf7e3de9534");
+            reason = L.Get("Phrase.TheOldLogLacksAReliable2");
             return false;
         }
 
         if (item.SourceVolumeSerial == 0 || item.SourceFileIndex == 0)
         {
-            reason = L.Get("Z5f575bbc80");
+            reason = L.Get("Phrase.TheOldLogLacksAReliable");
             return false;
         }
 
         if (!Directory.Exists(item.SourcePath))
         {
-            reason = L.Get("Z58bed44bb9");
+            reason = L.Get("Phrase.TheOriginalFolderNoLongerExists");
             return false;
         }
 
         if (NativeFileSystem.IsReparsePoint(item.SourcePath))
         {
-            reason = L.Get("Ze2daa0229f");
+            reason = L.Get("Phrase.TheOriginalFolderIsAReparse");
             return false;
         }
 
         var identity = NativeFileSystem.TryGetIdentity(item.SourcePath);
         if (identity == null || identity.Value.VolumeSerial != item.SourceVolumeSerial || identity.Value.FileIndex != item.SourceFileIndex)
         {
-            reason = L.Get("Z3a68a67e5e");
+            reason = L.Get("Phrase.TheSameNamedFolderIsNot");
             return false;
         }
 
@@ -459,20 +496,20 @@ public sealed class CleanHistoryService
         {
             if (Directory.EnumerateFileSystemEntries(item.SourcePath).Any())
             {
-                reason = L.Get("Z4f8aae8715");
+                reason = L.Get("Phrase.TheOriginalFolderIsNotEmpty");
                 return false;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            reason = L.Get("Z153c07c7b3") + ex.Message;
+            reason =L.Format("Phrase.CouldNotConfirmTheOriginalFolder", ex.Message);
             return false;
         }
 
         var streams = NativeFileSystem.QueryStreams(item.SourcePath);
         if (!streams.Readable)
         {
-            reason = L.Get("Zf16d04a07a") + streams.Reason;
+            reason =L.Format("Phrase.CouldNotReadTheFolderS", streams.Reason);
             return false;
         }
 
@@ -487,7 +524,7 @@ public sealed class CleanHistoryService
                 continue;
             }
 
-            reason = L.Get("Z74de4b4452");
+            reason = L.Get("Phrase.TheOriginalFolderHasAnUnknown");
             return false;
         }
 
@@ -495,13 +532,13 @@ public sealed class CleanHistoryService
         {
             if (zone)
             {
-                reason = L.Get("Z83d359a0dc");
+                reason = L.Get("Phrase.HistoryHasNoDownloadMarkSo");
                 return false;
             }
         }
         else if (!string.Equals(NativeFileSystem.ZoneToken(item.SourcePath), item.ZoneToken, StringComparison.Ordinal))
         {
-            reason = L.Get("Z2353f5d9ad");
+            reason = L.Get("Phrase.TheFolderDownloadMarkDoesNot");
             return false;
         }
 
@@ -510,20 +547,20 @@ public sealed class CleanHistoryService
             var acl = NativeFileSystem.GetDaclDigest(item.SourcePath);
             if (!string.Equals(acl, item.AclDigest, StringComparison.Ordinal))
             {
-                reason = L.Get("Z17cc145f88");
+                reason = L.Get("Phrase.TheFolderPermissionsDoNotMatch");
                 return false;
             }
         }
 
         if (!Directory.Exists(item.ActualTargetPath))
         {
-            reason = L.Get("Z9b93e0ae7f");
+            reason = L.Get("Phrase.TheArchiveFolderDoesNotExist2");
             return false;
         }
 
         if (NativeFileSystem.IsReparsePoint(item.ActualTargetPath))
         {
-            reason = L.Get("Zdba021c5a4");
+            reason = L.Get("Phrase.TheArchiveFolderIsAReparse");
             return false;
         }
 
@@ -534,17 +571,17 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            reason = L.Get("Z5c1094496d") + ex.Message;
+            reason =L.Format("Phrase.CouldNotRecheckTheArchiveContent", ex.Message);
             return false;
         }
 
         if (!string.Equals(hash, item.ContentHash, StringComparison.OrdinalIgnoreCase))
         {
-            reason = L.Get("Z08de4bae53");
+            reason = L.Get("Phrase.TheArchiveContentDoesNotMatch");
             return false;
         }
 
-        reason = L.Get("Z2e369dc963");
+        reason = L.Get("Phrase.TheArchiveContentMatchesTheHistory");
         return false;
     }
 
@@ -558,14 +595,14 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            reason = L.Get("Z7e9675dc93");
+            reason = L.Get("Phrase.ThePathIsNotValid");
             return true;
         }
 
         var name = Path.GetFileName(full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         if (whitelist.Contains(name) || FileProtectionService.ProjectDirectoryNames.Contains(name))
         {
-            reason = L.Get("Z7c6b012804");
+            reason = L.Get("Phrase.TheFolderIsOnTheWhitelist");
             return true;
         }
 
@@ -574,7 +611,7 @@ public sealed class CleanHistoryService
         var programs86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         if (IsUnder(full, windows) || IsUnder(full, programs) || IsUnder(full, programs86) || IsUnder(full, AppContext.BaseDirectory))
         {
-            reason = L.Get("Zea063c10fc");
+            reason = L.Get("Phrase.TheFolderIsUnderASystem");
             return true;
         }
 
@@ -715,7 +752,7 @@ public sealed class CleanHistoryService
                     var record = JsonHelper.Deserialize<CleanBatchRecord>(AtomicFile.ReadAllText(file));
                     if (record == null || record.SchemaVersion < 2)
                     {
-                        result.Add(Unreadable(file, L.Get("Z20ad80abc7")));
+                        result.Add(Unreadable(file, L.Get("Phrase.ThisOrganizeRunLacksReliableRecovery")));
                         continue;
                     }
 
@@ -737,7 +774,7 @@ public sealed class CleanHistoryService
                 }
                 catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
                 {
-                    result.Add(Unreadable(file, L.Get("Z7664d02cb6") + ex.Message));
+                    result.Add(Unreadable(file,L.Format("Phrase.CouldNotReadThisOrganizeRun2", ex.Message)));
                 }
             }
         }
@@ -767,14 +804,14 @@ public sealed class CleanHistoryService
                         FailedCount = items.Count(x => HistoryCodes.Status(x) == ItemStatus.Failed),
                         PartialCount = items.Count(x => HistoryCodes.Status(x) == ItemStatus.PartialComplete),
                         CancelledCount = items.Count(x => HistoryCodes.Status(x) == ItemStatus.Cancelled),
-                        Summary = L.Get("Z547cab2f88"),
+                        Summary = L.Get("Phrase.LegacyLog"),
                         IsLegacy = true,
                         State = "Legacy"
                     });
                 }
                 catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
                 {
-                    result.Add(Unreadable(file, L.Get("Zc06e429c5f") + ex.Message));
+                    result.Add(Unreadable(file,L.Format("Phrase.CouldNotReadTheHistoryLog", ex.Message)));
                 }
             }
         }
@@ -805,11 +842,11 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
         {
-            return new UndoResult { Message = L.Get("Z7664d02cb6") + ex.Message };
+            return new UndoResult { Message =L.Format("Phrase.CouldNotReadThisOrganizeRun", ex.Message)};
         }
 
         if (record == null || record.SchemaVersion < 2)
-            return new UndoResult { Message = L.Get("Z7f6a3a3b5e") };
+            return new UndoResult { Message = L.Get("Phrase.TheOldLogLacksReliableRecovery") };
 
         var isolation = AppRuntime.DescribeIsolation(record.SourceRoot, record.ArchiveRoot);
         if (isolation != null)
@@ -840,7 +877,7 @@ public sealed class CleanHistoryService
             BatchId = record.BatchId,
             Items = outcomes,
             Message = outcomes.Count == 0
-                ? L.Get("Zb9fa457c95")
+                ? L.Get("Phrase.ThereIsNoCompletedItemThat")
                 : L.Format(restored == 1 ? "Undo.FinishedOne" : "Undo.Finished", restored, failed)
         };
     }
@@ -862,11 +899,7 @@ public sealed class CleanHistoryService
             }
             catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
             {
-                findings.Add(new RecoveryFinding
-                {
-                    JournalPath = journal,
-                    Message = L.Get("Zd8cc5d8e5a") + ex.Message
-                });
+                findings.Add(UnreadableRecovery(journal, ex.Message));
                 continue;
             }
 
@@ -936,15 +969,15 @@ public sealed class CleanHistoryService
 
         if (string.IsNullOrWhiteSpace(item.ContentHash) || string.IsNullOrWhiteSpace(item.ActualTargetPath))
         {
-            return Outcome(item, ItemStatus.Skipped, L.Get("Zef2d01617e"));
+            return Outcome(item, ItemStatus.Skipped, L.Get("Phrase.MissingAChecksumOrTheActual"));
         }
 
         var targetExists = File.Exists(item.ActualTargetPath) || Directory.Exists(item.ActualTargetPath);
         if (!targetExists)
-            return Outcome(item, ItemStatus.Failed, L.Get("Z91ab22609c"));
+            return Outcome(item, ItemStatus.Failed, L.Get("Phrase.TheArchiveLocationNoLongerExists"));
 
         if (File.Exists(item.SourcePath) || Directory.Exists(item.SourcePath))
-            return Outcome(item, ItemStatus.Failed, L.Get("Zceb8acee4d"));
+            return Outcome(item, ItemStatus.Failed, L.Get("Phrase.AnItemWithTheSameName"));
 
         var isDirectory = HistoryCodes.Kind(item) == ItemKind.Directory;
         string hash;
@@ -954,19 +987,19 @@ public sealed class CleanHistoryService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            return Outcome(item, ItemStatus.Failed, L.Get("Zbade5ca65d") + ex.Message);
+            return Outcome(item, ItemStatus.Failed,L.Format("Phrase.CouldNotVerifyTheArchiveContent", ex.Message));
         }
 
         if (!string.Equals(hash, item.ContentHash, StringComparison.OrdinalIgnoreCase))
         {
             var accepted = confirmModified != null && confirmModified(item);
             if (!accepted)
-                return Outcome(item, ItemStatus.Skipped, L.Get("Z0777ea28d7"));
+                return Outcome(item, ItemStatus.Skipped, L.Get("Phrase.TheContentChangedAfterArchivingSo"));
         }
 
         var parent = Path.GetDirectoryName(item.SourcePath);
         if (string.IsNullOrWhiteSpace(parent))
-            return Outcome(item, ItemStatus.Failed, L.Get("Z78f796111b"));
+            return Outcome(item, ItemStatus.Failed, L.Get("Phrase.CouldNotResolveTheOriginalLocation"));
 
         var result = _move.Move(
             item.ActualTargetPath,
@@ -991,14 +1024,14 @@ public sealed class CleanHistoryService
         if (result.Status == ItemStatus.Success && string.Equals(result.ActualTargetPath, item.SourcePath, StringComparison.OrdinalIgnoreCase))
         {
             item.UndoCompleted = true;
-            item.Remark = L.Get("Z61063ba81b");
-            return Outcome(item, ItemStatus.Success, L.Get("Z36a4cd5005"));
+            item.Remark = L.Get("Phrase.Undone");
+            return Outcome(item, ItemStatus.Success, L.Get("Phrase.RestoredToTheOriginalLocation"));
         }
 
         if (result.Status == ItemStatus.Success)
         {
             item.UndoCompleted = true;
-            item.UndoError = L.Get("Zacdb1281bb") + result.ActualTargetPath;
+            item.UndoError =L.Format("Phrase.TheRestoredPathDiffersFromThe", result.ActualTargetPath);
             return Outcome(item, ItemStatus.PartialComplete, item.UndoError);
         }
 
@@ -1074,20 +1107,20 @@ public sealed class CleanHistoryService
     {
         if (record.SchemaVersion < 2)
         {
-            reason = L.Get("Z97fbd05005");
+            reason = L.Get("Phrase.TheOldLogCannotBeUndone");
             return false;
         }
 
         var candidates = record.Items.Where(UndoCandidate).ToList();
         if (candidates.Count == 0)
         {
-            reason = L.Get("Z4f0bd9f6ab");
+            reason = L.Get("Phrase.ThereIsNoSuccessfulItemThat");
             return false;
         }
 
         if (!candidates.Any(x => !string.IsNullOrWhiteSpace(x.ContentHash) && !string.IsNullOrWhiteSpace(x.ActualTargetPath)))
         {
-            reason = L.Get("Zf9203a67b6");
+            reason = L.Get("Phrase.ASuccessfulItemIsMissingA");
             return false;
         }
 
@@ -1108,7 +1141,7 @@ public sealed class CleanHistoryService
                 return candidate;
         }
 
-        throw new IOException(L.Get("Ze16e4ee10d"));
+        throw new IOException(L.Get("Phrase.CouldNotAllocateALogFile"));
     }
 
     private static HistoryEntry Unreadable(string file, string reason) => new()
@@ -1163,7 +1196,7 @@ public sealed class CleanHistoryService
             catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException or UnauthorizedAccessException)
             {
                 _ = ex.Message;
-                seen.Add("|");
+                seen.Add(UnreadableKey(journal));
                 continue;
             }
 
@@ -1199,7 +1232,7 @@ public sealed class CleanHistoryService
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
             {
                 _ = ex.Message;
-                seen.Add("|");
+                seen.Add(UnreadableKey(file));
                 continue;
             }
 
@@ -1265,28 +1298,28 @@ public sealed class CleanHistoryService
     {
         if (stage == MoveStages.Committed || stage == MoveStages.Partial)
             return sourceExists
-                ? L.Get("Zbf275f24b6")
-                : L.Get("Z1393a805c2");
+                ? L.Get("Phrase.TheDestinationWasCommittedButThe")
+                : L.Get("Phrase.TheLogSaysTheItemWas");
         if (stage == MoveStages.SourceDeleting)
             return sourceExists
-                ? L.Get("Zad7751560d")
-                : L.Get("Z11b9f2b7b9");
+                ? L.Get("Phrase.OnlyPartOfTheSourceWas")
+                : L.Get("Phrase.TheSourceWasDeletedButThe");
         if (stage == MoveStages.Verified && !sourceExists && targetExists)
-            return L.Get("Z210f7512fa");
+            return L.Get("Phrase.TheSourceIsGoneAndThe");
         if (stage == MoveStages.Verified && sourceExists && targetExists)
-            return L.Get("Z61b0c4bde2");
+            return L.Get("Phrase.TheSourceAndDestinationBothExist");
         if (stagingExists && sourceExists && !targetExists && sourceHashMatches && stagingHashMatches && !string.IsNullOrWhiteSpace(staging) && Directory.Exists(staging) && !File.Exists(staging))
-            return L.Get("Z3f5d1790ab");
+            return L.Get("Phrase.TheTemporaryFolderCannotBeShown");
         if (stagingExists && sourceExists && !targetExists && sourceHashMatches && stagingHashMatches)
             return L.Format("Attention.CopyKept", staging);
         if (stagingExists && sourceExists && !sourceHashMatches)
-            return L.Get("Ze94988a57d");
+            return L.Get("Phrase.TheSourceDoesNotMatchThe2");
         if (stagingExists && sourceExists && !stagingHashMatches)
-            return L.Get("Z72fd80044c");
+            return L.Get("Phrase.TheCopyThatWasLeftDoes");
         if (stagingExists && !sourceExists)
-            return L.Get("Z30aaf5b6c5");
+            return L.Get("Phrase.TheTemporaryFolderExistsButThe");
         if (targetExists && sourceExists)
-            return L.Get("Zc25218c68c");
+            return L.Get("Phrase.TheSourceAndDestinationBothExist2");
         return L.Get("Attention.NeedsReview");
     }
 

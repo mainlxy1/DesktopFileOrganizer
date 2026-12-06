@@ -119,7 +119,7 @@ public partial class FrmMain : Form
         if (!options.Automation)
             _sourceRoot = PathHelper.DesktopDirectory;
         else if (string.IsNullOrWhiteSpace(options.SourceRoot))
-            throw new InvalidOperationException(L.Get("Z1d7782c5b0"));
+            throw new InvalidOperationException(L.Get("Phrase.TestModeRequiresAnIsolatedSource"));
         else
             _sourceRoot = options.SourceRoot;
         _settings = new SettingService();
@@ -154,7 +154,7 @@ public partial class FrmMain : Form
         if (!options.Automation)
             _scheduler.ApplySavedSettings();
         else
-            _lblAuto.Text = L.Get("Zd9fbba3c05");
+            _lblAuto.Text = L.Get("Phrase.TestModeAutoCleanIsOff");
 
 #if DFO_TEST_DRIVER
         Shown += async (_, _) =>
@@ -251,7 +251,7 @@ public partial class FrmMain : Form
 
     private void BuildInterface()
     {
-        Text = L.Get("Z57f21c381d");
+        Text = L.Get("Phrase.DesktopFileOrganizer");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -303,16 +303,15 @@ public partial class FrmMain : Form
         var panel = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, Margin = new Padding(0, 0, 0, 8) };
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var title = new Label { Text = L.Get("Z57f21c381d"), Font = UiTheme.Title, ForeColor = UiTheme.Text, AutoSize = true };
+        var title = new Label { Text = L.Get("Phrase.DesktopFileOrganizer"), Font = UiTheme.Title, ForeColor = UiTheme.Text, AutoSize = true };
         var version = AssemblyVersionText();
         var sourceText = _options.Automation
-            ? L.Get("Z393e769d23") + version + L.Get("Z53c5939b6a") + _sourceRoot
-            : L.Get("Z393e769d23") + version + L.Get("Z6c742d5353");
+            ?L.Format("Phrase.VersionIsolatedTestModeSource", version, _sourceRoot):L.Format("Phrase.VersionSourceCurrentUserDesktop", version);
         _lblVersion = new Label { Text = sourceText, ForeColor = UiTheme.Muted, AutoSize = true };
         var left = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Margin = new Padding(0) };
         left.Controls.Add(title);
         left.Controls.Add(_lblVersion);
-        _lblAuto = new StatusPill { Text = L.Get("Z14ba4e460e"), AutoSize = true, Margin = new Padding(12, 8, 0, 0) };
+        _lblAuto = new StatusPill { Text = L.Get("Phrase.AutoCleanIsOff"), AutoSize = true, Margin = new Padding(12, 8, 0, 0) };
         panel.Controls.Add(left, 0, 0);
         panel.Controls.Add(_lblAuto, 1, 0);
         return panel;
@@ -377,20 +376,20 @@ public partial class FrmMain : Form
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
         _btnScan = UiTheme.LightButton(L.Get("Main.CheckNow"));
         _btnScan.Name = "fullScan";
-        _btnPreview = UiTheme.PrimaryButton(L.Get("Zed8d91c17e"));
+        _btnPreview = UiTheme.PrimaryButton(L.Get("Phrase.ScanDesktop"));
         _btnPreview.Name = "preview";
         _tips.SetToolTip(_btnPreview, L.Get("Main.ScanTip"));
-        _btnStart = UiTheme.SuccessButton(L.Get("Z8c9f57885d"));
+        _btnStart = UiTheme.SuccessButton(L.Get("Phrase.OrganizeSelected"));
         _btnStart.Name = "start";
         _btnUndo = UiTheme.LightButton(L.Get("Main.UndoLast"));
         _btnUndo.Name = "undo";
-        _btnArchive = UiTheme.LightButton(L.Get("Z4da16e490a"));
+        _btnArchive = UiTheme.LightButton(L.Get("Phrase.OpenArchive"));
         _btnArchive.Name = "archive";
-        _btnHistory = UiTheme.LightButton(L.Get("Zdf16debae8"));
+        _btnHistory = UiTheme.LightButton(L.Get("Phrase.History"));
         _btnHistory.Name = "history";
-        _btnSettings = UiTheme.LightButton(L.Get("Z7debf9cb03"));
+        _btnSettings = UiTheme.LightButton(L.Get("Phrase.Settings"));
         _btnSettings.Name = "settings";
-        _btnCancel = UiTheme.LightButton(L.Get("Za0e98fb6bb"));
+        _btnCancel = UiTheme.LightButton(L.Get("Phrase.CancelScan"));
         _btnCancel.Name = "cancelScan";
         _btnCancel.Visible = false;
         _btnPreview.Click += async (_, _) => await PreviewAsync();
@@ -415,7 +414,7 @@ public partial class FrmMain : Form
             if (!_scanning)
             {
                 StopMoveUi();
-                SetStatus(L.Get("Z7e4561064b"));
+                SetStatus(L.Get("Phrase.CancellingSafely"));
             }
             try
             {
@@ -442,7 +441,7 @@ public partial class FrmMain : Form
     private Control BuildFilter()
     {
         var bar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, WrapContents = true, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.AppBack };
-        _txtSearch = new TextBox { Name = "search", PlaceholderText = L.Get("Z4b37c321a2"), Width = 200 };
+        _txtSearch = new TextBox { Name = "search", PlaceholderText = L.Get("Phrase.SearchByName"), Width = 200 };
         _txtSearch.KeyDown += (_, e) =>
         {
             if (e.KeyCode != Keys.Escape || _txtSearch.TextLength == 0)
@@ -461,12 +460,12 @@ public partial class FrmMain : Form
             _cboStatus.Items.Add(new StatusFilter(status));
         _cboCategory.SelectedIndex = 0;
         _cboStatus.SelectedIndex = 0;
-        var all = UiTheme.LightButton(L.Get("Z3e44b2a933"));
+        var all = UiTheme.LightButton(L.Get("Phrase.SelectAll"));
         all.Name = "selectAll";
-        var none = UiTheme.LightButton(L.Get("Z78fe5b036c"));
+        var none = UiTheme.LightButton(L.Get("Phrase.SelectNone"));
         none.Name = "selectNone";
-        _chkSelectedOnly = new CheckBox { Name = "selectedOnly", Text = L.Get("Z3740bd9f73"), AutoSize = true, Margin = new Padding(0, 8, 8, 0), ForeColor = UiTheme.Text };
-        _lblSelected = new LinkLabel { Name = "selectedLink", Text = L.Get("Zb809f25096"), AutoSize = true, Margin = new Padding(8, 10, 0, 0), LinkColor = UiTheme.Primary, ActiveLinkColor = UiTheme.Primary };
+        _chkSelectedOnly = new CheckBox { Name = "selectedOnly", Text = L.Get("Phrase.SelectedOnly"), AutoSize = true, Margin = new Padding(0, 8, 8, 0), ForeColor = UiTheme.Text };
+        _lblSelected = new LinkLabel { Name = "selectedLink", Text = L.Get("Phrase.P0Selected"), AutoSize = true, Margin = new Padding(8, 10, 0, 0), LinkColor = UiTheme.Primary, ActiveLinkColor = UiTheme.Primary };
         _searchTimer = new System.Windows.Forms.Timer { Interval = 200 };
         _searchTimer.Tick += (_, _) =>
         {
@@ -568,13 +567,13 @@ public partial class FrmMain : Form
         _grid.DefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
         typeof(DataGridView).InvokeMember("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.SetProperty, null, _grid, new object[] { true });
         _grid.AlternatingRowsDefaultCellStyle.BackColor = ColorTranslator.FromHtml("#F8FAFC");
-        _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colSelect", DataPropertyName = "IsSelected", HeaderText = L.Get("Z70b208202c"), FillWeight = 6, MinimumWidth = 48 });
-        AddTextColumn("colName", "Name", L.Get("Z1be7ae4fc2"), 42, 220);
-        AddTextColumn("colCategory", "CategoryName", L.Get("Z435c5259e4"), 8, 64);
-        AddTextColumn("colSize", "SizeText", L.Get("Zfd20702c73"), 8, 56);
-        AddTextColumn("colTime", "ModifiedText", L.Get("Zaf71bc5cc4"), 12, 96);
-        AddTextColumn("colStatus", "StatusText", L.Get("Z62e951a692"), 12, 88);
-        AddTextColumn("colRemark", "Remark", L.Get("Z26670dda42"), 20, 140);
+        _grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "colSelect", DataPropertyName = "IsSelected", HeaderText = L.Get("Phrase.Select"), FillWeight = 6, MinimumWidth = 48 });
+        AddTextColumn("colName", "Name", L.Get("Phrase.Name2"), 42, 220);
+        AddTextColumn("colCategory", "CategoryName", L.Get("Phrase.Category2"), 8, 64);
+        AddTextColumn("colSize", "SizeText", L.Get("Phrase.Size2"), 8, 56);
+        AddTextColumn("colTime", "ModifiedText", L.Get("Phrase.Modified2"), 12, 96);
+        AddTextColumn("colStatus", "StatusText", L.Get("Phrase.Status3"), 12, 88);
+        AddTextColumn("colRemark", "Remark", L.Get("Phrase.Details2"), 20, 140);
         _binding.DataSource = _view;
         _grid.DataSource = _binding;
         _grid.CellBeginEdit += (_, e) =>
@@ -606,7 +605,7 @@ public partial class FrmMain : Form
         {
             if (e.RowIndex < 0 || _grid.Rows[e.RowIndex].DataBoundItem is not FileMoveItem item)
                 return;
-            e.ToolTipText = item.Name + Environment.NewLine + item.Remark + Environment.NewLine + L.Get("Zdc7bc38bae") + item.SourcePath + Environment.NewLine + L.Get("Z6470544c58") + item.TargetPath;
+            e.ToolTipText =L.Format("Phrase.OriginalPathDestination", item.Name, item.Remark, item.SourcePath, item.TargetPath);
         };
         _grid.DataError += (_, e) => e.ThrowException = false;
         _grid.DataBindingComplete += (_, _) => LockProtectedCheckboxes();
@@ -619,7 +618,7 @@ public partial class FrmMain : Form
             ForeColor = UiTheme.Text,
             Font = UiTheme.Ui
         };
-        _btnClearFilter = UiTheme.LightButton(L.Get("Z4bbc4e5fd9"));
+        _btnClearFilter = UiTheme.LightButton(L.Get("Phrase.ClearFilter"));
         _btnClearFilter.Name = "clearFilter";
         _btnClearFilter.Anchor = AnchorStyles.None;
         _btnClearFilter.Click += (_, _) =>
@@ -633,11 +632,11 @@ public partial class FrmMain : Form
         _emptyPanel.Controls.Add(emptyButtons);
         _emptyPanel.Controls.Add(_emptyText);
         var menu = new ContextMenuStrip();
-        menu.Items.Add(L.Get("Z15010e7ba7"), null, (_, _) => OpenSource());
-        menu.Items.Add(L.Get("Za30eb38891"), null, (_, _) => OpenTarget());
-        menu.Items.Add(L.Get("Ze0c29eaeb3"), null, (_, _) => CopyPath());
-        menu.Items.Add(L.Get("Z10181905a0"), null, (_, _) => AddWhitelist());
-        menu.Items.Add(L.Get("Zfaea8c1db9"), null, (_, _) => ShowDetail());
+        menu.Items.Add(L.Get("Phrase.OpenOriginalLocation"), null, (_, _) => OpenSource());
+        menu.Items.Add(L.Get("Phrase.OpenArchiveLocation"), null, (_, _) => OpenTarget());
+        menu.Items.Add(L.Get("Phrase.CopyPath"), null, (_, _) => CopyPath());
+        menu.Items.Add(L.Get("Phrase.AddToWhitelist"), null, (_, _) => AddWhitelist());
+        menu.Items.Add(L.Get("Phrase.ViewDetails"), null, (_, _) => ShowDetail());
         menu.Items.Add(new ToolStripSeparator());
         var clearList = menu.Items.Add(L.Get("Main.ClearList"), null, (_, _) =>
         {
@@ -681,17 +680,17 @@ public partial class FrmMain : Form
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _lblStatus = new Label { Name = "status", Text = L.Get("Za4fc791d2f"), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = UiTheme.UiBold, ForeColor = UiTheme.Text, BackColor = Color.Transparent };
+        _lblStatus = new Label { Name = "status", Text = L.Get("Phrase.WaitingToOrganize"), AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = UiTheme.UiBold, ForeColor = UiTheme.Text, BackColor = Color.Transparent };
         _lblCurrent = new Label { Name = "current", AutoSize = false, Height = 36, Dock = DockStyle.Top, Visible = false, ForeColor = UiTheme.Muted, BackColor = Color.Transparent };
         _progress = new ScanProgressBar { Name = "progress", Dock = DockStyle.Top, Height = 8, Margin = new Padding(0, 4, 0, 0), Visible = false };
         _lblArchive = new LinkLabel { AutoSize = false, AutoEllipsis = true, Size = new Size(360, 28), TextAlign = ContentAlignment.MiddleLeft, LinkColor = UiTheme.Primary, ActiveLinkColor = UiTheme.Primary, BackColor = Color.Transparent };
         _lblArchive.LinkClicked += (_, _) => OpenArchive();
-        _btnLog = UiTheme.LightButton(L.Get("Za8ce402665"));
+        _btnLog = UiTheme.LightButton(L.Get("Phrase.ShowActivity"));
         _btnLog.Click += (_, _) =>
         {
             _logHost.Visible = !_logHost.Visible;
             _logHost.Height = _logHost.Visible ? 120 : 0;
-            _btnLog.Text = _logHost.Visible ? L.Get("Zf5b388df29") : L.Get("Za8ce402665");
+            _btnLog.Text = _logHost.Visible ? L.Get("Phrase.HideActivity") : L.Get("Phrase.ShowActivity");
         };
         var statusCard = new RoundedPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(8, 4, 8, 4), CornerRadius = 12, Margin = new Padding(0, 8, 0, 0) };
         var statusRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1 };
@@ -725,10 +724,10 @@ public partial class FrmMain : Form
         if (loaded.IsCorrupt)
         {
             _previewValid = false;
-            _invalidReason = L.Get("Z344598c919") + loaded.Error;
+            _invalidReason =L.Format("Phrase.TheSettingsFileIsDamagedAnd", loaded.Error);
             Log(_invalidReason);
             if (!_options.Automation)
-                MessageBox.Show(this, _invalidReason, L.Get("Z2883b2113d"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, _invalidReason, L.Get("Phrase.SettingsDamaged"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         var openStages = _history.ListOpenStages();
@@ -754,24 +753,24 @@ public partial class FrmMain : Form
     {
         if (_host.IsRunning)
         {
-            Log(L.Get("Z94fc5d9621"));
+            Log(L.Get("Phrase.ATaskIsAlreadyRunning"));
             return;
         }
 
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Log(L.Get("Z94fc5d9621"));
+            Log(L.Get("Phrase.ATaskIsAlreadyRunning"));
             return;
         }
 
         ResetFilters();
         _previewValid = false;
-        _invalidReason = L.Get("Z4b8a5534ce");
+        _invalidReason = L.Get("Phrase.ScanningOrganizingIsAvailableAfterThe");
         _manualPreviewActive = false;
         _scheduler.SetActivity(AppActivity.Scanning);
         _runCts = new CancellationTokenSource();
-        BeginScanChrome(L.Get("Z4eb8818410"));
-        var finalStatus = L.Get("Z978790d9a1");
+        BeginScanChrome(L.Get("Phrase.ScanningTheDesktop"));
+        var finalStatus = L.Get("Phrase.ScanFailed5");
         PreviewResult? result = null;
         Exception? error = null;
         try
@@ -791,27 +790,27 @@ public partial class FrmMain : Form
                 if (error is OperationCanceledException)
                 {
                     _previewValid = false;
-                    _invalidReason = L.Get("Z4d097cd15c");
+                    _invalidReason = L.Get("Phrase.TheScanWasCancelledPreviewAgain");
                     finalStatus = _invalidReason;
                     Log(finalStatus);
                 }
                 else if (error != null)
                 {
                     _previewValid = false;
-                    _invalidReason = L.Get("Zb5b3043dff") + error.Message;
+                    _invalidReason =L.Format("Phrase.ScanFailed4", error.Message);
                     finalStatus = _invalidReason;
                     Log(finalStatus);
                 }
                 else if (result == null || !result.Success)
                 {
-                    var message = result?.Error ?? L.Get("Z978790d9a1");
+                    var message = result?.Error ?? L.Get("Phrase.ScanFailed5");
                     var cancelled = result?.Cancelled == true;
                     _previewValid = false;
-                    _invalidReason = cancelled ? L.Get("Z4d097cd15c") : message;
-                    finalStatus = cancelled ? _invalidReason : L.Get("Zb5b3043dff") + message;
+                    _invalidReason = cancelled ? L.Get("Phrase.TheScanWasCancelledPreviewAgain") : message;
+                    finalStatus = cancelled ? _invalidReason :L.Format("Phrase.ScanFailed3", message);
                     Log(finalStatus);
                     if (!cancelled && !_options.Automation)
-                        MessageBox.Show(this, message, L.Get("Z978790d9a1"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, message, L.Get("Phrase.ScanFailed5"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else
                 {
@@ -826,7 +825,7 @@ public partial class FrmMain : Form
                     var scanCount = result.Items.Count(x => x.StatusCode == ItemStatus.NeedsFullScan);
                     var previewKey = result.Items.Count == 1 ? "Scan.PreviewDoneOne" : "Scan.PreviewDone";
                     finalStatus = L.Format(previewKey, result.Items.Count, pending, protectedCount, confirmCount, scanCount, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
-                    Log(finalStatus.Replace(L.Get("Zf64438187a"), " | ", StringComparison.Ordinal));
+                    Log(finalStatus.Replace(L.Get("Phrase.Phrase7"), " | ", StringComparison.Ordinal));
                 }
             }
             finally
@@ -876,14 +875,14 @@ public partial class FrmMain : Form
             return;
         if (!_previewValid)
         {
-            MessageBox.Show(this, string.IsNullOrWhiteSpace(_invalidReason) ? L.Get("Zeaf547d443") : _invalidReason, L.Get("Z2a1de7bbcb"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, string.IsNullOrWhiteSpace(_invalidReason) ? L.Get("Phrase.PreviewTheResultsFirst") : _invalidReason, L.Get("Phrase.PreviewAgain"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
         _grid.EndEdit();
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Log(L.Get("Z94fc5d9621"));
+            Log(L.Get("Phrase.ATaskIsAlreadyRunning"));
             return;
         }
 
@@ -910,49 +909,47 @@ public partial class FrmMain : Form
             {
                 SetStatus(prepared.Error);
                 Log(prepared.Error);
-                Notice(prepared.Error, L.Get("Z373c54c119"));
+                Notice(prepared.Error, L.Get("Phrase.NotStarted"));
                 return;
             }
 
             if (!string.IsNullOrWhiteSpace(prepared.Legacy))
             {
-                Notice(prepared.Legacy, L.Get("Zf4252a83aa"));
+                Notice(prepared.Legacy, L.Get("Phrase.ExitTheOlderVersionFirst"));
                 SetStatus(prepared.Legacy);
                 return;
             }
 
             ApplyBlocked(prepared);
             if (prepared.BlockedIds.Count > 0)
-                Notice(L.Get("Z3ad5e153f7") + prepared.BlockedIds.Count + L.Get("Z9c3aa0fea9"), L.Get("Ze86aaefdad"));
+                Notice(L.Format(prepared.BlockedIds.Count == 1 ? "Organize.BlockedOne" : "Organize.Blocked", prepared.BlockedIds.Count), L.Get("History.NeedsAttentionPending"));
             if (prepared.SelectedCount == 0)
             {
-                SetStatus(prepared.BlockedIds.Count > 0 ? L.Get("Z2b002e2a2c") : L.Get("Z7edeed2d3e"));
+                SetStatus(prepared.BlockedIds.Count > 0 ? L.Get("Phrase.ItemsThatDidNotFinishWere") : L.Get("Phrase.NothingToOrganize2"));
                 return;
             }
 
-            var message = L.Get("Z545de16817") + prepared.SelectedCount + L.Get("Z0c98f709f7") + prepared.Folders + L.Get("Z3471069aa4")
-                          + Environment.NewLine + L.Get("Z6470544c58") + _applied.ArchiveRootPath
-                          + Environment.NewLine + L.Get("Z4ac0e7f221");
+            var message =L.Format("Phrase.AboutToOrganizeItemsIncludingFolders", prepared.SelectedCount, prepared.Folders, _applied.ArchiveRootPath);
             if (prepared.SameVolume != true)
-                message += Environment.NewLine + L.Get("Z5e3b677049");
+                message = L.Format("Phrase.TheDestinationIsNotOnThe", message);
             if (prepared.Hidden > 0)
-                message += Environment.NewLine + L.Get("Z2c717878dc") + prepared.Hidden + L.Get("Zbefd15e710");
+                message = L.Format("Phrase.ThereAreAlsoSelectedItemsOutside", message, prepared.Hidden);
 #if DFO_TEST_DRIVER
             if (_options.ExerciseUi)
                 File.AppendAllText(Path.Combine(_options.ExerciseDirectory ?? Path.GetTempPath(), "exercise-log.txt"), message + Environment.NewLine);
 #endif
-            SetStatus(L.Get("Z0d42701cce"));
+            SetStatus(L.Get("Phrase.WaitingForConfirmation"));
             _scheduler.SetActivity(AppActivity.UserPrompt);
             var accepted =
 #if DFO_TEST_DRIVER
                 _options.ExitDuringClean ||
 #endif
-                (!_options.DeclineConfirm && Confirm(L.Get("Z8c9f57885d"), message, L.Get("Z8c9f57885d"), L.Get("Z4d0b4688c7"), "confirm-clean.png"));
+                (!_options.DeclineConfirm && Confirm(L.Get("Phrase.OrganizeSelected"), message, L.Get("Phrase.OrganizeSelected"), L.Get("Phrase.Cancel"), "confirm-clean.png"));
             _scheduler.SetActivity(AppActivity.ManualClean);
             if (!accepted || token.IsCancellationRequested)
             {
-                SetStatus(L.Get("Z60d5af6a24"));
-                Log(L.Get("Z60d5af6a24"));
+                SetStatus(L.Get("Phrase.CancelledNothingWasMoved"));
+                Log(L.Get("Phrase.CancelledNothingWasMoved"));
                 return;
             }
 
@@ -979,17 +976,17 @@ public partial class FrmMain : Form
                 _pinStatus = false;
                 _previewValid = false;
                 _invalidReason = result.BlockReason;
-                SetStatus(string.IsNullOrWhiteSpace(result.BlockReason) ? L.Get("Z373c54c119") : result.BlockReason);
+                SetStatus(string.IsNullOrWhiteSpace(result.BlockReason) ? L.Get("Phrase.NotStarted") : result.BlockReason);
                 Log(_lblStatus.Text);
-                MessageBox.Show(this, _lblStatus.Text, L.Get("Z373c54c119"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, _lblStatus.Text, L.Get("Phrase.NotStarted"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             Merge(result.Items);
             _manualPreviewActive = false;
-            Summarize(result.Items, L.Get("Zde47f5b21a"));
+            Summarize(result.Items, L.Get("Phrase.OrganizingFinished"));
             if (!string.IsNullOrWhiteSpace(result.SummaryLogPath))
-                Log(L.Get("Ze84cee604e") + result.SummaryLogPath);
+                Log(L.Format("Phrase.Log", result.SummaryLogPath));
 #if DFO_TEST_DRIVER
             if (_options.ExerciseUi && !string.IsNullOrWhiteSpace(_options.ExerciseDirectory))
             {
@@ -1009,14 +1006,14 @@ public partial class FrmMain : Form
         }
         catch (OperationCanceledException)
         {
-            SetStatus(L.Get("Z60d5af6a24"));
-            Log(L.Get("Z60d5af6a24"));
+            SetStatus(L.Get("Phrase.CancelledNothingWasMoved"));
+            Log(L.Get("Phrase.CancelledNothingWasMoved"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            SetStatus(L.Get("Ze4aae2e043"));
-            Log(L.Get("Z8606560129") + ex.Message);
-            MessageBox.Show(this, ex.Message, L.Get("Ze4aae2e043"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus(L.Get("Phrase.OrganizingFailed2"));
+            Log(L.Format("Phrase.OrganizingFailed", ex.Message));
+            MessageBox.Show(this, ex.Message, L.Get("Phrase.OrganizingFailed2"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -1037,13 +1034,13 @@ public partial class FrmMain : Form
     private PrepareWork BuildPrepare(List<FileMoveItem> snapshot, HashSet<string> visible, string archive, string source, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        _moveMail.Publish(new MoveProgressInfo { Stage = L.Get("Z61adf4706a"), ItemIndex = 0, ItemCount = snapshot.Count });
+        _moveMail.Publish(new MoveProgressInfo { Stage = L.Get("Phrase.CheckingItemsThatDidNotFinish"), ItemIndex = 0, ItemCount = snapshot.Count });
         var legacy = LegacyProcessGuard.DescribeOther(_sourceRoot);
         token.ThrowIfCancellationRequested();
         _history.InvalidateIndex();
         var index = _history.EnsureIndex();
         if (index.Unreadable)
-            return PrepareWork.Fail(L.Get("Zd9de7e5e15") + index.UnreadableDetail);
+            return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped3", index.UnreadableDetail));
 
         var blocked = new List<string>();
         foreach (var item in snapshot)
@@ -1053,12 +1050,12 @@ public partial class FrmMain : Form
                 continue;
             var hit = index.Find(item.SourcePath);
             if (hit.Unreadable)
-                return PrepareWork.Fail(L.Get("Zd9de7e5e15") + hit.Detail);
+                return PrepareWork.Fail(L.Format("Phrase.CouldNotReadHistoryOrganizingStopped2", hit.Detail));
             if (!hit.IsOpen)
                 continue;
             item.IsSelected = false;
             item.StatusCode = ItemStatus.Protected;
-            var shown = string.IsNullOrWhiteSpace(hit.Target) ? L.Get("Z10cf5477a8") : hit.Target;
+            var shown = string.IsNullOrWhiteSpace(hit.Target) ? L.Get("Phrase.HistoryDoesNotYetRecordThe") : hit.Target;
             item.Remark = string.IsNullOrWhiteSpace(hit.Staging)
                 ? L.Format("Organize.StillOpenTarget", shown)
                 : L.Format("Organize.StillOpenCopy", hit.Staging);
@@ -1117,7 +1114,7 @@ public partial class FrmMain : Form
         _btnSettings.Enabled = false;
         _btnUndo.Enabled = false;
         _btnHistory.Enabled = false;
-        SetStatus(L.Get("Z64c54bf68d"));
+        SetStatus(L.Get("Phrase.Preparing"));
         SetCurrent(string.Empty);
         _moveMail.Reset();
         _moveEpoch = _moveMail.Epoch;
@@ -1130,16 +1127,16 @@ public partial class FrmMain : Form
     private async Task<AutoRunResult> RunScheduledCleanAsync(AppSetting saved, CancellationToken cancellationToken)
     {
         if (!saved.EnableAutoClean)
-            return AutoRunResult.Skip(L.Get("Z14ba4e460e"));
+            return AutoRunResult.Skip(L.Get("Phrase.AutoCleanIsOff"));
         if (_scheduler.IsPaused)
-            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(_scheduler.Status) ? L.Get("Zda8084248c") : _scheduler.Status);
+            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(_scheduler.Status) ? L.Get("Phrase.AutoCleanIsPaused") : _scheduler.Status);
         var legacy = LegacyProcessGuard.DescribeOther(_sourceRoot);
         if (legacy != null)
             return AutoRunResult.Fail(legacy);
         if (_host.IsRunning)
-            return AutoRunResult.Busy(L.Get("Z51c9571305"));
+            return AutoRunResult.Busy(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning"));
 
-        var outcome = AutoRunResult.Fail(L.Get("Zc9614c4937"));
+        var outcome = AutoRunResult.Fail(L.Get("Phrase.AutoCleanDidNotReturnA"));
         await UiAsync(async () =>
         {
             if (!_host.TryBegin(CleanTrigger.Auto))
@@ -1161,7 +1158,7 @@ public partial class FrmMain : Form
             {
                 if (!saved.EnableAutoClean || _scheduler.IsPaused)
                 {
-                    outcome = AutoRunResult.Skip(!saved.EnableAutoClean ? L.Get("Z14ba4e460e") : _scheduler.Status);
+                    outcome = AutoRunResult.Skip(!saved.EnableAutoClean ? L.Get("Phrase.AutoCleanIsOff") : _scheduler.Status);
                     return;
                 }
 
@@ -1192,11 +1189,11 @@ public partial class FrmMain : Form
                 _previewValid = false;
                 outcome = ClassifyAuto(result);
                 Log(outcome.Detail);
-                Summarize(result.Items, outcome.Kind == AutoRunKind.Success ? L.Get("Zbc53a5ec84") : outcome.Detail);
+                Summarize(result.Items, outcome.Kind == AutoRunKind.Success ? L.Get("Phrase.AutoCleanFinished") : outcome.Detail);
             }
             catch (OperationCanceledException)
             {
-                outcome = AutoRunResult.Cancel(L.Get("Z8f36091aa4"));
+                outcome = AutoRunResult.Cancel(L.Get("Phrase.AutoCleanWasCancelled"));
             }
             finally
             {
@@ -1213,7 +1210,7 @@ public partial class FrmMain : Form
     private static AutoRunResult ClassifyAuto(ExecuteResult result)
     {
         if (!result.Started)
-            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(result.BlockReason) ? L.Get("Z373c54c119") : result.BlockReason);
+            return AutoRunResult.Skip(string.IsNullOrWhiteSpace(result.BlockReason) ? L.Get("Phrase.NotStarted") : result.BlockReason);
         var success = result.Items.Count(x => x.StatusCode == ItemStatus.Success);
         var failed = result.Items.Count(x => x.StatusCode == ItemStatus.Failed);
         var partial = result.Items.Count(x => x.StatusCode == ItemStatus.PartialComplete);
@@ -1222,7 +1219,7 @@ public partial class FrmMain : Form
         if (partial > 0 || (failed > 0 && success > 0))
             return AutoRunResult.Part(detail);
         if (cancelled > 0 && success > 0)
-            return AutoRunResult.Cancel(L.Get("Z58d188b54b") + detail);
+            return AutoRunResult.Cancel(L.Format("Phrase.CancelledSomeItemsWereAlreadyFinished", detail));
         if (cancelled > 0 && failed == 0)
             return AutoRunResult.Cancel(detail);
         if (failed > 0)
@@ -1243,11 +1240,11 @@ public partial class FrmMain : Form
             if (dialog.ShowDialog(this) == DialogResult.OK && dialog.SavedSetting != null)
             {
                 _applied = dialog.SavedSetting;
-                InvalidatePreview(L.Get("Z8ead3e1be1"));
+                InvalidatePreview(L.Get("Phrase.SettingsSavedPreviewAgain"));
                 if (!_options.Automation)
                     _scheduler.ApplySavedSettings();
-                Log(L.Get("Zcb84a961b0"));
-                _lblStatus.Text = L.Get("Zcb84a961b0");
+                Log(L.Get("Phrase.SettingsSaved"));
+                _lblStatus.Text = L.Get("Phrase.SettingsSaved");
             }
         }
         finally
@@ -1265,24 +1262,24 @@ public partial class FrmMain : Form
         var latest = _history.List().FirstOrDefault();
         if (latest == null)
         {
-            Notice(L.Get("Z1e5ef42c40"), L.Get("Z87c12845b0"));
+            Notice(L.Get("Phrase.ThereIsNoHistory"), L.Get("Phrase.CannotUndo"));
             return;
         }
 
         var when = latest.Time.ToString("yyyy-MM-dd HH:mm");
         if (!latest.CanUndo)
         {
-            Notice(L.Format("Undo.BlockedRun", when, latest.UndoBlockReason), L.Get("Z87c12845b0"));
+            Notice(L.Format("Undo.BlockedRun", when, latest.UndoBlockReason), L.Get("Phrase.CannotUndo"));
             return;
         }
 
         var count = _history.CountUndoCandidates(latest.FilePath);
-        if (!Confirm(L.Get("Main.UndoLast"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Z9fcefd8dc8"), L.Get("Z4d0b4688c7"), "confirm-undo.png"))
+        if (!Confirm(L.Get("Main.UndoLast"), L.Format(count == 1 ? "Undo.ConfirmRunOne" : "Undo.ConfirmRun", when, count), L.Get("Phrase.Undo"), L.Get("Phrase.Cancel"), "confirm-undo.png"))
             return;
 
         if (!_host.TryBegin(CleanTrigger.Manual))
         {
-            Notice(L.Get("Zb921e3730b"), L.Get("Z87c12845b0"));
+            Notice(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), L.Get("Phrase.CannotUndo"));
             return;
         }
 
@@ -1294,7 +1291,7 @@ public partial class FrmMain : Form
         try
         {
             result = await UiUndo.RunAsync(this, _history, latest.FilePath, item =>
-                Confirm(L.Get("Z8e91bc17a7"), L.Format("Undo.ChangedBody", item.Name), L.Get("Z0cae898be1"), L.Get("Z31a98593f1"), "confirm-undo-changed.png"), _runCts);
+                Confirm(L.Get("Phrase.ContentChanged"), L.Format("Undo.ChangedBody", item.Name), L.Get("Phrase.RestoreAnyway"), L.Get("Phrase.Skip"), "confirm-undo-changed.png"), _runCts);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -1319,7 +1316,7 @@ public partial class FrmMain : Form
         if (IsDisposed)
             return;
         Log(result.Message);
-        Notice(result.Message, L.Get("Z74cf502d6b"));
+        Notice(result.Message, L.Get("Phrase.UndoResult"));
     }
 
     private void Notice(string message, string title)
@@ -1370,7 +1367,7 @@ public partial class FrmMain : Form
         var targets = _items.Where(x => x.StatusCode == ItemStatus.NeedsFullScan).ToList();
         if (targets.Count == 0)
         {
-            _lblStatus.Text = L.Get("Zb280d4bdb7");
+            _lblStatus.Text = L.Get("Phrase.NoLargeFolderNeedsToBe");
             return;
         }
 
@@ -1379,8 +1376,8 @@ public partial class FrmMain : Form
         _scheduler.SetActivity(AppActivity.Scanning);
         _runCts = new CancellationTokenSource();
         var scanToken = _runCts.Token;
-        BeginScanChrome(L.Get("Z2323778aae"));
-        var finalStatus = L.Get("Zf747f6bd94");
+        BeginScanChrome(L.Get("Phrase.CheckingLargeFolders"));
+        var finalStatus = L.Get("Phrase.CheckFinished");
         var reporter = new ScanReporter(_scanMail);
         Exception? error = null;
         try
@@ -1394,7 +1391,7 @@ public partial class FrmMain : Form
                 {
                     if (decision != null)
                         _clean.ApplyFullScanDecision(item, decision);
-                    Log(item.Name + L.Get("Z570462fe35") + item.StatusText + " " + item.Remark);
+                    Log(L.Format("Phrase.Phrase5", item.Name, item.StatusText, item.Remark));
                     ApplyFilter();
                 });
             }
@@ -1410,12 +1407,12 @@ public partial class FrmMain : Form
         {
             if (error is OperationCanceledException)
             {
-                finalStatus = L.Get("Z0248515213");
+                finalStatus = L.Get("Phrase.TheScanWasCancelledFoldersThat");
                 Log(finalStatus);
             }
             else if (error != null)
             {
-                finalStatus = L.Get("Zb5b3043dff") + error.Message;
+                finalStatus =L.Format("Phrase.ScanFailed2", error.Message);
                 Log(finalStatus);
             }
 
@@ -1464,7 +1461,7 @@ public partial class FrmMain : Form
         var path = _applied.ArchiveRootPath;
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
         {
-            MessageBox.Show(this, L.Get("Zde3ff19271"), L.Get("Zab3656a956"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.TheArchiveFolderDoesNotExist3"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -1488,7 +1485,7 @@ public partial class FrmMain : Form
 
         if (item.StatusCode == ItemStatus.PendingConfirm && item.IsSelected && !item.UserConfirmed)
         {
-            var answer = MessageBox.Show(this, L.Get("Z0110f1ec43") + Environment.NewLine + item.Remark, L.Get("Z9deb52e20d"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            var answer = MessageBox.Show(this,L.Format("Phrase.ThisItemIsSkippedByDefault", item.Remark), L.Get("Phrase.ConfirmationNeeded"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (answer != DialogResult.Yes)
             {
                 item.IsSelected = false;
@@ -1579,15 +1576,15 @@ public partial class FrmMain : Form
 
         string message;
         if (_items.Count == 0)
-            message = L.Get("Z5aa6560489");
+            message = L.Get("Phrase.ThereIsNoPreviewYetClick");
         else if (selectedOnly)
-            message = L.Get("Z009a0a0102");
+            message = L.Get("Phrase.NothingIsSelected");
         else if (status?.Status != null)
             message = L.Format("Filter.NoneOfStatus", status.ToString());
         else if (text.Length > 0 || category?.Key != null)
-            message = L.Get("Zf34a88cd2b");
+            message = L.Get("Phrase.NothingMatchesTheCurrentFilter");
         else
-            message = L.Get("Zf34a88cd2b");
+            message = L.Get("Phrase.NothingMatchesTheCurrentFilter");
         _emptyText.Text = message;
         _emptyPanel.Visible = true;
         _emptyPanel.BringToFront();
@@ -1827,7 +1824,7 @@ public partial class FrmMain : Form
             _lblSelected.Text = selectedText;
             _lblSelected.Parent?.PerformLayout();
         }
-        var startText = executable > 0 ? L.Format("Main.OrganizeCount", executable) : L.Get("Z8c9f57885d");
+        var startText = executable > 0 ? L.Format("Main.OrganizeCount", executable) : L.Get("Phrase.OrganizeSelected");
         if (_btnStart.Text != startText)
             _btnStart.Text = startText;
         var canStart = !_host.IsRunning && !_preparing && _previewValid && executable > 0;
@@ -1844,14 +1841,14 @@ public partial class FrmMain : Form
         _btnSettings.Enabled = !_host.IsRunning;
         _btnUndo.Enabled = !_host.IsRunning;
         _btnHistory.Enabled = !_host.IsRunning;
-        _lblArchive.Text = L.Get("Z2c7ed20246") + (string.IsNullOrWhiteSpace(_applied.ArchiveRootPath) ? L.Get("Z55a04b58cd") : _applied.ArchiveRootPath);
+        _lblArchive.Text =L.Format("Phrase.Archive2", (string.IsNullOrWhiteSpace(_applied.ArchiveRootPath) ? L.Get("Phrase.NotSet") : _applied.ArchiveRootPath));
         if (!_host.IsRunning)
         {
             string reason;
             if (!_applied.EnableAutoClean)
-                reason = L.Get("Z14ba4e460e");
+                reason = L.Get("Phrase.AutoCleanIsOff");
             else if (_scheduler.IsPaused)
-                reason = string.IsNullOrWhiteSpace(_scheduler.Status) ? L.Get("Zda8084248c") : _scheduler.Status;
+                reason = string.IsNullOrWhiteSpace(_scheduler.Status) ? L.Get("Phrase.AutoCleanIsPaused") : _scheduler.Status;
             else if (_scheduler.Activity is AppActivity.ViewingPreview or AppActivity.UserPrompt)
                 reason = _scheduler.HoldText();
             else
@@ -1860,7 +1857,7 @@ public partial class FrmMain : Form
         }
         UpdateTray();
         if (!_pinStatus && !_previewValid && _items.Count > 0 && !_host.IsRunning && !_preparing && !_scanning)
-            SetStatus(string.IsNullOrWhiteSpace(_invalidReason) ? L.Get("Z6247055458") : _invalidReason);
+            SetStatus(string.IsNullOrWhiteSpace(_invalidReason) ? L.Get("Phrase.ThePreviewIsStalePreviewAgain") : _invalidReason);
     }
 
     private static string SelectedSummary(int executable, int hidden)
@@ -1954,7 +1951,7 @@ public partial class FrmMain : Form
         _progress.Visible = true;
         _progress.Indeterminate = true;
         _btnCancel.Visible = true;
-        _btnCancel.Text = L.Get("Z4d0b4688c7");
+        _btnCancel.Text = L.Get("Phrase.Cancel");
     }
 
     private void StopMoveUi()
@@ -2042,15 +2039,14 @@ public partial class FrmMain : Form
         var doneItems = Math.Max(0, info.ItemIndex);
         if (stageCode is MoveStage.Done or MoveStage.SavingRecord)
             doneItems = planned;
-        SetStatus(stage + L.Get("Z53677aa52e") + doneItems + "/" + Math.Max(planned, 1));
-        var speed = bytesKnown && _smoothSpeed > 1 ? L.Get("Zf64438187a") + ByteSize.Format((long)_smoothSpeed) + L.Get("Za3ab7f188d") : string.Empty;
-        var bytes = bytesKnown ? ByteSize.Format(info.BytesDone) + "/" + ByteSize.Format(info.BytesTotal) : L.Get("Z67dae160c2");
+        SetStatus(L.Format("Phrase.Overall", stage, doneItems, Math.Max(planned, 1)));
+        var speed = bytesKnown && _smoothSpeed > 1 ?L.Format("Phrase.S", ByteSize.Format((long)_smoothSpeed)): string.Empty;
+        var bytes = bytesKnown ? ByteSize.Format(info.BytesDone) + "/" + ByteSize.Format(info.BytesTotal) : L.Get("Phrase.NoSeparateByteProgress");
         var current = string.IsNullOrWhiteSpace(info.ItemName) ? stage : info.ItemName;
         var file = string.IsNullOrWhiteSpace(info.CurrentFile) ? string.Empty : Path.GetFileName(info.CurrentFile);
-        SetCurrent(L.Get("Z23ef9f06ba") + current + (planned > 0 ? L.Get("Z5170672444") + (Math.Min(info.ItemIndex + 1, Math.Max(planned, 1))) + "/" + Math.Max(planned, 1) + L.Get("Zfa354ca634") : string.Empty)
-            + L.Get("Zf64438187a") + bytes + speed);
+        SetCurrent(L.Format("Phrase.Current", current, (planned > 0 ?L.Format("Phrase.Phrase4", (Math.Min(info.ItemIndex + 1, Math.Max(planned, 1))), Math.Max(planned, 1)): string.Empty), bytes, speed));
         if (!string.IsNullOrWhiteSpace(file))
-            SetCurrent(_lblCurrent.Text + L.Get("Zf64438187a") + file);
+            SetCurrent(L.Format("Phrase.Phrase3", _lblCurrent.Text, file));
 #if DFO_TEST_DRIVER
         if (_options.ExitDuringClean && !_closeAfterCancel && stageCode == MoveStage.Copying)
         {
@@ -2075,8 +2071,8 @@ public partial class FrmMain : Form
         var skipped = items.Count(x => x.StatusCode == ItemStatus.Skipped);
         var cancelled = items.Count(x => x.StatusCode == ItemStatus.Cancelled);
         var partial = items.Count(x => x.StatusCode == ItemStatus.PartialComplete);
-        SetStatus(title + L.Get("Z4b46c91c9e") + success + L.Get("Z47cf01ad91") + failed + L.Get("Z36564e70b0") + skipped + L.Get("Zfea6a6eadc") + cancelled + L.Get("Z67c021fe9a") + partial);
-        Log(title + L.Get("Z79baf08acc") + success + L.Get("Z08367243a8") + failed + L.Get("Z69ce397b52") + skipped + L.Get("Z5ab96041f7") + cancelled + L.Get("Zae3939ef5c") + partial);
+        SetStatus(L.Format("Phrase.SucceededFailedSkippedCancelledPartially2", title, success, failed, skipped, cancelled, partial));
+        Log(L.Format("Phrase.SucceededFailedSkippedCancelledPartially", title, success, failed, skipped, cancelled, partial));
         if (failed > 0)
         {
             SelectStatus(ItemStatus.Failed);
@@ -2117,12 +2113,12 @@ public partial class FrmMain : Form
             return;
         var answer = _options.Automation
             ? DialogResult.Yes
-            : MessageBox.Show(this, L.Get("Z701dccbdbb"), L.Get("Z4ebef2a94c"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            : MessageBox.Show(this, L.Get("Phrase.OrganizingIsInProgressItWill"), L.Get("Phrase.Organizing"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         if (answer != DialogResult.Yes)
             return;
         _closeAfterCancel = true;
         _runCts?.Cancel();
-        _lblStatus.Text = L.Get("Ze6f9c7a3c9");
+        _lblStatus.Text = L.Get("Phrase.CancellingSafelyThenClosing");
     }
 
     private void Log(string message)
@@ -2151,7 +2147,7 @@ public partial class FrmMain : Form
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or Win32Exception)
         {
-            MessageBox.Show(this, ex.Message, L.Get("Zc804173e3b"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, L.Get("Phrase.CouldNotOpen"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -2164,7 +2160,7 @@ public partial class FrmMain : Form
         var folder = File.Exists(path) ? Path.GetDirectoryName(path) : path;
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
         {
-            MessageBox.Show(this, L.Get("Z1c1898e891"), L.Get("Zab3656a956"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, L.Get("Phrase.TheArchiveLocationDoesNotExist"), L.Get("Phrase.Notice"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -2177,7 +2173,7 @@ public partial class FrmMain : Form
         if (item == null)
             return;
         Clipboard.SetText(item.SourcePath + Environment.NewLine + item.TargetPath);
-        Log(L.Get("Z25c52bc9fe") + item.Name);
+        Log(L.Format("Phrase.PathCopied", item.Name));
     }
 
     private void AddWhitelist()
@@ -2187,7 +2183,7 @@ public partial class FrmMain : Form
             return;
         if (_applied.WhiteListNames.Any(x => string.Equals(x, item.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            Log(L.Get("Z3b6cc718c4") + item.Name);
+            Log(L.Format("Phrase.TheWhitelistAlreadyContains", item.Name));
             return;
         }
 
@@ -2196,12 +2192,12 @@ public partial class FrmMain : Form
         {
             _settings.Save(_applied);
             _applied = _settings.Load().Setting;
-            InvalidatePreview(L.Get("Z9d9850ffae"));
+            InvalidatePreview(L.Get("Phrase.AddedToTheWhitelistPreviewAgain"));
             RefreshChrome();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, L.Get("Ze4e653d1b3") + ex.Message, L.Get("Z40525a7328"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this,L.Format("Phrase.CouldNotSaveTheWhitelist", ex.Message), L.Get("Phrase.SaveFailed"), MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -2220,35 +2216,35 @@ public partial class FrmMain : Form
         {
             if (!control.Visible)
             {
-                issues.Add(name + L.Get("Z65dfad3387"));
+                issues.Add(L.Format("Phrase.IsNotVisible", name));
                 return;
             }
 
             var bounds = RectangleToClient(control.RectangleToScreen(control.ClientRectangle));
             if (bounds.Width < 8 || bounds.Height < 8)
-                issues.Add(name + L.Get("Z7006ec18e2") + bounds.Width + "x" + bounds.Height);
+                issues.Add(L.Format("Phrase.SizeIsTooSmallX", name, bounds.Width, bounds.Height));
             if (bounds.Left < -2 || bounds.Top < -2 || bounds.Right > client.Width + 4 || bounds.Bottom > client.Height + 4)
-                issues.Add(name + L.Get("Z8dc3e8e0a1") + bounds);
+                issues.Add(L.Format("Phrase.IsOutsideTheWindow", name, bounds));
         }
 
-        Check(_btnPreview, L.Get("Zde61aa8e1c"));
-        Check(_btnStart, L.Get("Z79cc871ca9"));
-        Check(_btnSettings, L.Get("Z7debf9cb03"));
-        Check(_grid, L.Get("Z150074c2e8"));
-        Check(_lblStatus, L.Get("Z62e951a692"));
+        Check(_btnPreview, L.Get("Phrase.Preview"));
+        Check(_btnStart, L.Get("Phrase.Start"));
+        Check(_btnSettings, L.Get("Phrase.Settings"));
+        Check(_grid, L.Get("Phrase.Grid"));
+        Check(_lblStatus, L.Get("Phrase.Status3"));
         if (_grid.Width < client.Width * 0.75)
-            issues.Add(L.Get("Z955b71a6aa") + _grid.Width + "/" + client.Width);
+            issues.Add(L.Format("Phrase.TheGridIsNotWideEnough", _grid.Width, client.Width));
         if (RectangleToClient(_grid.RectangleToScreen(_grid.ClientRectangle)).Left > 80)
-            issues.Add(L.Get("Zca5b78c46f"));
+            issues.Add(L.Get("Phrase.TheGridSLeftSideIs"));
         var nameColumn = _grid.Columns["colName"];
         var statusColumn = _grid.Columns["colStatus"];
         var remarkColumn = _grid.Columns["colRemark"];
         if (nameColumn != null && nameColumn.Width < 80)
-            issues.Add(L.Get("Z617b6aa638"));
+            issues.Add(L.Get("Phrase.TheNameColumnIsTooNarrow"));
         if (statusColumn != null && statusColumn.Width < 48)
-            issues.Add(L.Get("Zf41a32c482"));
+            issues.Add(L.Get("Phrase.TheStatusColumnIsTooNarrow"));
         if (remarkColumn != null && remarkColumn.Width < 80)
-            issues.Add(L.Get("Z212b61d718"));
+            issues.Add(L.Get("Phrase.TheDetailsColumnIsTooNarrow"));
         return issues;
     }
 
@@ -2257,7 +2253,7 @@ public partial class FrmMain : Form
     {
         Directory.CreateDirectory(directory);
         var sizes = new[] { new Size(1200, 800), new Size(1600, 900), new Size(1024, 720) };
-        var report = new List<string> { "DPI=" + DeviceDpi, L.Get("Zbee0e0472f") + _sourceRoot };
+        var report = new List<string> { "DPI=" + DeviceDpi,L.Format("Phrase.Source", _sourceRoot)};
         foreach (var size in sizes)
         {
             ClientSize = size;
@@ -2283,10 +2279,10 @@ public partial class FrmMain : Form
             settings.Close();
         }
 
-        report.Add(L.Get("Zf0f56086f4") + _previewValid);
-        report.Add(L.Get("Z4b10d05cb8") + Directory.Exists(_applied.ArchiveRootPath));
+        report.Add(L.Format("Phrase.PreviewValid", _previewValid));
+        report.Add(L.Format("Phrase.ArchiveFolderExists", Directory.Exists(_applied.ArchiveRootPath)));
         foreach (var item in _items)
-            report.Add(item.Name + " | " + item.StatusText + L.Get("Zd8f8a5ec96") + item.IsSelected + " | " + item.Remark);
+            report.Add(L.Format("Phrase.Selected", item.Name, item.StatusText, item.IsSelected, item.Remark));
         File.WriteAllLines(Path.Combine(directory, "layout-report.txt"), report);
         if (report.Any(x => x.Contains("ISSUES", StringComparison.Ordinal) || x.StartsWith("  ", StringComparison.Ordinal)))
             Environment.ExitCode = 3;
@@ -2329,11 +2325,11 @@ public partial class FrmMain : Form
         _view.Clear();
         _binding.ResetBindings(false);
         _previewValid = false;
-        _invalidReason = L.Get("Z048c09c570");
+        _invalidReason = L.Get("Phrase.PreviewCleared");
         _manualPreviewActive = false;
         _scheduler.SetActivity(AppActivity.Idle);
-        _lblStatus.Text = L.Get("Z048c09c570");
-        Log(L.Get("Za188731709"));
+        _lblStatus.Text = L.Get("Phrase.PreviewCleared");
+        Log(L.Get("Phrase.ThePreviewWasClearedAutoClean"));
         RefreshChrome();
     }
 
@@ -2358,7 +2354,7 @@ public partial class FrmMain : Form
 
         using var dialog = new Form
         {
-            Text = L.Get("Zec0dea6d44"),
+            Text = L.Get("Phrase.OlderSettingsWereFound"),
             ClientSize = new Size(760, 460),
             StartPosition = FormStartPosition.CenterParent,
             Font = UiTheme.Ui,
@@ -2377,16 +2373,16 @@ public partial class FrmMain : Form
         {
             if (list.SelectedItem is not ConfigCandidate selected)
             {
-                detail.Text = L.Get("Zda7da97395");
+                detail.Text = L.Get("Phrase.NothingIsSelectedTheProgramWill2");
                 return;
             }
 
             var other = plan.Candidates.FirstOrDefault(x => !ReferenceEquals(x, selected));
-            detail.Text = selected.Summary + (other == null ? string.Empty : Environment.NewLine + L.Get("Z48fe4bd801") + Environment.NewLine + ConfigMigrationService.Compare(selected, other));
+            detail.Text =L.Format("Phrase.Joined2", selected.Summary, (other == null ? string.Empty :L.Format("Phrase.DifferencesFromTheOtherCopy", ConfigMigrationService.Compare(selected, other))));
         };
-        detail.Text = L.Get("Zda7da97395");
-        var skip = UiTheme.LightButton(L.Get("Z1b4cc4896e"));
-        var use = UiTheme.PrimaryButton(L.Get("Z01d7b56b93"));
+        detail.Text = L.Get("Phrase.NothingIsSelectedTheProgramWill2");
+        var skip = UiTheme.LightButton(L.Get("Phrase.NotNow"));
+        var use = UiTheme.PrimaryButton(L.Get("Phrase.UseSelectedSettings"));
         skip.DialogResult = DialogResult.Cancel;
         use.DialogResult = DialogResult.OK;
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, Height = 44 };
@@ -2394,7 +2390,7 @@ public partial class FrmMain : Form
         buttons.Controls.Add(use);
         dialog.Controls.Add(detail);
         dialog.Controls.Add(list);
-        dialog.Controls.Add(new Label { Dock = DockStyle.Top, Height = 48, Text = plan.Message + L.Get("Z20ae8227fc") });
+        dialog.Controls.Add(new Label { Dock = DockStyle.Top, Height = 48, Text =L.Format("Phrase.CarryingSettingsOverDoesNotMove", plan.Message)});
         dialog.Controls.Add(buttons);
         dialog.CancelButton = skip;
         if (dialog.ShowDialog(this) != DialogResult.OK || list.SelectedItem is not ConfigCandidate chosen)
@@ -2404,7 +2400,7 @@ public partial class FrmMain : Form
         var legacyRoot = string.IsNullOrWhiteSpace(configDirectory) ? null : Directory.GetParent(configDirectory)?.FullName;
         var legacyLogs = string.IsNullOrWhiteSpace(legacyRoot) ? null : Path.Combine(legacyRoot, "Logs");
         var result = ConfigMigrationService.Apply(PathHelper.ConfigFilePath, chosen, AppRuntime.BackupDirectory, legacyLogs, AppRuntime.LogsDirectory, confirmAutoClean: false);
-        MessageBox.Show(this, result, L.Get("Z2f0c73afe1"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(this, result, L.Get("Phrase.CarrySettingsOver"), MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private void CreateTray()
@@ -2414,33 +2410,33 @@ public partial class FrmMain : Form
         _iconPaused = AppIcon.CreateTrayIcon(TrayGlyph.Paused);
         _iconError = AppIcon.CreateTrayIcon(TrayGlyph.Error);
         var menu = new ContextMenuStrip();
-        menu.Items.Add(new ToolStripMenuItem(L.Get("Z1519cc3e90")) { Name = "trayOpen" });
+        menu.Items.Add(new ToolStripMenuItem(L.Get("Phrase.OpenMainWindow")) { Name = "trayOpen" });
         menu.Items[0].Click += (_, _) => RestoreFromTray();
-        var trayPreview = new ToolStripMenuItem(L.Get("Zed8d91c17e")) { Name = "trayPreview" };
+        var trayPreview = new ToolStripMenuItem(L.Get("Phrase.ScanDesktop")) { Name = "trayPreview" };
         trayPreview.Click += async (_, _) =>
         {
             RestoreFromTray();
             await PreviewAsync();
         };
         menu.Items.Add(trayPreview);
-        var trayPause = new ToolStripMenuItem(L.Get("Z7f0a3c0a4d")) { Name = "trayPause" };
+        var trayPause = new ToolStripMenuItem(L.Get("Phrase.PauseAutoClean")) { Name = "trayPause" };
         trayPause.Click += (_, _) =>
         {
-            _scheduler.PauseByUser(L.Get("Z90307f2610"));
+            _scheduler.PauseByUser(L.Get("Phrase.AutoCleanWasPausedByYou"));
             RefreshChrome();
         };
         menu.Items.Add(trayPause);
-        var trayResume = new ToolStripMenuItem(L.Get("Z5bd4024e68")) { Name = "trayResume" };
+        var trayResume = new ToolStripMenuItem(L.Get("Phrase.ResumeAutoClean")) { Name = "trayResume" };
         trayResume.Click += (_, _) =>
         {
             _scheduler.Resume();
             RefreshChrome();
         };
         menu.Items.Add(trayResume);
-        var trayArchive = new ToolStripMenuItem(L.Get("Z09eea1f1d6")) { Name = "trayArchive" };
+        var trayArchive = new ToolStripMenuItem(L.Get("Phrase.OpenArchiveFolder")) { Name = "trayArchive" };
         trayArchive.Click += (_, _) => OpenArchive();
         menu.Items.Add(trayArchive);
-        var trayExit = new ToolStripMenuItem(L.Get("Zc7df833091")) { Name = "trayExit" };
+        var trayExit = new ToolStripMenuItem(L.Get("Phrase.Exit")) { Name = "trayExit" };
         trayExit.Click += (_, _) =>
         {
             _exitRequested = true;
@@ -2451,7 +2447,7 @@ public partial class FrmMain : Form
         {
             Icon = _iconIdle,
             Visible = true,
-            Text = L.Get("Z57f21c381d"),
+            Text = L.Get("Phrase.DesktopFileOrganizer"),
             ContextMenuStrip = menu
         };
         _tray.DoubleClick += (_, _) => RestoreFromTray();
@@ -2467,7 +2463,7 @@ public partial class FrmMain : Form
         var icon = failed ? _iconError : running ? _iconRun : paused ? _iconPaused : _iconIdle;
         if (icon != null && !ReferenceEquals(_tray.Icon, icon))
             _tray.Icon = icon;
-        var text = failed ? L.Get("Z7eabd14c82") : running ? L.Get("Z4ebef2a94c") : paused ? L.Get("Zda8084248c") : _applied.EnableAutoClean ? L.Get("Zb94e008857") : L.Get("Z14ba4e460e");
+        var text = failed ? L.Get("Phrase.OrganizingHadFailures") : running ? L.Get("Phrase.Organizing") : paused ? L.Get("Phrase.AutoCleanIsPaused") : _applied.EnableAutoClean ? L.Get("Phrase.AutoCleanIsIdle") : L.Get("Phrase.AutoCleanIsOff");
         if (text.Length > 63)
             text = text[..63];
         if (_tray.Text != text)
@@ -2497,8 +2493,8 @@ public partial class FrmMain : Form
         ShowInTaskbar = false;
         if (!showHint || _applied.TrayHintShown || _tray == null)
             return;
-        _tray.BalloonTipTitle = L.Get("Z57f21c381d");
-        _tray.BalloonTipText = L.Get("Z94c3b2d770");
+        _tray.BalloonTipTitle = L.Get("Phrase.DesktopFileOrganizer");
+        _tray.BalloonTipText = L.Get("Phrase.TheWindowIsHiddenInThe");
         _tray.ShowBalloonTip(4000);
         _applied.TrayHintShown = true;
         try
@@ -2639,7 +2635,7 @@ public partial class FrmMain : Form
             ClickButton("invertSelection");
             ClickButton("selectNone");
             ClickButton("selectAll");
-            File.AppendAllText(log, size.Width + "x" + size.Height + L.Get("Z10c5885f70") + _view.Count + L.Get("Z7578aeeb71") + _items.Count + L.Get("Za30da01a91") + _items.Count(SelectionPolicy.IsExecutableSelection) + L.Get("Zfff089a9cc") + _lblSelected.Text + Environment.NewLine);
+            File.AppendAllText(log,L.Format("Phrase.XVisibleTotalSelectedStatus", size.Width, size.Height, _view.Count, _items.Count, _items.Count(SelectionPolicy.IsExecutableSelection), _lblSelected.Text));
             SaveFormImage(this, Path.Combine(directory, "main-" + size.Width + "x" + size.Height + ".png"));
             if (_items.Any(x => x.StatusCode == ItemStatus.NeedsFullScan))
             {
@@ -2667,7 +2663,7 @@ public partial class FrmMain : Form
             };
             folders.ShowDialog(this);
         }
-        OpenChild(new FrmConfirm(L.Get("Zba02ad8685"), L.Get("Zbe9e12dfbf"), L.Get("Z8c9f57885d"), L.Get("Z11d0241540")), Path.Combine(directory, "confirm.png"), clickText: "confirmCancel");
+        OpenChild(new FrmConfirm(L.Get("Phrase.ConfirmOrganize"), L.Get("Phrase.TheSelectedItemsWillBeOrganized"), L.Get("Phrase.OrganizeSelected"), L.Get("Phrase.Back")), Path.Combine(directory, "confirm.png"), clickText: "confirmCancel");
         if (_items.Count > 0)
             OpenChild(new FrmItemDetail(_items[0]), Path.Combine(directory, "detail.png"), clickText: null);
         if (_tray?.ContextMenuStrip != null)
@@ -2691,13 +2687,13 @@ public partial class FrmMain : Form
                 if (item.Name == "trayPause")
                     item.PerformClick();
             }
-            File.AppendAllText(log, L.Get("Zce806bd6ce") + _scheduler.Status + Environment.NewLine);
+            File.AppendAllText(log,L.Format("Phrase.TrayPause", _scheduler.Status));
             foreach (ToolStripItem item in _tray.ContextMenuStrip.Items)
             {
                 if (item.Name == "trayResume")
                     item.PerformClick();
             }
-            File.AppendAllText(log, L.Get("Z800b7e4320") + _scheduler.Status + Environment.NewLine);
+            File.AppendAllText(log,L.Format("Phrase.TrayResume", _scheduler.Status));
         }
 
         if (_items.Any(SelectionPolicy.IsExecutableSelection))
@@ -2705,7 +2701,7 @@ public partial class FrmMain : Form
             SelectStatus(ItemStatus.Protected);
             await StartAsync();
             SelectStatus(null);
-            File.AppendAllText(log, L.Get("Zd70a2fe879") + _items.Count(x => x.StatusCode == ItemStatus.Success) + L.Get("Z2eb84543e5") + _items.Count(x => x.StatusCode == ItemStatus.Failed) + Environment.NewLine);
+            File.AppendAllText(log,L.Format("Phrase.SucceededAfterOrganizeFailed", _items.Count(x => x.StatusCode == ItemStatus.Success), _items.Count(x => x.StatusCode == ItemStatus.Failed)));
             SaveFormImage(this, Path.Combine(directory, "after-clean.png"));
             OpenChild(new FrmHistory(_history, _host, _scheduler, _applied.WhiteListNames), Path.Combine(directory, "history.png"), clickText: null);
             OpenChild(new FrmAttention(_history, _host, _applied.WhiteListNames), Path.Combine(directory, "attention.png"), clickText: "close");
@@ -2719,15 +2715,17 @@ public partial class FrmMain : Form
             Application.DoEvents();
             SaveFormImage(settings, Path.Combine(directory, "settings-before-save.png"));
             FindButton(settings, "saveSettings")?.PerformClick();
-            File.AppendAllText(log, L.Get("Z188cff413f") + (settings.SavedSetting == null ? L.Get("Z3e3c8068bb") : L.Get("Z51991a5d11"))
-                + L.Get("Zd4419348f0") + settings.SavedSetting?.AutoCleanIntervalMinutes
-                + L.Get("Zf11e5ea1c4") + string.Join(",", settings.SavedSetting?.WhiteListNames ?? new List<string>())
-                + L.Get("Zb4bb40bf7d") + settings.SavedSetting?.EnableAutoClean + Environment.NewLine);
+            File.AppendAllText(log, L.Format(
+                "Exercise.SaveLog",
+                settings.SavedSetting == null ? L.Get("Phrase.Failed2") : L.Get("Phrase.Succeeded2"),
+                settings.SavedSetting?.AutoCleanIntervalMinutes,
+                string.Join(",", settings.SavedSetting?.WhiteListNames ?? new List<string>()),
+                settings.SavedSetting?.EnableAutoClean) + Environment.NewLine);
             _btnUndo.PerformClick();
-            File.AppendAllText(log, L.Get("Za2003e690f") + File.Exists(Path.Combine(_sourceRoot, "note.txt")) + Environment.NewLine);
+            File.AppendAllText(log,L.Format("Phrase.SourceExistsAfterUndo", File.Exists(Path.Combine(_sourceRoot, "note.txt"))));
         }
 
-        File.AppendAllText(log, L.Get("Ze67683069a") + Environment.NewLine);
+        File.AppendAllText(log,L.Get("Phrase.ExerciseFinishedAutoCleanWasNot"));
     }
 #endif
 
@@ -2789,7 +2787,7 @@ public partial class FrmMain : Form
         _shownScope = string.Empty;
         _lastScanUiTick = 0;
         _scanWatch.Restart();
-        _btnPreview.Text = L.Get("Z422ab5f85e");
+        _btnPreview.Text = L.Get("Phrase.Scanning");
         _btnPreview.Enabled = false;
         _btnScan.Enabled = false;
         _btnStart.Enabled = false;
@@ -2799,7 +2797,7 @@ public partial class FrmMain : Form
         _progress.Indeterminate = true;
         _progress.Value = 0;
         _lblStatus.Text = status;
-        _lblCurrent.Text = L.Get("Za9c26f66ab");
+        _lblCurrent.Text = L.Get("Phrase.Elapsed00s");
         _scanClock ??= new System.Windows.Forms.Timer { Interval = 120 };
         _scanClock.Tick -= OnScanClock;
         _scanClock.Tick += OnScanClock;
@@ -2816,7 +2814,7 @@ public partial class FrmMain : Form
         _progress.Value = 0;
         _btnCancel.Text = L.Get("Common.Cancel");
         ShowWorking(false);
-        _btnPreview.Text = L.Get("Zed8d91c17e");
+        _btnPreview.Text = L.Get("Phrase.ScanDesktop");
         _lblCurrent.Text = string.Empty;
     }
 
@@ -2907,7 +2905,7 @@ public partial class FrmMain : Form
 
         if (!info.TotalKnown || info.Total <= 0)
         {
-            _lblStatus.Text = string.IsNullOrWhiteSpace(info.Phase) ? L.Get("Z4eb8818410") : info.Phase;
+            _lblStatus.Text = string.IsNullOrWhiteSpace(info.Phase) ? L.Get("Phrase.ScanningTheDesktop") : info.Phase;
         }
         else
         {
@@ -2918,7 +2916,7 @@ public partial class FrmMain : Form
         var shown = string.IsNullOrWhiteSpace(info.CurrentPath) ? info.ScopeName : info.CurrentPath;
         if (!string.IsNullOrWhiteSpace(info.ScopeName) && !string.IsNullOrWhiteSpace(shown) && !shown.StartsWith(info.ScopeName, StringComparison.OrdinalIgnoreCase))
             shown = info.ScopeName + "\\" + shown;
-        var stage = string.IsNullOrWhiteSpace(info.Stage) ? L.Get("Z8872ba182f") : info.Stage;
+        var stage = string.IsNullOrWhiteSpace(info.Stage) ? L.Get("Phrase.Checking") : info.Stage;
         _lblCurrent.Text = L.Format("Scan.StageLine", stage, shown, _scanWatch.Elapsed.TotalSeconds.ToString("0.0"));
     }
 

@@ -85,19 +85,19 @@ public static class AppRuntime
         Automation = options.Automation;
         if (options.Automation && string.IsNullOrWhiteSpace(options.DataDirectory)
             && (string.IsNullOrWhiteSpace(options.ConfigDirectory) || string.IsNullOrWhiteSpace(options.LogsDirectory)))
-            throw new InvalidOperationException(L.Get("Ze6d6ee55d5"));
+            throw new InvalidOperationException(L.Get("Phrase.TestModeRequiresAnIsolatedData2"));
 
         if (!string.IsNullOrWhiteSpace(options.DataDirectory))
         {
-            ApplyRoot(RequireAbsolute(options.DataDirectory, L.Get("Z9742cd9ffb")));
+            ApplyRoot(RequireAbsolute(options.DataDirectory, L.Get("Phrase.DataDirectory")));
             Isolated = true;
         }
         else if (!string.IsNullOrWhiteSpace(options.ConfigDirectory) || !string.IsNullOrWhiteSpace(options.LogsDirectory))
         {
             if (string.IsNullOrWhiteSpace(options.ConfigDirectory) || string.IsNullOrWhiteSpace(options.LogsDirectory))
-                throw new InvalidOperationException(L.Get("Z7bf68e9b2c"));
-            ConfigDirectory = RequireAbsolute(options.ConfigDirectory, L.Get("Zf69030e339"));
-            LogsDirectory = RequireAbsolute(options.LogsDirectory, L.Get("Z5dc77ebd90"));
+                throw new InvalidOperationException(L.Get("Phrase.AnIsolatedLaunchMustProvideBoth"));
+            ConfigDirectory = RequireAbsolute(options.ConfigDirectory, L.Get("Phrase.ConfigDirectory"));
+            LogsDirectory = RequireAbsolute(options.LogsDirectory, L.Get("Phrase.LogDirectory"));
             var root = Path.GetDirectoryName(ConfigDirectory) ?? ConfigDirectory;
             DataRoot = root;
             StateDirectory = Path.Combine(root, "State");
@@ -149,7 +149,7 @@ public static class AppRuntime
     private static string RequireAbsolute(string path, string name)
     {
         if (!IsAbsolute(path))
-            throw new InvalidOperationException(name + L.Get("Z5e9227461b"));
+            throw new InvalidOperationException(L.Format("Phrase.IsNotAnAbsolutePathThe", name));
         return Path.GetFullPath(path);
     }
 }

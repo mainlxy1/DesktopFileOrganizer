@@ -11,11 +11,11 @@ public sealed class PathValidationService
     public PathValidationResult ValidateArchiveRoot(string? archiveRoot, string? sourceRoot, string? applicationDirectory = null)
     {
         if (string.IsNullOrWhiteSpace(archiveRoot))
-            return PathValidationResult.Fail(L.Get("Z02008bfec6"));
+            return PathValidationResult.Fail(L.Get("Phrase.ChooseAnArchiveFolderFirst"));
         if (string.IsNullOrWhiteSpace(sourceRoot))
-            return PathValidationResult.Fail(L.Get("Zc9e3e4050e"));
+            return PathValidationResult.Fail(L.Get("Phrase.TheOrganizeSourceIsInvalid"));
         if (!IsFullyQualified(archiveRoot) || !IsFullyQualified(sourceRoot))
-            return PathValidationResult.Fail(L.Get("Z40d3928510"));
+            return PathValidationResult.Fail(L.Get("Phrase.TheSourceAndDestinationMustBoth"));
 
         string source;
         string archive;
@@ -26,25 +26,25 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
         {
-            return PathValidationResult.Fail(L.Get("Z9a311d7109") + ex.Message);
+            return PathValidationResult.Fail(L.Format("Phrase.ThePathCouldNotBeResolved", ex.Message));
         }
 
         if (!Path.IsPathRooted(source) || !Path.IsPathRooted(archive))
-            return PathValidationResult.Fail(L.Get("Z40d3928510"));
+            return PathValidationResult.Fail(L.Get("Phrase.TheSourceAndDestinationMustBoth"));
 
         var finalSource = NativeFileSystem.TryGetFinalPath(source);
         var finalArchive = NativeFileSystem.TryGetFinalPath(archive);
         if (string.IsNullOrWhiteSpace(finalSource) || string.IsNullOrWhiteSpace(finalArchive))
-            return PathValidationResult.Fail(L.Get("Z0d1eea0a72"));
+            return PathValidationResult.Fail(L.Get("Phrase.ThePathCouldNotBeResolved2"));
 
         if (Same(source, archive) || Same(finalSource, finalArchive))
-            return PathValidationResult.Fail(L.Get("Z085e951b65"));
+            return PathValidationResult.Fail(L.Get("Phrase.TheDestinationFolderCannotBeThe"));
 
         if (IsSameOrSubPath(source, archive) || IsSameOrSubPath(finalSource, finalArchive))
-            return PathValidationResult.Fail(L.Get("Z210fbae00a"));
+            return PathValidationResult.Fail(L.Get("Phrase.TheDestinationFolderCannotBeOn"));
 
         if (IsSameOrSubPath(archive, source) || IsSameOrSubPath(finalArchive, finalSource))
-            return PathValidationResult.Fail(L.Get("Z657319af8a"));
+            return PathValidationResult.Fail(L.Get("Phrase.TheSourceFolderCannotBeInside"));
 
         var app = string.IsNullOrWhiteSpace(applicationDirectory) ? AppContext.BaseDirectory : applicationDirectory;
         string normalizedApp;
@@ -54,12 +54,12 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
         {
-            return PathValidationResult.Fail(L.Get("Z0445089aa7") + ex.Message);
+            return PathValidationResult.Fail(L.Format("Phrase.CouldNotResolveTheProgramFolder", ex.Message));
         }
 
         var finalApp = NativeFileSystem.TryGetFinalPath(normalizedApp) ?? normalizedApp;
         if (Overlaps(archive, normalizedApp) || Overlaps(finalArchive, finalApp) || Overlaps(archive, finalApp) || Overlaps(finalArchive, normalizedApp))
-            return PathValidationResult.Fail(L.Get("Z40143d815d"));
+            return PathValidationResult.Fail(L.Get("Phrase.TheDestinationFolderCannotOverlapThis"));
 
         return new PathValidationResult
         {
@@ -74,7 +74,7 @@ public sealed class PathValidationService
     public string? ValidateMoveDestination(string source, string destination, string archiveRoot, bool isDirectory)
     {
         if (!IsFullyQualified(source) || !IsFullyQualified(destination) || !IsFullyQualified(archiveRoot))
-            return L.Get("Zd81726a5af");
+            return L.Get("Phrase.TheSourceAndDestinationPathsMust");
 
         string normalizedSource;
         string normalizedDestination;
@@ -87,29 +87,29 @@ public sealed class PathValidationService
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
         {
-            return L.Get("Za0c691c1d5") + ex.Message;
+            return L.Format("Phrase.TheDestinationPathCouldNotBe3", ex.Message);
         }
 
         var finalSource = NativeFileSystem.TryGetFinalPath(normalizedSource);
         var finalDestination = NativeFileSystem.TryGetFinalPath(normalizedDestination);
         var finalArchive = NativeFileSystem.TryGetFinalPath(normalizedArchive);
         if (finalSource == null || finalDestination == null || finalArchive == null)
-            return L.Get("Z9d70ad9825");
+            return L.Get("Phrase.TheDestinationPathCouldNotBe");
 
         if (Same(normalizedSource, normalizedDestination) || Same(finalSource, finalDestination))
-            return L.Get("Z80f1e456e0");
+            return L.Get("Phrase.TheSourcePathAndTheDestination");
 
         if (!IsSameOrSubPath(finalArchive, finalDestination) || !IsSameOrSubPath(normalizedArchive, normalizedDestination))
-            return L.Get("Z5afffa29da");
+            return L.Get("Phrase.TheDestinationPathIsNotInside");
 
         if (isDirectory)
         {
             if (IsSameOrSubPath(finalSource, finalDestination) || IsSameOrSubPath(normalizedSource, normalizedDestination))
-                return L.Get("Zdc1b6d27b6");
+                return L.Get("Phrase.AFolderCannotBeMovedInto");
         }
 
         if (ExistingPathIsReparse(normalizedDestination) || ExistingPathIsReparse(finalDestination))
-            return L.Get("Z674f2c2a40");
+            return L.Get("Phrase.TheDestinationPathIsASymbolic");
 
         return null;
     }

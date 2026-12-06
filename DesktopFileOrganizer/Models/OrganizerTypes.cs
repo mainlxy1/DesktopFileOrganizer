@@ -581,6 +581,8 @@ public sealed class RecoveryFinding
 
     public string Message { get; init; } = string.Empty;
 
+    public string Title { get; init; } = string.Empty;
+
     public RecoveryKind Kind { get; init; }
 
     public bool SourceExists { get; init; }

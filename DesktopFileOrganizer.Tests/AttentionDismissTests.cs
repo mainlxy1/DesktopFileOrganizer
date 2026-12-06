@@ -97,6 +97,80 @@ public class AttentionDismissTests
     }
 
     [Fact]
+    public void A_failed_undo_line_can_be_dismissed()
+    {
+        using var area = WorkArea.Create();
+        var source = Path.Combine(area.Source, "kept.txt");
+        var target = Path.Combine(area.Archive, "kept.txt");
+        Directory.CreateDirectory(area.Archive);
+        File.WriteAllText(source, "kept");
+        File.WriteAllText(target, "archived");
+        var batches = Path.Combine(area.Logs, "batches");
+        Directory.CreateDirectory(batches);
+        var record = new CleanBatchRecord
+        {
+            SchemaVersion = 3,
+            BatchId = "undo-kept",
+            State = "Finished",
+            SourceRoot = area.Source,
+            ArchiveRoot = area.Archive,
+            Items =
+            {
+                new CleanBatchItemRecord
+                {
+                    ItemId = "kept",
+                    Name = "kept.txt",
+                    StatusCode = nameof(ItemStatus.Success),
+                    Status = LegacyHistoryTokens.EncodeStatus(ItemStatus.Success),
+                    SourcePath = source,
+                    ActualTargetPath = target
+                }
+            }
+        };
+        var batch = Path.Combine(batches, "undo-kept.json");
+        File.WriteAllText(batch, JsonHelper.Serialize(record));
+        File.WriteAllText(Path.Combine(batches, "undo-kept.journal.jsonl"), JsonHelper.Serialize(new JournalLine
+        {
+            Time = DateTime.Now,
+            ItemId = "kept#undo",
+            Stage = MoveStages.Verified,
+            Source = target,
+            Target = source
+        }) + Environment.NewLine);
+
+        Assert.Contains(area.History.InspectRecovery(), x => x.ItemId == "kept#undo");
+        Assert.Equal(1, area.History.CountNeedsAttention(null));
+        Assert.Equal(Listed(area.History), area.History.CountNeedsAttention(null));
+        Assert.Equal(0, area.History.DismissItem(batch, "missing#undo"));
+        Assert.Equal(1, area.History.DismissItem(batch, "kept#undo"));
+        Assert.DoesNotContain(area.History.InspectRecovery(), x => x.ItemId == "kept#undo");
+        Assert.Equal(0, area.History.CountNeedsAttention(null));
+        Assert.Equal(-1, area.History.DismissItem(batch, "kept#undo"));
+        Assert.Contains(area.History.InspectRecovery(default, true), x => x.ItemId == "kept#undo" && x.Dismissed);
+    }
+
+    [Fact]
+    public void Unreadable_records_are_listed_and_counted_together()
+    {
+        using var area = WorkArea.Create();
+        var batches = Path.Combine(area.Logs, "batches");
+        Directory.CreateDirectory(batches);
+        File.WriteAllText(Path.Combine(batches, "bad.journal.jsonl"), "{");
+        File.WriteAllText(Path.Combine(batches, "bad-batch.json"), "{");
+        var count = area.History.CountNeedsAttention(null);
+        Assert.Equal(Listed(area.History), count);
+        Assert.Equal(2, count);
+        var recovery = Assert.Single(area.History.InspectRecovery());
+        Assert.Equal(CleanHistoryService.UnreadableItemId, recovery.ItemId);
+        Assert.Equal(L.Get("Attention.UnreadableName"), recovery.Title);
+        Assert.True(Directory.Exists(recovery.Source));
+        var residual = Assert.Single(area.History.InspectResidualDirectories());
+        Assert.Equal(CleanHistoryService.UnreadableItemId, residual.ItemId);
+        Assert.Equal(L.Get("Attention.UnreadableName"), residual.Name);
+        Assert.True(Directory.Exists(residual.Source));
+    }
+
+    [Fact]
     public void Attention_count_does_not_hash_an_empty_leftover_folder()
     {
         using var area = WorkArea.Create();
@@ -231,7 +305,7 @@ public class AttentionDismissTests
                 PumpUntil(() => list.Items.Count > 0, 20000);
                 list.Items[0].Selected = true;
                 Find<Button>(form, "dismiss").PerformClick();
-                Assert.Contains(FrmAttention.Dialogs, text => text.Contains(L.Get("Zb921e3730b"), StringComparison.Ordinal));
+                Assert.Contains(FrmAttention.Dialogs, text => text.Contains(L.Get("Phrase.AnOrganizeTaskIsAlreadyRunning2"), StringComparison.Ordinal));
                 Assert.Contains(area.History.InspectRecovery(), x => x.ItemId == "kept");
                 var batch = Path.Combine(area.Logs, "batches", "kept.json");
                 Assert.Equal(1, area.History.DismissItem(batch, "kept"));
@@ -254,7 +328,7 @@ public class AttentionDismissTests
         {
             var preview = Find<Button>(form, "preview");
             preview.PerformClick();
-            PumpUntil(() => preview.Enabled && preview.Text == L.Get("Zed8d91c17e"), 20000);
+            PumpUntil(() => preview.Enabled && preview.Text == L.Get("Phrase.ScanDesktop"), 20000);
             var grid = Find<DataGridView>(form, "");
             var before = grid.Rows.Count;
             Assert.True(before > 0);
@@ -278,7 +352,7 @@ public class AttentionDismissTests
         {
             var preview = Find<Button>(form, "preview");
             preview.PerformClick();
-            PumpUntil(() => preview.Enabled && preview.Text == L.Get("Zed8d91c17e"), 20000);
+            PumpUntil(() => preview.Enabled && preview.Text == L.Get("Phrase.ScanDesktop"), 20000);
             var grid = Find<DataGridView>(form, "");
             var before = grid.Rows.Count;
             Assert.True(before > 0);

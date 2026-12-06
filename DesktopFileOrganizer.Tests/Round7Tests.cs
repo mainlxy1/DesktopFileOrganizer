@@ -31,9 +31,9 @@ public class Round7Tests
                 var grid = Find<DataGridView>(form, "");
                 SelectStatus(status, ItemStatus.Failed);
                 preview.PerformClick();
-                Assert.Equal(L.Get("Z422ab5f85e"), preview.Text);
+                Assert.Equal(L.Get("Phrase.Scanning"), preview.Text);
                 Assert.False(start.Enabled);
-                PumpUntil(() => preview.Text == L.Get("Zed8d91c17e") && preview.Enabled && (LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne")), 15000);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled && (LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne")), 15000);
                 Assert.Equal(L.Get("Filter.AllStatuses"), status.SelectedItem!.ToString());
                 Assert.True(LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDone") || LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.PreviewDoneOne"));
                 Assert.True(grid.Rows.Count >= 5);
@@ -103,7 +103,7 @@ public class Round7Tests
                 var progress = Find<ScanProgressBar>(form, "progress");
                 var cancel = Find<Button>(form, "cancelScan");
                 preview.PerformClick();
-                Assert.Equal(L.Get("Z422ab5f85e"), preview.Text);
+                Assert.Equal(L.Get("Phrase.Scanning"), preview.Text);
                 Assert.False(start.Enabled);
                 Assert.False(preview.Enabled);
                 Assert.True(progress.Visible);
@@ -113,18 +113,18 @@ public class Round7Tests
                 LegacyDisplay.Contains(Find<Label>(form, "status").Text, "扫描");
                 Shot(form, "scanning.png");
                 cancel.PerformClick();
-                PumpUntil(() => preview.Text == L.Get("Zed8d91c17e") && preview.Enabled, 30000);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 30000);
                 var status = Find<Label>(form, "status").Text;
                 LegacyDisplay.Contains(status, "扫描已取消，请重新预览");
                 Assert.False(start.Enabled);
                 Assert.False(progress.Visible);
                 Directory.Delete(area.Source, true);
                 preview.PerformClick();
-                PumpUntil(() => preview.Text == L.Get("Zed8d91c17e") && preview.Enabled, 20000);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 20000);
                 LegacyDisplay.Contains(Find<Label>(form, "status").Text, "扫描失败");
                 Assert.False(start.Enabled);
                 Assert.False(progress.Visible);
-                Assert.False(Find<Button>(form, "preview").Text == L.Get("Z422ab5f85e"));
+                Assert.False(Find<Button>(form, "preview").Text == L.Get("Phrase.Scanning"));
                 return status;
             });
         });
@@ -145,7 +145,7 @@ public class Round7Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => preview.Text == L.Get("Zed8d91c17e") && preview.Enabled, 30000);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 30000);
                 Shot(form, "scan-complete.png");
                 var grid = Find<DataGridView>(form, "");
                 Assert.Equal(ItemStatus.NeedsFullScan, Item(grid, "album").StatusCode);
@@ -154,7 +154,7 @@ public class Round7Tests
                 var progress = Find<ScanProgressBar>(form, "progress");
                 var start = Find<Button>(form, "start");
                 scan.PerformClick();
-                Assert.Equal(L.Get("Z422ab5f85e"), preview.Text);
+                Assert.Equal(L.Get("Phrase.Scanning"), preview.Text);
                 Assert.False(start.Enabled);
                 Assert.False(scan.Enabled);
                 Assert.True(progress.Visible);
@@ -163,7 +163,7 @@ public class Round7Tests
                 PumpUntil(() => Find<Label>(form, "status").Text.Contains("album", StringComparison.OrdinalIgnoreCase)
                     || Find<Label>(form, "current").Text.Contains("album", StringComparison.OrdinalIgnoreCase), 20000);
                 Shot(form, "full-scan.png");
-                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Zed8d91c17e") && LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.FullDone"), 60000);
+                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Phrase.ScanDesktop") && LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.FullDone"), 60000);
                 Assert.True(LegacyDisplay.Shows(Find<Label>(form, "status").Text, "Scan.FullDone"));
                 Assert.False(progress.Visible);
                 Assert.NotEqual(ItemStatus.NeedsFullScan, Item(grid, "album").StatusCode);

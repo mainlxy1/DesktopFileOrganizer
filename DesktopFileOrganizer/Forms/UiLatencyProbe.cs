@@ -51,24 +51,24 @@ public static class UiLatencyProbe
     public static string Summarize(IReadOnlyList<double> samples)
     {
         if (samples.Count == 0)
-            return L.Get("Z806bb6619e");
+            return L.Get("Phrase.Sample0");
         var ordered = samples.OrderBy(x => x).ToArray();
         var index = Math.Clamp((int)Math.Ceiling(ordered.Length * 0.95) - 1, 0, ordered.Length - 1);
-        return L.Get("Z1afe83eb44") + ordered.Length + " P95 " + ordered[index].ToString("0.0") + L.Get("Z824269d8c2") + ordered[^1].ToString("0.0") + " ms";
+        return L.Format("Phrase.P95MsMaxMs", L.Get("Phrase.Sample"), ordered.Length, ordered[index].ToString("0.0"), ordered[^1].ToString("0.0"));
     }
 
     private static string ReadPhase(string? file)
     {
         if (string.IsNullOrWhiteSpace(file) || !File.Exists(file))
-            return L.Get("Z778fc8f994");
+            return L.Get("Phrase.All");
         try
         {
             var text = File.ReadAllText(file).Trim();
-            return string.IsNullOrWhiteSpace(text) ? L.Get("Z778fc8f994") : text;
+            return string.IsNullOrWhiteSpace(text) ? L.Get("Phrase.All") : text;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return L.Get("Z778fc8f994");
+            return L.Get("Phrase.All");
         }
     }
 

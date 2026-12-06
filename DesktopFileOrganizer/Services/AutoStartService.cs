@@ -58,7 +58,7 @@ public class AutoStartService
             using var key = Registry.CurrentUser.OpenSubKey(_runKeyPath, writable: true)
                             ?? Registry.CurrentUser.CreateSubKey(_runKeyPath, writable: true);
             if (key == null)
-                throw new InvalidOperationException(L.Get("Z9e5b749ebd"));
+                throw new InvalidOperationException(L.Get("Phrase.CouldNotOpenTheStartupRegistry"));
 
             if (enabled)
                 key.SetValue(AppName, QuotePath(_executablePath));
@@ -67,7 +67,7 @@ public class AutoStartService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            throw new InvalidOperationException(L.Get("Zb2771d4327") + ex.Message, ex);
+            throw new InvalidOperationException(L.Format("Phrase.CouldNotSetRunAtStartup", ex.Message), ex);
         }
     }
 

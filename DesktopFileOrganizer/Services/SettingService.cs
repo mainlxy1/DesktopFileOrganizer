@@ -32,7 +32,7 @@ public sealed class SettingService
             var json = File.ReadAllText(_path);
             var setting = JsonHelper.Deserialize<AppSetting>(json);
             if (setting == null)
-                throw new System.Text.Json.JsonException(L.Get("Z5d84b58491"));
+                throw new System.Text.Json.JsonException(L.Get("Phrase.TheSettingsFileIsEmpty"));
 
             Normalize(setting);
             return new SettingLoadResult { Setting = setting.Clone(), LoadedFromFile = true };

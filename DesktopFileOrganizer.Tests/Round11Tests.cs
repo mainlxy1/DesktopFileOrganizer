@@ -194,7 +194,7 @@ public class Round11Tests
                 Assert.True(query.Readable, query.Reason);
                 Assert.Equal(0, query.NtStatus);
                 Assert.Equal(0, query.ReturnedLength);
-                Assert.Equal(L.Get("Z41e5243e2d"), query.ObjectKind);
+                Assert.Equal(L.Get("Phrase.Folder"), query.ObjectKind);
                 Assert.Empty(query.Names);
                 LegacyDisplay.DoesNotContain(query.Reason, "无法");
                 return query.Reason + " len=" + query.ReturnedLength;

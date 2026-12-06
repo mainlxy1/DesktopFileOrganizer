@@ -38,7 +38,7 @@ public class Round8Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => preview.Text == L.Get("Zed8d91c17e") && preview.Enabled, 60000, form);
+                PumpUntil(() => preview.Text == L.Get("Phrase.ScanDesktop") && preview.Enabled, 60000, form);
                 var start = Find<Button>(form, "start");
                 var status = Find<Label>(form, "status");
                 var watch = Stopwatch.StartNew();
@@ -182,7 +182,7 @@ public class Round8Tests
             {
                 var preview = Find<Button>(form, "preview");
                 preview.PerformClick();
-                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Zed8d91c17e"), 20000);
+                PumpUntil(() => preview.Enabled && preview.Text == L.Get("Phrase.ScanDesktop"), 20000);
                 var pending = Find<Label>(form, "statValue:PendingMove");
                 Assert.Equal("2", pending.Text);
                 var grid = Find<DataGridView>(form, "");

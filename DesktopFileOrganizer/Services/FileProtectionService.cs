@@ -132,8 +132,8 @@ public sealed class FileProtectionService
         {
             inspection.ContainsUnsafePayload = true;
             inspection.UnsafeReason = rootStreams == StreamInspection.Unreadable
-                ? L.Get("Z061fc69634")
-                : L.Get("Z25ba0da8ac");
+                ? L.Get("Phrase.CouldNotReadTheFolderS2")
+                : L.Get("Phrase.TheFolderItselfHasAlternateData");
         }
         else if (rootStreams == StreamInspection.ZoneOnly)
         {
@@ -187,7 +187,7 @@ public sealed class FileProtectionService
 
                 var entryName = Path.GetFileName(entry);
                 var relative = string.IsNullOrEmpty(relativeDir) ? entryName : Path.Combine(relativeDir, entryName);
-                reporter?.Report(L.Get("Z8872ba182f"), relative, inspection.FileCount, inspection.DirectoryCount);
+                reporter?.Report(L.Get("Phrase.Checking"), relative, inspection.FileCount, inspection.DirectoryCount);
                 FileAttributes attributes;
                 try
                 {
@@ -264,7 +264,7 @@ public sealed class FileProtectionService
                     else if (NativeFileSystem.IsEncrypted(entry) || NativeFileSystem.IsCloudPlaceholder(entry))
                     {
                         inspection.ContainsUnsafePayload = true;
-                        inspection.UnsafeReason = NativeFileSystem.IsEncrypted(entry) ? L.Get("Z4d7d3cbdf7") : L.Get("Z2e4bd1f044");
+                        inspection.UnsafeReason = NativeFileSystem.IsEncrypted(entry) ? L.Get("Phrase.TheFolderContainsAnEncryptedFile") : L.Get("Phrase.TheFolderContainsACloudPlaceholder");
                     }
                     else
                     {
@@ -272,12 +272,12 @@ public sealed class FileProtectionService
                         if (hardLink == null)
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = L.Get("Z5b08164f1a");
+                            inspection.UnsafeReason = L.Get("Phrase.CouldNotTellWhetherAFile");
                         }
                         else if (hardLink.Value)
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = L.Get("Z4c1187766e");
+                            inspection.UnsafeReason = L.Get("Phrase.TheFolderContainsAHardLink");
                         }
 
                         var streams = NativeFileSystem.InspectStreams(entry);
@@ -285,8 +285,8 @@ public sealed class FileProtectionService
                         {
                             inspection.ContainsUnsafePayload = true;
                             inspection.UnsafeReason = streams == StreamInspection.Unreadable
-                                ? L.Get("Z0a656c56f5")
-                                : L.Get("Z3a8da07971");
+                                ? L.Get("Phrase.CouldNotReadAlternateDataStreams2")
+                                : L.Get("Phrase.TheFolderContainsAlternateDataStreams");
                         }
                         else if (streams == StreamInspection.ZoneOnly)
                         {
@@ -296,12 +296,12 @@ public sealed class FileProtectionService
                         if (RiskyCopy(entry, archiveRoot) && NativeFileSystem.IsSparse(entry))
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = L.Get("Z4fefb519ef");
+                            inspection.UnsafeReason = L.Get("Phrase.TheFolderContainsASparseFile");
                         }
                         else if (RiskyCopy(entry, archiveRoot) && NativeFileSystem.IsCompressed(entry))
                         {
                             inspection.ContainsUnsafePayload = true;
-                            inspection.UnsafeReason = L.Get("Z92588da68b");
+                            inspection.UnsafeReason = L.Get("Phrase.TheFolderContainsACompressedFile");
                         }
                     }
 
@@ -341,74 +341,74 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Zad6bf3c638") + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf,L.Format("Phrase.CouldNotReadFileAttributesProtected2", ex.Message), -1, null);
         }
 
         if (name.StartsWith(".dfo-write-probe-", StringComparison.OrdinalIgnoreCase))
             return Protect(ProtectionRule.SystemOrSelf, L.Get("Protect.Probe"), SafeLength(path), SafeWrite(path));
 
         if (attributes.HasFlag(FileAttributes.Directory))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z3765e640b1"), -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ThePathTypeChangedProtected"), -1, null);
 
         if (attributes.HasFlag(FileAttributes.ReparsePoint))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z669e920b61"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.SymbolicLinksAndJunctionsAreProtected"), SafeLength(path), SafeWrite(path));
 
         if (IsSelfPath(path, context))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z5b212936a1"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.FilesThisProgramNeedsAreProtected"), SafeLength(path), SafeWrite(path));
 
         var extension = Path.GetExtension(name);
         if (ForcedExtensions.Contains(extension))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z4b2327e93e"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ShortcutsAreProtectedAndWillNot"), SafeLength(path), SafeWrite(path));
 
         if (SystemFileNames.Contains(name) || IsHiddenSystem(attributes))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z2eb86d8f65"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.SystemFilesAreProtectedAndWill"), SafeLength(path), SafeWrite(path));
 
         if (IsTempName(name))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z07a5569fab"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.TemporaryFilesOrUnfinishedDownloadsAre"), SafeLength(path), SafeWrite(path));
 
         try
         {
             if (NativeFileSystem.IsEncrypted(path))
-                return Protect(ProtectionRule.SystemOrSelf, L.Get("Z626af76a0c"), SafeLength(path), SafeWrite(path));
+                return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.EncryptedFilesCannotBeMovedWithout"), SafeLength(path), SafeWrite(path));
             if (NativeFileSystem.IsCloudPlaceholder(path))
-                return Protect(ProtectionRule.SystemOrSelf, L.Get("Z8390cdf873"), SafeLength(path), SafeWrite(path));
+                return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.CloudPlaceholderFileProtected"), SafeLength(path), SafeWrite(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Zad6bf3c638") + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf,L.Format("Phrase.CouldNotReadFileAttributesProtected", ex.Message), -1, null);
         }
 
         try
         {
             if (NativeFileSystem.IsExclusivelyLocked(path))
-                return Protect(ProtectionRule.SystemOrSelf, L.Get("Ze932914bb7"), SafeLength(path), SafeWrite(path));
+                return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFileIsInUseProtected"), SafeLength(path), SafeWrite(path));
         }
         catch (UnauthorizedAccessException ex)
         {
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Zca8ae5e616") + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf,L.Format("Phrase.CouldNotReadTheFileProtected", ex.Message), -1, null);
         }
 
         var hardLink = NativeFileSystem.HasExtraHardLink(path);
         if (hardLink == null)
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z81a25d02f9"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.CouldNotTellWhetherTheFile2"), SafeLength(path), SafeWrite(path));
         if (hardLink.Value)
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z1d468866b7"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.HardLinksCannotBeMovedWithout"), SafeLength(path), SafeWrite(path));
 
         var streams = NativeFileSystem.InspectStreams(path);
         if (streams is StreamInspection.Other or StreamInspection.Unreadable)
-            return Protect(ProtectionRule.SystemOrSelf, streams == StreamInspection.Unreadable ? L.Get("Zb7ae624947") : L.Get("Z18271fa701"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, streams == StreamInspection.Unreadable ? L.Get("Phrase.CouldNotReadAlternateDataStreams3") : L.Get("Phrase.ContainsAlternateDataStreamsProtected"), SafeLength(path), SafeWrite(path));
 
         if (RiskyCopy(path, setting.ArchiveRootPath) && NativeFileSystem.IsSparse(path))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Zac22b3c95d"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ASparseFileCannotBePreserved2"), SafeLength(path), SafeWrite(path));
         if (RiskyCopy(path, setting.ArchiveRootPath) && NativeFileSystem.IsCompressed(path))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z93adf23072"), SafeLength(path), SafeWrite(path));
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ACompressedFileWouldBeExpanded2"), SafeLength(path), SafeWrite(path));
 
         if (IsWhiteListed(name, setting.WhiteListNames))
-            return AllowMetadata(Protect(ProtectionRule.Whitelist, L.Get("Z241f12b9c3"), SafeLength(path), SafeWrite(path)), path, streams, reporter);
+            return AllowMetadata(Protect(ProtectionRule.Whitelist, L.Get("Phrase.ExcludedByTheWhitelist"), SafeLength(path), SafeWrite(path)), path, streams, reporter);
 
         if (ProgramExtensions.Contains(extension))
         {
-            var decision = Protect(ProtectionRule.ProjectOrProgram, L.Get("Zd495e8cf71"), SafeLength(path), SafeWrite(path));
+            var decision = Protect(ProtectionRule.ProjectOrProgram, L.Get("Phrase.ApplicationsAndInstallersAreNotAuto"), SafeLength(path), SafeWrite(path));
             decision = new ProtectionDecision
             {
                 Disposition = ProtectionDisposition.Confirm,
@@ -429,20 +429,20 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z733c815c3b") + ex.Message, SafeLength(path), null);
+            return Protect(ProtectionRule.SystemOrSelf,L.Format("Phrase.CouldNotReadTheFileTime", ex.Message), SafeLength(path), null);
         }
 
         if (IsFuture(modified.Value))
-            return Protect(ProtectionRule.RecentOrBusy, L.Get("Z3e8519d7f9"), SafeLength(path), modified);
+            return Protect(ProtectionRule.RecentOrBusy, L.Get("Phrase.TheFileTimeIsInvalidProtected"), SafeLength(path), modified);
 
         if (setting.IgnoreRecentModifiedMinutes > 0 && IsRecent(modified.Value, setting.IgnoreRecentModifiedMinutes))
-            return Protect(ProtectionRule.RecentOrBusy, L.Get("Z11fb7fb952"), SafeLength(path), modified);
+            return Protect(ProtectionRule.RecentOrBusy, L.Get("Phrase.RecentlyModifiedProtected"), SafeLength(path), modified);
 
         var allowed = new ProtectionDecision
         {
             Disposition = ProtectionDisposition.Allow,
             Rule = ProtectionRule.Normal,
-            Reason = streams == StreamInspection.ZoneOnly ? L.Get("Ze585ec6f47") : string.Empty,
+            Reason = streams == StreamInspection.ZoneOnly ? L.Get("Phrase.CanBeOrganizedTheDownloadMark") : string.Empty,
             SizeBytes = SafeLength(path),
             ModifiedAtUtc = modified,
             FileCount = 1,
@@ -465,7 +465,7 @@ public sealed class FileProtectionService
             return Protect(ProtectionRule.SystemOrSelf, L.Get("Protect.Staging"), -1, null);
 
         if (IsSelfPath(path, context))
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Zf23dbdf9dc"), -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.ThisProgramSFolderIsProtected"), -1, null);
 
         DirectoryInspection inspection;
         try
@@ -478,43 +478,43 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z668bd5b70f") + ex.Message, -1, null);
+            return Protect(ProtectionRule.SystemOrSelf,L.Format("Phrase.CouldNotTellWhetherTheFolder", ex.Message), -1, null);
         }
 
         if (inspection.RootIsReparse)
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z669e920b61"), -1, null);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.SymbolicLinksAndJunctionsAreProtected"), -1, null);
         if (inspection.AccessDenied || inspection.TimeUnreadable)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Z6dc8973d8d"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderCouldNotBeRead"), inspection);
         if (inspection.ContainsReparse)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Zaabc794824"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderContainsASymbolicLink"), inspection);
         if (inspection.ContainsUnsafePayload)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, inspection.UnsafeReason + L.Get("Z7b85f4b74a"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf,L.Format("Phrase.Protected", inspection.UnsafeReason), inspection);
         if (inspection.ContainsBusyOrTemp)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Z00332d51c1"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderContainsAFileThat"), inspection);
 
         if (IsWhiteListed(name, setting.WhiteListNames))
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.Whitelist, L.Get("Z241f12b9c3"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.Whitelist, L.Get("Phrase.ExcludedByTheWhitelist"), inspection);
 
         if (inspection.ContainsProjectMarker || ProjectDirectoryNames.Contains(name))
         {
             var marker = string.IsNullOrWhiteSpace(inspection.ProjectMarker) ? name : inspection.ProjectMarker;
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.ProjectOrProgram, L.Get("Z2cd3c4f1f0") + marker + L.Get("Z2336a55804"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.ProjectOrProgram,L.Format("Phrase.RecognizedAsADevelopmentProjectOr", marker), inspection);
         }
 
         if (inspection.Truncated && !limits.FullWalk)
-            return FromInspection(ProtectionDisposition.ScanRequired, ProtectionRule.Normal, L.Get("Z3545975262"), inspection);
+            return FromInspection(ProtectionDisposition.ScanRequired, ProtectionRule.Normal, L.Get("Phrase.ThisLargeFolderHasNotBeen"), inspection);
         if (inspection.Truncated)
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Z367a9778ac"), inspection.TotalBytes, inspection.NewestWriteUtc);
+            return Protect(ProtectionRule.SystemOrSelf, L.Get("Phrase.TheFolderIsTooLargeOr"), inspection.TotalBytes, inspection.NewestWriteUtc);
 
         if (inspection.ContainsProgramFile)
-            return FromInspection(ProtectionDisposition.Confirm, ProtectionRule.ProjectOrProgram, L.Get("Zf714e56810"), inspection);
+            return FromInspection(ProtectionDisposition.Confirm, ProtectionRule.ProjectOrProgram, L.Get("Phrase.ThisMayBeAProgramFolder"), inspection);
 
         if (inspection.FutureTimestamp)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, L.Get("Zeabdac2e95"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, L.Get("Phrase.TheFolderTimeIsInvalidProtected"), inspection);
         if (inspection.ContainsRecent)
-            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, L.Get("Z6a1559988b"), inspection);
+            return FromInspection(ProtectionDisposition.Protect, ProtectionRule.RecentOrBusy, L.Get("Phrase.TheFolderContainsRecentlyModifiedContent"), inspection);
 
-        return FromInspection(ProtectionDisposition.Allow, ProtectionRule.Normal, inspection.HadZoneIdentifier ? L.Get("Ze585ec6f47") : string.Empty, inspection);
+        return FromInspection(ProtectionDisposition.Allow, ProtectionRule.Normal, inspection.HadZoneIdentifier ? L.Get("Phrase.CanBeOrganizedTheDownloadMark") : string.Empty, inspection);
     }
 
     private static ProtectionDecision FromInspection(ProtectionDisposition disposition, ProtectionRule rule, string reason, DirectoryInspection inspection)
@@ -568,7 +568,7 @@ public sealed class FileProtectionService
     {
         try
         {
-            reporter?.Report(L.Get("Z75a470040c"), Path.GetFileName(path), 1, 0);
+            reporter?.Report(L.Get("Phrase.ComputingHash"), Path.GetFileName(path), 1, 0);
             var info = new FileInfo(path);
             return new ProtectionDecision
             {
@@ -588,7 +588,7 @@ public sealed class FileProtectionService
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Protect(ProtectionRule.SystemOrSelf, L.Get("Zd72f88b9e7") + ex.Message, decision.SizeBytes, decision.ModifiedAtUtc);
+            return Protect(ProtectionRule.SystemOrSelf,L.Format("Phrase.CouldNotReadTheFileContent", ex.Message), decision.SizeBytes, decision.ModifiedAtUtc);
         }
     }
 

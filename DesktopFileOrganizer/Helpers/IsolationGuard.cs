@@ -62,7 +62,7 @@ public static class IsolationGuard
             var sourceFull = string.IsNullOrWhiteSpace(source) ? null : Path.GetFullPath(source);
             var archiveFull = string.IsNullOrWhiteSpace(archive) ? null : Path.GetFullPath(archive);
             if (sourceFull != null && archiveFull != null && (IsUnder(sourceFull, archiveFull) || IsUnder(archiveFull, sourceFull)))
-                return L.Get("Z58d490d0e4");
+                return L.Get("Phrase.TheTestSourceOverlapsTheArchive");
             if (dataPaths != null)
             {
                 foreach (var path in dataPaths)
@@ -71,9 +71,9 @@ public static class IsolationGuard
                         continue;
                     var full = Path.GetFullPath(path);
                     if (archiveFull != null && (IsUnder(archiveFull, full) || IsUnder(full, archiveFull)))
-                        return L.Get("Zdb5af3e1a8");
+                        return L.Get("Phrase.TheTestArchiveOverlapsTheData");
                     if (sourceFull != null && (IsUnder(sourceFull, full) || IsUnder(full, sourceFull)))
-                        return L.Get("Z34a28758b5");
+                        return L.Get("Phrase.TheTestSourceOverlapsTheData");
                 }
             }
         }
@@ -190,11 +190,11 @@ public static class IsolationGuard
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return L.Get("Z75d238044e");
+            return L.Get("Phrase.ThePathIsInvalidStartupWas");
         }
 
         if (!InWorkspace(full))
-            return L.Get("Zb4ef8d1f20") + full;
+            return L.Format("Phrase.TheTestPathIsOutsideThe2", full);
 
         var overlap = Overlaps(full, blocked);
         if (overlap != null)
@@ -205,12 +205,12 @@ public static class IsolationGuard
         {
             var parent = Path.GetDirectoryName(existing);
             if (string.IsNullOrEmpty(parent) || parent == existing)
-                return L.Get("Z71942e06dd");
+                return L.Get("Phrase.AParentOfTheTestPath");
             existing = parent;
         }
 
         if (NativeFileSystem.IsReparsePoint(existing))
-            return L.Get("Z7beb9688f0");
+            return L.Get("Phrase.TheTestPathContainsAReparse");
 
         var final = NativeFileSystem.FinalPath(existing) ?? existing;
         var suffix = full.Length > existing.Length ? full[existing.Length..] : string.Empty;
@@ -221,17 +221,17 @@ public static class IsolationGuard
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            return L.Get("Z11bc687589");
+            return L.Get("Phrase.TheTestPathCouldNotBe");
         }
 
         if (!InWorkspace(resolved))
-            return L.Get("Z75e90648d1");
+            return L.Get("Phrase.TheResolvedTestPathLeavesThe");
 
         var cursor = existing;
         while (!string.IsNullOrEmpty(cursor))
         {
             if ((Directory.Exists(cursor) || File.Exists(cursor)) && NativeFileSystem.IsReparsePoint(cursor))
-                return L.Get("Zcc7ec5ea4e");
+                return L.Get("Phrase.AParentOfTheTestPath2");
             var parent = Path.GetDirectoryName(cursor);
             if (string.IsNullOrEmpty(parent) || parent == cursor)
                 break;
@@ -252,7 +252,7 @@ public static class IsolationGuard
         foreach (var root in blocked)
         {
             if (IsUnder(full, root) || IsUnder(root, full))
-                return L.Get("Zec42d2a0f7");
+                return L.Get("Phrase.TheTestDirectoryOverlapsTheReal");
         }
 
         return null;

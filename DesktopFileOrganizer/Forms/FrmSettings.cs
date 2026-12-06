@@ -55,7 +55,7 @@ public sealed class FrmSettings : Form
 
     private void Build()
     {
-        Text = L.Get("Z7debf9cb03");
+        Text = L.Get("Phrase.Settings");
         Font = UiTheme.Ui;
         BackColor = UiTheme.AppBack;
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -83,7 +83,7 @@ public sealed class FrmSettings : Form
         _archive.BackColor = Color.White;
         var archiveHost = new RoundedHost { Dock = DockStyle.Fill, Height = 36, Margin = new Padding(0) };
         archiveHost.Place(_archive);
-        var browse = UiTheme.LightButton(L.Get("Z6dee5b7010"));
+        var browse = UiTheme.LightButton(L.Get("Phrase.ChooseFolder"));
         browse.Click += (_, _) => Browse();
         browse.Margin = new Padding(8, 0, 0, 0);
         var archiveRow = new TableLayoutPanel { AutoSize = false, Dock = DockStyle.Top, ColumnCount = 2, Height = 40, Margin = new Padding(0, 4, 0, 0), BackColor = Color.White };
@@ -91,25 +91,25 @@ public sealed class FrmSettings : Form
         archiveRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         archiveRow.Controls.Add(archiveHost, 0, 0);
         archiveRow.Controls.Add(browse, 1, 0);
-        var archiveCard = Section(L.Get("Z76196e80e4"), new Label { Text = L.Get("Zdfb5cc98b6"), AutoSize = true, ForeColor = UiTheme.Muted }, archiveRow);
+        var archiveCard = Section(L.Get("Phrase.OrganizeSettings"), new Label { Text = L.Get("Phrase.ArchiveFolder2"), AutoSize = true, ForeColor = UiTheme.Muted }, archiveRow);
 
-        _autoClean.Text = L.Get("Zb3ed4ef445");
+        _autoClean.Text = L.Get("Phrase.EnableAutoClean");
         _interval.Minimum = 1;
         _interval.Maximum = 1440;
         _interval.Width = 72;
         var intervalHost = new RoundedHost { Width = 108, Height = 36, Margin = new Padding(0, 2, 0, 0) };
         intervalHost.Place(_interval);
-        _autoFolders.Text = L.Get("Zf59ee10bb9");
+        _autoFolders.Text = L.Get("Phrase.OrganizeOrdinaryFoldersAutomaticallyOffB");
         _autoFolders.Height = 52;
-        var autoCard = Section(L.Get("Z7ea0593117"), _autoClean, Row(L.Get("Z6c7f21d273"), intervalHost), _autoFolders);
+        var autoCard = Section(L.Get("Phrase.AutoClean2"), _autoClean, Row(L.Get("Phrase.IntervalMinutes"), intervalHost), _autoFolders);
 
-        _autoStartBox.Text = L.Get("Z4b0ba84503");
+        _autoStartBox.Text = L.Get("Phrase.RunAtStartup");
         _autoStartBox.CheckedChanged += (_, _) => _autoStartTouched = true;
         _autoStartState.AutoSize = true;
         _autoStartState.ForeColor = UiTheme.Warning;
-        _minimizeToTray.Text = L.Get("Z0e35cb3ba1");
-        _closeToTray.Text = L.Get("Ze51d6998f1");
-        _startMinimized.Text = L.Get("Z8f5736b9e1");
+        _minimizeToTray.Text = L.Get("Phrase.HideToTheTrayWhenMinimized");
+        _closeToTray.Text = L.Get("Phrase.HideToTheTrayWhenThe");
+        _startMinimized.Text = L.Get("Phrase.StartMinimizedDoesNotChangeRun");
         foreach (var toggle in new[] { _autoClean, _autoStartBox, _minimizeToTray, _closeToTray, _startMinimized })
         {
             toggle.Width = 560;
@@ -117,28 +117,28 @@ public sealed class FrmSettings : Form
         }
 
         _autoFolders.Width = 560;
-        var backgroundCard = Section(L.Get("Zd8478a3802"), _autoStartBox, _autoStartState, _minimizeToTray, _closeToTray, _startMinimized);
+        var backgroundCard = Section(L.Get("Phrase.Background"), _autoStartBox, _autoStartState, _minimizeToTray, _closeToTray, _startMinimized);
 
         _recent.Minimum = 0;
         _recent.Maximum = 1440;
         _recent.Width = 72;
         var recentHost = new RoundedHost { Width = 108, Height = 36, Margin = new Padding(0, 2, 0, 0) };
         recentHost.Place(_recent);
-        var safetyCard = Section(L.Get("Z5505d9fb68"),
-            Row(L.Get("Z7cd98e240b"), recentHost),
-            new Label { Text = L.Get("Zc29a5acaed"), AutoSize = true, ForeColor = UiTheme.Muted, MaximumSize = new Size(560, 0) });
+        var safetyCard = Section(L.Get("Phrase.Safety"),
+            Row(L.Get("Phrase.RecentChangeProtectionMinutes0Turns"), recentHost),
+            new Label { Text = L.Get("Phrase.ProjectFoldersShortcutsProgramsAndThe"), AutoSize = true, ForeColor = UiTheme.Muted, MaximumSize = new Size(560, 0) });
 
         var whiteCard = new RoundedPanel { Height = 188, Width = 640, Margin = new Padding(0, 0, 0, 8), Padding = new Padding(12, 8, 12, 8), BackColor = Color.White };
         _whiteList.Dock = DockStyle.Fill;
         _whiteList.BorderStyle = BorderStyle.None;
         _whiteList.BackColor = Color.White;
-        _whiteName.PlaceholderText = L.Get("Z772ffb8082");
+        _whiteName.PlaceholderText = L.Get("Phrase.EnterAFileOrFolderName");
         _whiteName.BorderStyle = BorderStyle.None;
         _whiteName.BackColor = Color.White;
         var nameHost = new RoundedHost { Width = 240, Height = 36, Margin = new Padding(0, 0, 8, 0) };
         nameHost.Place(_whiteName);
-        var add = UiTheme.LightButton(L.Get("Z94191ce210"));
-        var remove = UiTheme.LightButton(L.Get("Z3755f56f2f"));
+        var add = UiTheme.LightButton(L.Get("Phrase.Add"));
+        var remove = UiTheme.LightButton(L.Get("Phrase.Remove"));
         add.Click += (_, _) => AddName();
         remove.Click += (_, _) =>
         {
@@ -150,7 +150,7 @@ public sealed class FrmSettings : Form
         whiteButtons.Controls.Add(add);
         whiteButtons.Controls.Add(remove);
         whiteCard.Controls.Add(_whiteList);
-        whiteCard.Controls.Add(new Label { Text = L.Get("Zbdb1325015"), Dock = DockStyle.Top, AutoSize = true, ForeColor = UiTheme.Muted, BackColor = Color.White });
+        whiteCard.Controls.Add(new Label { Text = L.Get("Phrase.WhitelistByNameCaseInsensitive"), Dock = DockStyle.Top, AutoSize = true, ForeColor = UiTheme.Muted, BackColor = Color.White });
         whiteCard.Controls.Add(whiteButtons);
 
         _error.AutoSize = true;
@@ -158,9 +158,9 @@ public sealed class FrmSettings : Form
         _error.Margin = new Padding(0, 4, 0, 8);
         var buttons = new Panel { Dock = DockStyle.Bottom, Height = 64, Padding = new Padding(16, 12, 16, 12), BackColor = UiTheme.AppBack };
         var buttonRow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = UiTheme.AppBack };
-        var save = UiTheme.PrimaryButton(L.Get("Zbb79ec7c15"));
+        var save = UiTheme.PrimaryButton(L.Get("Phrase.SaveSettings"));
         save.Name = "saveSettings";
-        var cancel = UiTheme.LightButton(L.Get("Z4d0b4688c7"));
+        var cancel = UiTheme.LightButton(L.Get("Phrase.Cancel"));
         cancel.Name = "cancelSettings";
         save.Click += (_, _) => SaveAndClose();
         cancel.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
@@ -290,8 +290,8 @@ public sealed class FrmSettings : Form
         };
         _autoStartState.Text = status.State switch
         {
-            AutoStartState.PathMismatch => L.Get("Z5511580a4a"),
-            AutoStartState.ReadFailed => L.Get("Z83b091ac82") + status.Error,
+            AutoStartState.PathMismatch => L.Get("Phrase.TheRegistryPathDoesNotMatch"),
+            AutoStartState.ReadFailed =>L.Format("Phrase.CouldNotReadRunAtStartup2", status.Error),
             _ => string.Empty
         };
         _autoStartTouched = false;
@@ -299,7 +299,7 @@ public sealed class FrmSettings : Form
 
     private void Browse()
     {
-        using var dialog = new FolderBrowserDialog { Description = L.Get("Z6b09b9fd24"), UseDescriptionForTitle = true };
+        using var dialog = new FolderBrowserDialog { Description = L.Get("Phrase.ChooseArchiveFolder"), UseDescriptionForTitle = true };
         if (Directory.Exists(_archive.Text))
             dialog.SelectedPath = _archive.Text;
         if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -313,7 +313,7 @@ public sealed class FrmSettings : Form
             return;
         if (_whiteList.Items.Cast<string>().Any(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase)))
         {
-            _error.Text = L.Get("Z8f033bcd17");
+            _error.Text = L.Get("Phrase.ThatNameIsAlreadyOnThe");
             return;
         }
 
@@ -343,7 +343,7 @@ public sealed class FrmSettings : Form
         if (isolation != null)
         {
             _error.Text = isolation;
-            ShowProblem(isolation, L.Get("Za3571d2e63"));
+            ShowProblem(isolation, L.Get("Phrase.CouldNotSave"));
             return;
         }
 
@@ -351,19 +351,19 @@ public sealed class FrmSettings : Form
         if (!string.IsNullOrWhiteSpace(next.ArchiveRootPath) && !validation.IsValid)
         {
             _error.Text = validation.Message;
-            ShowProblem(validation.Message, L.Get("Za3571d2e63"));
+            ShowProblem(validation.Message, L.Get("Phrase.CouldNotSave"));
             return;
         }
 
         if (next.EnableAutoClean && !validation.IsValid)
         {
-            ShowProblem(L.Get("Zeda38e36bb"), L.Get("Za3571d2e63"));
+            ShowProblem(L.Get("Phrase.AutoCleanNeedsASafeArchive"), L.Get("Phrase.CouldNotSave"));
             return;
         }
 
         if (next.EnableAutoClean && !_original.EnableAutoClean)
         {
-            var confirm = MessageBox.Show(this, L.Get("Z45ef44b4c3"), L.Get("Zb3ed4ef445"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            var confirm = MessageBox.Show(this, L.Get("Phrase.AfterYouTurnThisOnThe"), L.Get("Phrase.EnableAutoClean"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (confirm != DialogResult.Yes)
                 return;
         }
@@ -374,8 +374,8 @@ public sealed class FrmSettings : Form
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _error.Text = L.Get("Zc80217881a") + ex.Message;
-            ShowProblem(_error.Text, L.Get("Z40525a7328"));
+            _error.Text =L.Format("Phrase.CouldNotSaveSettings", ex.Message);
+            ShowProblem(_error.Text, L.Get("Phrase.SaveFailed"));
             return;
         }
 
@@ -387,18 +387,18 @@ public sealed class FrmSettings : Form
             }
             catch (InvalidOperationException ex)
             {
-                ShowProblem(L.Get("Zc12b0872b8") + ex.Message, L.Get("Z2acf96626e"));
+                ShowProblem(L.Format("Phrase.SettingsWereSavedButRunAt", ex.Message), L.Get("Phrase.StartupFailed"));
             }
         }
         else if (_initialAutoStart == AutoStartState.ReadFailed)
         {
-            ShowProblem(L.Get("Z46ee276d3e"), L.Get("Z1418c78d3b"));
+            ShowProblem(L.Get("Phrase.SettingsWereSavedRunAtStartup"), L.Get("Phrase.StartupWasNotChanged"));
         }
 
         var reloaded = _settings.Load();
         if (reloaded.IsCorrupt)
         {
-            ShowProblem(L.Get("Z0020d602ff") + reloaded.Error, L.Get("Z40525a7328"));
+            ShowProblem(L.Format("Phrase.CouldNotReadTheSettingsBack", reloaded.Error), L.Get("Phrase.SaveFailed"));
             return;
         }
 
